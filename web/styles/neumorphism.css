@@ -318,6 +318,14 @@ a {
 
 .top-bar-left > div:last-child {
   min-width: 0;
+  flex: 1;
+}
+
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .mobile-brand-dot {
@@ -1053,14 +1061,38 @@ a {
   align-items: start;
 }
 
+.calc-grid-3 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 20px 22px;
+  align-items: start;
+}
+
+.calc-grid-3 > * {
+  min-width: 0;
+}
+
+.calc-slot-hero {
+  grid-column: 1;
+}
+
+.calc-slot-controls {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.calc-slot-detail {
+  grid-column: 1;
+}
+
 .calc-layout > *,
 .two-col > * {
   min-width: 0;
 }
 
 .calc-result-hero {
-  padding: 26px 24px;
-  margin-bottom: 20px;
+  padding: 24px 22px;
+  margin-bottom: 0;
 }
 
 .big-formula {
@@ -1194,7 +1226,16 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+}
+
+.panel-head > :first-child {
+  min-width: 0;
+}
+
+.panel-head .neu-pill-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .panel-title {
@@ -1336,24 +1377,37 @@ a {
   max-width: 100%;
 }
 
-/* ==================== 子标签胶囊与通用交互原语 ==================== */
+/* ==================== 子标签胶囊与通用严整网格原语 ==================== */
 
 .subtab-bar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 10px;
   margin-bottom: 18px;
   border-radius: var(--radius-lg);
   min-width: 0;
 }
 
+.subtab-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.subtab-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.subtab-grid-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
 .subtab-btn {
+  width: 100%;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 8px 15px;
+  gap: 5px;
+  padding: 9px 8px;
   border-radius: var(--radius-pill);
   border: var(--border-glow);
   background: linear-gradient(145deg, #F5F8FC, #E6ECF4);
@@ -1363,7 +1417,9 @@ a {
   color: var(--text-soft);
   cursor: pointer;
   white-space: nowrap;
-  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
   transition: all 0.14s ease;
 }
 
@@ -1386,15 +1442,26 @@ a {
 }
 
 .seg-switch {
-  display: inline-flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   padding: 5px;
   border-radius: 16px;
+  width: 100%;
+}
+
+.seg-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.seg-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .seg-btn {
-  padding: 7px 14px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 6px;
   border-radius: 12px;
   border: 1px solid transparent;
   background: transparent;
@@ -1403,6 +1470,9 @@ a {
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
   transition: all 0.14s ease;
 }
 
@@ -1425,6 +1495,76 @@ a {
   border: 1px solid rgba(124, 58, 237, 0.3);
   box-shadow: var(--shadow-out-sm);
   color: var(--elixir);
+}
+
+/* 通用等宽按钮/胶囊网格（彻底取代 flex-wrap 参差换行） */
+.btn-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.btn-grid-2 > .neu-btn,
+.btn-grid-2 > .neu-pill-btn {
+  width: 100%;
+  min-width: 0;
+  padding-left: 10px;
+  padding-right: 10px;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btn-full {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+}
+
+.chip-grid-2,
+.chip-grid-3,
+.chip-grid-4,
+.chip-grid-5 {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.chip-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.chip-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chip-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.chip-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+
+.chip-grid-2 > .chip,
+.chip-grid-3 > .chip,
+.chip-grid-4 > .chip,
+.chip-grid-5 > .chip {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.panel-clear-btn {
+  padding: 5px 11px;
+  font-size: 12px;
+  color: var(--crimson);
+  flex-shrink: 0;
 }
 
 .neu-select {
@@ -1460,16 +1600,54 @@ a {
 }
 
 .input-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
+  width: 100%;
 }
 
 .input-row > .text-input,
 .input-row > .neu-inset {
-  flex: 1;
-  min-width: 140px;
+  min-width: 0;
+  width: 100%;
+}
+
+/* 短按钮（<=5字）单行严整对齐 */
+.input-row-inline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.input-row-inline > .neu-btn {
+  width: 100%;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+/* 长按钮（>4字）桌面横排，移动端自动纵向满宽堆叠 */
+.input-row-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.input-row-stack > .neu-btn {
+  white-space: nowrap;
+}
+
+.goal-inline-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
 }
 
 .form-grid-2 {
@@ -1625,21 +1803,21 @@ a {
 }
 
 .spear-pips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, 34px);
   justify-content: center;
-  margin: 12px 0;
+  gap: 8px;
+  margin: 12px auto;
 }
 
 .spear-pip {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
+  width: 34px;
+  height: 28px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
 }
 
@@ -1839,7 +2017,7 @@ a {
   padding: 11px 14px;
   border-radius: 14px;
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(56px, auto));
+  grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(76px, auto));
   align-items: center;
   gap: 10px;
   font-size: 13px;
@@ -1850,6 +2028,41 @@ a {
   font-weight: 700;
   color: var(--text-muted);
   padding: 4px 14px;
+}
+
+.member-head-line,
+.member-stats-strip {
+  display: contents;
+}
+
+.member-name-group {
+  order: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.member-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-stat-cell {
+  text-align: right;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.member-stat-cell:nth-child(1) { order: 2; }
+.member-stat-cell:nth-child(2) { order: 3; }
+.member-stat-cell:nth-child(3) { order: 4; }
+
+.member-miss-cell {
+  order: 5;
+  text-align: right;
+  flex-shrink: 0;
 }
 
 .member-cell-num {
@@ -1892,7 +2105,7 @@ a {
   border-radius: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
 }
 
 .warplan-top {
@@ -1900,12 +2113,52 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.warplan-id-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.warplan-pos,
+.warplan-th {
+  flex-shrink: 0;
+}
+
+.warplan-name-input {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.warplan-act-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.warplan-status-btn {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.warplan-del-btn {
+  padding: 5px 9px;
+  font-size: 11.5px;
+  color: var(--crimson);
+  white-space: nowrap;
 }
 
 .warplan-fields {
   display: grid;
-  grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1.3fr);
+  grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1.3fr);
   gap: 8px;
 }
 
@@ -1926,9 +2179,75 @@ a {
   padding: 12px 14px;
   border-radius: 16px;
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) 88px 88px 72px auto auto;
+  grid-template-columns: minmax(0, 1.25fr) 114px 114px 78px auto auto;
   align-items: center;
   gap: 8px;
+}
+
+.don-head,
+.don-metrics {
+  display: contents;
+}
+
+.don-name-input {
+  order: 1;
+  font-weight: 700;
+}
+
+.don-num-field {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: #E6ECF4;
+  box-shadow: var(--shadow-in-sm);
+}
+
+.don-num-field:nth-child(1) { order: 2; }
+.don-num-field:nth-child(2) { order: 3; }
+
+.don-num-prefix {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.don-num-input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  padding: 0;
+}
+
+.don-ratio-pill {
+  order: 4;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.don-status-pill {
+  order: 5;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.don-del-btn {
+  order: 6;
+  padding: 5px 9px;
+  font-size: 11.5px;
+  color: var(--crimson);
+  flex-shrink: 0;
 }
 
 .blacklist-item {
@@ -1936,8 +2255,31 @@ a {
   border-radius: 16px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   border-left: 4px solid var(--crimson);
+}
+
+.bl-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bl-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.bl-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 /* ==================== 移动端悬浮拟态底部坞 ==================== */
@@ -2005,8 +2347,11 @@ a {
   }
 
   .page-heading {
-    font-size: 19px;
+    font-size: 18px;
     line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .page-sub {
@@ -2162,12 +2507,29 @@ a {
   }
 
   .calc-layout,
+  .calc-grid-3,
   .two-col {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
   }
 
-  /* 居中悬浮拟态胶囊坞（6 导航项紧凑防折行防溢出） */
+  .calc-slot-hero {
+    grid-column: 1;
+    order: 1;
+  }
+
+  .calc-slot-controls {
+    grid-column: 1;
+    grid-row: auto;
+    order: 2;
+  }
+
+  .calc-slot-detail {
+    grid-column: 1;
+    order: 3;
+  }
+
+  /* 移动端底部 5 项黄金对称网格坞 */
   .bottom-dock {
     position: fixed;
     left: 10px;
@@ -2176,11 +2538,10 @@ a {
     margin: 0 auto;
     bottom: calc(10px + env(safe-area-inset-bottom));
     z-index: 60;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 2px;
-    padding: 5px 5px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 8px;
     border-radius: 22px;
     background: rgba(237, 241, 247, 0.94);
     backdrop-filter: blur(16px);
@@ -2190,18 +2551,19 @@ a {
   }
 
   .dock-btn {
-    flex: 1;
+    width: 100%;
     min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    padding: 6px 1px;
-    border-radius: 13px;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 2px;
+    border-radius: 14px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
@@ -2223,28 +2585,61 @@ a {
   }
 
   .dock-btn svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     flex-shrink: 0;
   }
 
+  /* 移动端顶部子标签严整 CSS Grid（废除截断横滑） */
   .subtab-bar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding: 8px 10px;
+    padding: 8px;
     margin-bottom: 14px;
-    gap: 7px;
+    gap: 6px;
   }
 
-  .subtab-bar::-webkit-scrollbar {
-    display: none;
+  .subtab-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .subtab-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .subtab-grid-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .subtab-btn {
-    padding: 7px 12px;
+    padding: 8px 4px;
     font-size: 12.5px;
+  }
+
+  .seg-btn {
+    padding: 7px 4px;
+    font-size: 12px;
+  }
+
+  .panel-head .neu-pill-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .chip-grid-3 > .chip {
+    font-size: 12px;
+    padding: 7px 3px;
+  }
+
+  /* 长按钮表单行在移动端满宽纵向堆叠，绝不出现左偏半截按钮 */
+  .input-row-stack {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .input-row-stack > .neu-btn {
+    width: 100%;
   }
 
   .ore-grid {
@@ -2254,6 +2649,7 @@ a {
 
   .stat-grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .stat-grid-3 {
@@ -2262,47 +2658,147 @@ a {
   }
 
   .stat-tile {
-    padding: 10px 10px;
+    padding: 10px 8px;
   }
 
   .stat-tile-val {
-    font-size: 17px;
+    font-size: 16px;
+  }
+
+  .stat-tile-sub {
+    font-size: 10.5px;
   }
 
   .form-grid-2,
   .form-grid-3 {
     grid-template-columns: 1fr;
+    gap: 10px;
   }
 
+  /* 移动端红黑榜行：第1行名称+TH+状态胶囊，第2行3列等宽内嵌数据条 */
   .member-row-head {
     display: none;
   }
 
   .member-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 11px 12px;
   }
 
-  .member-row > :first-child {
-    grid-column: 1 / -1;
+  .member-head-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
   }
 
-  .member-cell-num {
-    text-align: left;
+  .member-name-group {
+    order: 0;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .member-miss-cell {
+    order: 0;
+  }
+
+  .member-stats-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    text-align: center;
+    padding: 7px 6px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+  }
+
+  .member-stat-cell {
+    order: 0 !important;
+    text-align: center;
     font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .warplan-fields {
-    grid-template-columns: 1fr;
-  }
-
-  .donation-item {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* 移动端排兵行：第1行#位号+昵称+TH+状态+删，第2行目标+流派，第3行备注满宽 */
+  .warplan-item {
+    padding: 11px 12px;
     gap: 8px;
   }
 
-  .donation-item > :first-child {
+  .warplan-top {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .warplan-status-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .warplan-del-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .warplan-fields {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .warplan-tactic-input {
     grid-column: 1 / -1;
+  }
+
+  /* 移动端捐兵行：第1行昵称+状态+删，第2行捐/收/比 */
+  .donation-item {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 11px 12px;
+  }
+
+  .don-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .don-name-input {
+    order: 0;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .don-status-pill {
+    order: 0;
+  }
+
+  .don-del-btn {
+    order: 0;
+  }
+
+  .don-metrics {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .don-num-field {
+    order: 0 !important;
+  }
+
+  .don-ratio-pill {
+    order: 0;
   }
 
   .dock-btn.active {
@@ -2340,8 +2836,25 @@ a {
 
 /* 大折叠展开 & iPad 竖屏（700px–900px）：计算器与村庄规划同样开启双栏 */
 @media (min-width: 700px) and (max-width: 900px) {
-  .calc-layout {
+  .calc-layout,
+  .calc-grid-3 {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+
+  .calc-slot-hero {
+    grid-column: 1;
+    order: 0;
+  }
+
+  .calc-slot-controls {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    order: 0;
+  }
+
+  .calc-slot-detail {
+    grid-column: 1;
+    order: 0;
   }
 
   .two-col {
@@ -2352,11 +2865,11 @@ a {
 /* 华为 Pura X 1:1 外屏 / 超窄屏（<= 380px）：收紧顶栏防止挤压标题 */
 @media (max-width: 380px) {
   .main-stage {
-    padding: calc(10px + env(safe-area-inset-top)) 10px calc(82px + env(safe-area-inset-bottom));
+    padding: calc(10px + env(safe-area-inset-top)) 10px calc(84px + env(safe-area-inset-bottom));
   }
 
   .page-heading {
-    font-size: 16px;
+    font-size: 16.5px;
   }
 
   .page-sub {
@@ -2381,22 +2894,69 @@ a {
   .bottom-dock {
     left: 6px;
     right: 6px;
-    padding: 4px 3px;
+    padding: 5px 6px;
     border-radius: 18px;
   }
 
   .dock-btn {
-    font-size: 9.5px;
-    padding: 5px 0;
+    font-size: 11px;
+    padding: 5px 1px;
   }
 
   .dock-btn svg {
-    width: 16px;
-    height: 16px;
+    width: 19px;
+    height: 19px;
+  }
+
+  .subtab-grid-4 {
+    gap: 5px;
+  }
+
+  .subtab-grid-4 .subtab-btn {
+    font-size: 11.5px;
+    padding: 7px 2px;
+  }
+
+  .subtab-grid-6 .subtab-btn {
+    font-size: 12px;
+    padding: 7px 2px;
+  }
+
+  .chip-grid-3 > .chip {
+    font-size: 11.5px;
+    padding: 6px 2px;
+  }
+
+  .chip-grid-5 > .chip {
+    font-size: 11px;
+    padding: 6px 2px;
   }
 
   .stat-grid-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .stat-tile {
+    padding: 9px 6px;
+  }
+
+  .stat-tile-val {
+    font-size: 15px;
+  }
+
+  .input-row-inline {
+    grid-template-columns: minmax(0, 1fr) 96px;
+  }
+
+  .btn-grid-2 {
+    gap: 8px;
+  }
+
+  .btn-grid-2 > .neu-btn,
+  .btn-grid-2 > .neu-pill-btn {
+    font-size: 12.5px;
+    padding-left: 6px;
+    padding-right: 6px;
   }
 }
 

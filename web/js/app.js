@@ -4,26 +4,26 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261223-15';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261223-15';
+} from './data/game-data.js?v=20261223-16';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261223-16';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson
-} from './core/village-parser.js?v=20261223-15';
+} from './core/village-parser.js?v=20261223-16';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261223-15';
+} from './core/zap-quake.js?v=20261223-16';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261223-15';
-import { parseShareLink } from './core/link-parser.js?v=20261223-15';
+} from './core/upgrade-advisor.js?v=20261223-16';
+import { parseShareLink } from './core/link-parser.js?v=20261223-16';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -35,7 +35,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261223-15';
+} from './core/coc-calculators.js?v=20261223-16';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -57,7 +57,7 @@ import {
   parseDonationImportText,
   analyzeDonations,
   formatDonationReportText
-} from './core/clan-intel.js?v=20261223-15';
+} from './core/clan-intel.js?v=20261223-16';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -68,6 +68,7 @@ const NAV_ITEMS = [
   {
     id: 'layouts',
     label: '阵型库',
+    shortLabel: '阵型',
     heading: '国际服阵型库',
     sub: '点一下直达游戏导入 · 每日云端自动同步高赞新阵',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 12 15 2 8.5 12 2"/><polyline points="2 15.5 12 22 22 15.5"/></svg>'
@@ -75,6 +76,7 @@ const NAV_ITEMS = [
   {
     id: 'armies',
     label: '配兵库',
+    shortLabel: '配兵',
     heading: '热门配兵库',
     sub: '自动排雷你缺少的史诗装备与躺王条件 · 一键直达配兵',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>'
@@ -82,47 +84,48 @@ const NAV_ITEMS = [
   {
     id: 'calculator',
     label: '计算器',
-    heading: 'COC 战术与发育计算器',
+    shortLabel: '计算',
+    heading: '战术计算器',
     sub: '闪震 / 火球巨箭长矛 / 矿石消耗 / 锤子药水性价比一站算清',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
   },
   {
     id: 'clan',
     label: '部落情报',
-    heading: '部落情报与首领管理台',
+    shortLabel: '部落',
+    heading: '部落情报台',
     sub: '查间谍、部落战红黑榜、招人背调、排兵捐兵与黑名单管理',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><circle cx="12" cy="11" r="2.5"/></svg>'
   },
   {
     id: 'village',
     label: '我的村庄',
-    heading: '村庄现状与升级规划',
-    sub: '粘贴游戏导出 JSON 自动识别缺啥装备/防御 · 生成 T0→T2 升级顺序',
+    shortLabel: '我的',
+    heading: '村庄与私藏',
+    sub: '村庄升级规划 · 私藏链接、收藏夹与整库备份共享',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>'
-  },
-  {
-    id: 'vault',
-    label: '私藏链接',
-    heading: '私藏链接与收藏夹',
-    sub: '粘贴群聊/Reddit/B站链接秒归档 · 支持导出全量配置发副首领共享',
-    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
   }
 ];
 
 const CALC_SUBTABS = [
   { id: 'zap', label: '闪震计算' },
-  { id: 'equip', label: '火球 / 巨箭 / 长矛' },
+  { id: 'equip', label: '装备斩杀' },
   { id: 'ore', label: '矿石消耗' },
-  { id: 'value', label: '满防与锤子' }
+  { id: 'value', label: '满防锤子' }
 ];
 
 const CLAN_SUBTABS = [
   { id: 'spy', label: '查间谍' },
-  { id: 'war', label: '部落战 & 联赛' },
+  { id: 'war', label: '战绩联赛' },
   { id: 'recruit', label: '招人背调' },
   { id: 'warplan', label: '出刀排兵' },
-  { id: 'donations', label: '捐兵统计' },
+  { id: 'donations', label: '捐兵台账' },
   { id: 'blacklist', label: '黑名单' }
+];
+
+const VILLAGE_SUBTABS = [
+  { id: 'profile', label: '村庄与升级' },
+  { id: 'vault', label: '私藏与备份' }
 ];
 
 const VILLAGE_OPTIONS = [
@@ -162,6 +165,18 @@ const VILLAGE_PREFIX = {
   capital: 'CH'
 };
 
+const STAGE_SHORT_LABEL = {
+  fresh_th: '刚升本',
+  mid_th: '本中发育',
+  late_th: '冲满本收尾'
+};
+
+const PLAYSTYLE_SHORT_LABEL = {
+  war: '战/联赛三星',
+  farming: '打鱼刷墙',
+  casual: '低操稳推'
+};
+
 const EQUIP_LABEL_MAP = Object.fromEntries(HERO_EQUIPMENTS.map((e) => [e.key, e.label]));
 const DEFENSE_LABEL_MAP = Object.fromEntries(KEY_DEFENSES.map((d) => [d.key, d.label]));
 
@@ -188,6 +203,7 @@ const persisted = loadSavedState();
 
 const VALID_CALC_SUBTABS = new Set(CALC_SUBTABS.map((t) => t.id));
 const VALID_CLAN_SUBTABS = new Set(CLAN_SUBTABS.map((t) => t.id));
+const VALID_VILLAGE_SUBTABS = new Set(VILLAGE_SUBTABS.map((t) => t.id));
 
 const initialProfile = {
   tag: persisted.profile?.tag || '',
@@ -236,6 +252,7 @@ const state = {
   activeTab: 'layouts',
   calcSubTab: VALID_CALC_SUBTABS.has(persisted.calcSubTab) ? persisted.calcSubTab : 'zap',
   clanSubTab: VALID_CLAN_SUBTABS.has(persisted.clanSubTab) ? persisted.clanSubTab : 'spy',
+  villageSubTab: VALID_VILLAGE_SUBTABS.has(persisted.villageSubTab) ? persisted.villageSubTab : 'profile',
   layouts: [...FALLBACK_LAYOUTS],
   armies: [...GLOBAL_ARMIES],
   syncMeta: { source: '内置精选', updatedAt: '待云端首次同步' },
@@ -412,6 +429,7 @@ function persistState() {
       JSON.stringify({
         calcSubTab: state.calcSubTab,
         clanSubTab: state.clanSubTab,
+        villageSubTab: state.villageSubTab,
         clanTag: state.clanTag,
         enemyClanTag: state.enemyClanTag,
         blacklist: state.blacklist,
@@ -472,7 +490,7 @@ async function loadCloudSyncedLayouts() {
         source: `实时阵型库 (${state.layouts.length}套真图)`,
         updatedAt: json.updatedAt || ''
       };
-      if (state.activeTab === 'layouts' || state.activeTab === 'vault') {
+      if (state.activeTab === 'layouts' || state.activeTab === 'village') {
         renderCurrentView();
       }
     }
@@ -495,7 +513,7 @@ async function loadCloudSyncedArmies() {
         seen.add(key);
         return true;
       });
-      if (state.activeTab === 'armies' || state.activeTab === 'vault') {
+      if (state.activeTab === 'armies' || state.activeTab === 'village') {
         renderCurrentView();
       }
     }
@@ -652,7 +670,7 @@ function renderChrome() {
       (item) => `
       <button type="button" class="dock-btn" data-nav="${item.id}">
         ${item.icon}
-        <span>${escapeHtml(item.label)}</span>
+        <span>${escapeHtml(item.shortLabel || item.label)}</span>
       </button>
     `
     ).join('');
@@ -1134,67 +1152,43 @@ function renderCalcZapSubtab() {
   const res = calculatePlan(c);
 
   return `
-    <div class="calc-layout">
-      <div>
-        <div class="neu-card calc-result-hero">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="pill pill-sapphire">最优省空间推荐</span>
-            <span class="pill pill-muted">${escapeHtml(res.building.name)} Lv.${res.buildingLevel} · ${res.maxHp} HP</span>
-          </div>
-
-          <div class="big-formula">
-            ${
-              res.best.eqCount > 0
-                ? `<div class="formula-item"><img class="formula-spell-icon" src="./assets/units/s_10.png" alt="地震法术" onerror="this.style.display='none'" /><span class="formula-num eq">${res.best.eqCount}</span> <span class="formula-unit">瓶 ${res.earthquakeLevel}级地震</span></div><span style="font-size:24px;color:var(--text-muted);font-weight:700">+</span>`
-                : ''
-            }
-            <div class="formula-item"><img class="formula-spell-icon" src="./assets/units/s_0.png" alt="闪电法术" onerror="this.style.display='none'" /><span class="formula-num zap">${res.best.zapCount}</span> <span class="formula-unit">瓶 ${res.lightningLevel}级闪电</span></div>
-          </div>
-
-          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
-            <span class="pill pill-sapphire">共占 ${res.best.totalSpace} 格法术空间</span>
-            ${res.savedSpace > 0 ? `<span class="pill pill-emerald">比纯闪电省 ${res.savedSpace} 格</span>` : ''}
-            <span class="pill pill-muted">总伤害 ${res.best.totalDamage}（溢出 ${res.best.overkill}）</span>
-          </div>
-
-          <div class="neu-inset hp-meter">
-            ${res.best.eqRatioPct > 0 ? `<div class="hp-fill-eq" style="width:${res.best.eqRatioPct}%"></div>` : ''}
-            <div class="hp-fill-zap" style="width:${100 - res.best.eqRatioPct}%"></div>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-top:8px">
-            <span>${res.best.eqDamage > 0 ? `地震伤害 ${res.best.eqDamage} (${res.best.eqRatioPct}%)` : '纯闪电直劈'}</span>
-            <span>闪电伤害 ${res.best.zapDamage}</span>
-          </div>
-
-          <div class="neu-inset" style="margin-top:16px;padding:12px 14px;font-size:12.5px;color:var(--text-soft)">
-            <strong>实战提示：</strong>${escapeHtml(res.building.tip)}
-          </div>
+    <div class="calc-grid-3">
+      <div class="neu-card calc-result-hero calc-slot-hero">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="pill pill-sapphire">最优省空间推荐</span>
+          <span class="pill pill-muted">${escapeHtml(res.building.name)} Lv.${res.buildingLevel} · ${res.maxHp} HP</span>
         </div>
 
-        <div class="neu-card panel-card">
-          <h3 class="panel-title">全部组合方案对比</h3>
-          ${res.plans
-            .map(
-              (p, idx) => `
-              <div class="neu-card-sm plan-compare-item ${idx === 0 ? 'best' : ''}">
-                <div style="min-width:0">
-                  <div style="font-weight:700;font-size:14px">
-                    ${escapeHtml(p.label)}
-                    ${idx === 0 ? '<span class="pill pill-sapphire" style="margin-left:6px">推荐</span>' : ''}
-                  </div>
-                  <div style="font-size:12px;color:var(--text-soft);margin-top:3px">
-                    地震 ${p.eqDamage} + 闪电 ${p.zapDamage} = ${p.totalDamage}（溢出 ${p.overkill}）
-                  </div>
-                </div>
-                <strong style="font-size:17px;color:var(--sapphire);flex-shrink:0">${p.totalSpace} 格</strong>
-              </div>
-            `
-            )
-            .join('')}
+        <div class="big-formula">
+          ${
+            res.best.eqCount > 0
+              ? `<div class="formula-item"><img class="formula-spell-icon" src="./assets/units/s_10.png" alt="地震法术" onerror="this.style.display='none'" /><span class="formula-num eq">${res.best.eqCount}</span> <span class="formula-unit">瓶 ${res.earthquakeLevel}级地震</span></div><span style="font-size:24px;color:var(--text-muted);font-weight:700">+</span>`
+              : ''
+          }
+          <div class="formula-item"><img class="formula-spell-icon" src="./assets/units/s_0.png" alt="闪电法术" onerror="this.style.display='none'" /><span class="formula-num zap">${res.best.zapCount}</span> <span class="formula-unit">瓶 ${res.lightningLevel}级闪电</span></div>
+        </div>
+
+        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+          <span class="pill pill-sapphire">共占 ${res.best.totalSpace} 格法术空间</span>
+          ${res.savedSpace > 0 ? `<span class="pill pill-emerald">比纯闪电省 ${res.savedSpace} 格</span>` : ''}
+          <span class="pill pill-muted">总伤害 ${res.best.totalDamage}（溢出 ${res.best.overkill}）</span>
+        </div>
+
+        <div class="neu-inset hp-meter">
+          ${res.best.eqRatioPct > 0 ? `<div class="hp-fill-eq" style="width:${res.best.eqRatioPct}%"></div>` : ''}
+          <div class="hp-fill-zap" style="width:${100 - res.best.eqRatioPct}%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-top:8px">
+          <span>${res.best.eqDamage > 0 ? `地震伤害 ${res.best.eqDamage} (${res.best.eqRatioPct}%)` : '纯闪电直劈'}</span>
+          <span>闪电伤害 ${res.best.zapDamage}</span>
+        </div>
+
+        <div class="neu-inset" style="margin-top:14px;padding:11px 13px;font-size:12.5px;color:var(--text-soft)">
+          <strong>实战提示：</strong>${escapeHtml(res.building.tip)}
         </div>
       </div>
 
-      <div class="neu-card panel-card">
+      <div class="neu-card panel-card calc-slot-controls">
         <div>
           <h3 class="panel-title" style="margin-bottom:12px">1. 选择目标防守建筑</h3>
           <div class="building-grid">
@@ -1241,6 +1235,28 @@ function renderCalcZapSubtab() {
           </div>
         </div>
       </div>
+
+      <div class="neu-card panel-card calc-slot-detail">
+        <h3 class="panel-title">全部组合方案对比</h3>
+        ${res.plans
+          .map(
+            (p, idx) => `
+            <div class="neu-card-sm plan-compare-item ${idx === 0 ? 'best' : ''}">
+              <div style="min-width:0">
+                <div style="font-weight:700;font-size:14px">
+                  ${escapeHtml(p.label)}
+                  ${idx === 0 ? '<span class="pill pill-sapphire" style="margin-left:6px">推荐</span>' : ''}
+                </div>
+                <div style="font-size:12px;color:var(--text-soft);margin-top:3px">
+                  地震 ${p.eqDamage} + 闪电 ${p.zapDamage} = ${p.totalDamage}（溢出 ${p.overkill}）
+                </div>
+              </div>
+              <strong style="font-size:17px;color:var(--sapphire);flex-shrink:0">${p.totalSpace} 格</strong>
+            </div>
+          `
+          )
+          .join('')}
+      </div>
     </div>
   `;
 }
@@ -1254,7 +1270,7 @@ function getSelectedEquipTarget() {
   return { building, levelEntry };
 }
 
-function renderEquipResultBlock() {
+function renderEquipResultParts() {
   const ec = state.equipCalc;
   const { building, levelEntry } = getSelectedEquipTarget();
 
@@ -1266,64 +1282,67 @@ function renderEquipResultBlock() {
       lightningLevel: ec.lightningLevel
     });
     const best = res.bestPlan;
-    return `
-      <div class="neu-card calc-result-hero">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="pill ${res.instantKill ? 'pill-emerald' : 'pill-gold'}">
-            ${res.instantKill ? '火球一发秒杀！' : '火球 + 地震/闪电最优方案'}
-          </span>
-          <span class="pill pill-muted">${escapeHtml(building.name)} Lv.${levelEntry.level} · ${res.targetHp} HP</span>
-        </div>
-
-        <div class="stat-grid-3" style="margin:16px 0">
-          <div class="neu-card-sm stat-tile">
-            <span class="stat-tile-label">Lv.${ec.fireballLevel} 火球伤害</span>
-            <span class="stat-tile-val" style="color:var(--gold)">${res.fireballDamage}</span>
-            <span class="stat-tile-sub">${res.instantKill ? '直接溢出 ' + (res.fireballDamage - res.targetHp) : '还差 ' + (res.targetHp - res.fireballDamage) + ' HP'}</span>
+    return {
+      heroHtml: `
+        <div class="neu-card calc-result-hero">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="pill ${res.instantKill ? 'pill-emerald' : 'pill-gold'}">
+              ${res.instantKill ? '火球一发秒杀！' : '火球 + 地震/闪电最优方案'}
+            </span>
+            <span class="pill pill-muted">${escapeHtml(building.name)} Lv.${levelEntry.level} · ${res.targetHp} HP</span>
           </div>
-          <div class="neu-card-sm stat-tile">
-            <span class="stat-tile-label">最优补刀组合</span>
-            <span class="stat-tile-val" style="color:var(--sapphire)">${best.eqCount}震 + ${best.lightningCount}闪</span>
-            <span class="stat-tile-sub">仅占 ${best.spellSpace} 格法术空间</span>
-          </div>
-          <div class="neu-card-sm stat-tile">
-            <span class="stat-tile-label">组合总伤害</span>
-            <span class="stat-tile-val" style="color:var(--emerald)">${best.totalDamage}</span>
-            <span class="stat-tile-sub">溢出 ${best.overkill} HP</span>
-          </div>
-        </div>
 
-        <div class="neu-inset" style="padding:11px 14px;font-size:12.5px;color:var(--text-soft)">
-          ${
-            res.instantKill
-              ? `<strong>结论：</strong>Lv.${ec.fireballLevel} 火球（${res.fireballDamage} 伤）可直接秒杀 ${escapeHtml(building.name)} Lv.${levelEntry.level}，无需补任何法术！`
-              : `<strong>结论：</strong>推荐 <strong>${best.eqCount} 瓶 ${ec.eqLevel}级地震${best.lightningCount > 0 ? ` + ${best.lightningCount} 瓶 ${ec.lightningLevel}级闪电` : ''}</strong> 配合火球收尾（共占 ${best.spellSpace} 格法术）。`
-          }
-        </div>
-      </div>
-
-      <div class="neu-card panel-card">
-        <h3 class="panel-title">0~4 瓶地震补刀全方案对比</h3>
-        ${res.plans
-          .map(
-            (p) => `
-            <div class="neu-card-sm plan-compare-item ${p.recommended ? 'best' : ''}">
-              <div style="min-width:0">
-                <div style="font-weight:700;font-size:13.5px">
-                  火球 + ${p.eqCount} 地震${p.lightningCount > 0 ? ` + ${p.lightningCount} 闪电` : ''}
-                  ${p.recommended ? '<span class="pill pill-sapphire" style="margin-left:6px">最优</span>' : ''}
-                </div>
-                <div style="font-size:12px;color:var(--text-soft);margin-top:3px">
-                  火球 ${p.fireballDamage} + 地震 ${p.eqDamage}${p.lightningCount > 0 ? ` + 闪电 ${p.lightningDamage}` : ''} = ${p.totalDamage}（溢出 ${p.overkill}）
-                </div>
-              </div>
-              <strong style="font-size:16px;color:var(--sapphire);flex-shrink:0">${p.spellSpace} 格</strong>
+          <div class="stat-grid-3" style="margin:14px 0">
+            <div class="neu-card-sm stat-tile">
+              <span class="stat-tile-label">Lv.${ec.fireballLevel} 火球</span>
+              <span class="stat-tile-val" style="color:var(--gold)">${res.fireballDamage}</span>
+              <span class="stat-tile-sub">${res.instantKill ? '溢出 ' + (res.fireballDamage - res.targetHp) : '差 ' + (res.targetHp - res.fireballDamage) + ' HP'}</span>
             </div>
-          `
-          )
-          .join('')}
-      </div>
-    `;
+            <div class="neu-card-sm stat-tile">
+              <span class="stat-tile-label">最优补刀</span>
+              <span class="stat-tile-val" style="color:var(--sapphire)">${best.eqCount}震+${best.lightningCount}闪</span>
+              <span class="stat-tile-sub">仅占 ${best.spellSpace} 格</span>
+            </div>
+            <div class="neu-card-sm stat-tile">
+              <span class="stat-tile-label">组合总伤</span>
+              <span class="stat-tile-val" style="color:var(--emerald)">${best.totalDamage}</span>
+              <span class="stat-tile-sub">溢出 ${best.overkill} HP</span>
+            </div>
+          </div>
+
+          <div class="neu-inset" style="padding:11px 13px;font-size:12.5px;color:var(--text-soft)">
+            ${
+              res.instantKill
+                ? `<strong>结论：</strong>Lv.${ec.fireballLevel} 火球（${res.fireballDamage} 伤）可直接秒杀 ${escapeHtml(building.name)} Lv.${levelEntry.level}，无需补任何法术！`
+                : `<strong>结论：</strong>推荐 <strong>${best.eqCount} 瓶 ${ec.eqLevel}级地震${best.lightningCount > 0 ? ` + ${best.lightningCount} 瓶 ${ec.lightningLevel}级闪电` : ''}</strong> 配合火球收尾（共占 ${best.spellSpace} 格法术）。`
+            }
+          </div>
+        </div>
+      `,
+      detailHtml: `
+        <div class="neu-card panel-card">
+          <h3 class="panel-title">0~4 瓶地震补刀全方案对比</h3>
+          ${res.plans
+            .map(
+              (p) => `
+              <div class="neu-card-sm plan-compare-item ${p.recommended ? 'best' : ''}">
+                <div style="min-width:0">
+                  <div style="font-weight:700;font-size:13.5px">
+                    火球 + ${p.eqCount} 地震${p.lightningCount > 0 ? ` + ${p.lightningCount} 闪电` : ''}
+                    ${p.recommended ? '<span class="pill pill-sapphire" style="margin-left:6px">最优</span>' : ''}
+                  </div>
+                  <div style="font-size:12px;color:var(--text-soft);margin-top:3px">
+                    火球 ${p.fireballDamage} + 地震 ${p.eqDamage}${p.lightningCount > 0 ? ` + 闪电 ${p.lightningDamage}` : ''} = ${p.totalDamage}（溢出 ${p.overkill}）
+                  </div>
+                </div>
+                <strong style="font-size:16px;color:var(--sapphire);flex-shrink:0">${p.spellSpace} 格</strong>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+      `
+    };
   }
 
   if (ec.mode === 'arrow') {
@@ -1331,63 +1350,66 @@ function renderEquipResultBlock() {
     const canKillCurrent = res.arrowDamage >= levelEntry.hp;
     const gapCurrent = Math.max(0, levelEntry.hp - res.arrowDamage);
 
-    return `
-      <div class="neu-card calc-result-hero">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="pill ${canKillCurrent ? 'pill-emerald' : 'pill-crimson'}">
-            ${canKillCurrent ? '一箭穿死当前目标！' : '当前目标差 ' + gapCurrent + ' HP'}
-          </span>
-          <span class="pill pill-muted">${escapeHtml(building.name)} Lv.${levelEntry.level} · ${levelEntry.hp} HP</span>
-        </div>
-
-        <div class="stat-grid-2" style="margin:16px 0">
-          <div class="neu-card-sm stat-tile">
-            <span class="stat-tile-label">Lv.${res.arrowLevel} 女王巨箭伤害</span>
-            <span class="stat-tile-val" style="color:var(--elixir)">${res.arrowDamage}</span>
-            <span class="stat-tile-sub">全图直线穿透伤害</span>
-          </div>
-          <div class="neu-card-sm stat-tile">
-            <span class="stat-tile-label">对当前目标判定</span>
-            <span class="stat-tile-val" style="color:${canKillCurrent ? 'var(--emerald)' : 'var(--crimson)'}">
-              ${canKillCurrent ? '可直接穿死' : `剩 ${gapCurrent} HP`}
+    return {
+      heroHtml: `
+        <div class="neu-card calc-result-hero">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="pill ${canKillCurrent ? 'pill-emerald' : 'pill-crimson'}">
+              ${canKillCurrent ? '一箭穿死当前目标！' : '当前目标差 ' + gapCurrent + ' HP'}
             </span>
-            <span class="stat-tile-sub">${canKillCurrent ? '无需补闪电' : '建议搭配 1 闪电/地震补刀'}</span>
+            <span class="pill pill-muted">${escapeHtml(building.name)} Lv.${levelEntry.level} · ${levelEntry.hp} HP</span>
+          </div>
+
+          <div class="stat-grid-2" style="margin:14px 0 0">
+            <div class="neu-card-sm stat-tile">
+              <span class="stat-tile-label">Lv.${res.arrowLevel} 女王巨箭伤害</span>
+              <span class="stat-tile-val" style="color:var(--elixir)">${res.arrowDamage}</span>
+              <span class="stat-tile-sub">全图直线穿透伤害</span>
+            </div>
+            <div class="neu-card-sm stat-tile">
+              <span class="stat-tile-label">对当前目标判定</span>
+              <span class="stat-tile-val" style="color:${canKillCurrent ? 'var(--emerald)' : 'var(--crimson)'}">
+                ${canKillCurrent ? '可直接穿死' : `剩 ${gapCurrent} HP`}
+              </span>
+              <span class="stat-tile-sub">${canKillCurrent ? '无需补闪电' : '建议搭配 1 闪电/地震补刀'}</span>
+            </div>
           </div>
         </div>
-      </div>
-
-      <div class="neu-card panel-card">
-        <div class="panel-head">
-          <h3 class="panel-title">Lv.${res.arrowLevel} 巨箭一箭穿射建筑总表</h3>
-          <span class="pill pill-elixir">${res.arrowDamage} 伤害</span>
-        </div>
-        <div class="arrow-grid">
-          ${res.results
-            .map(
-              (item) => `
-              <div class="neu-card-sm arrow-card ${item.canKillMax ? 'can-max' : ''}">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                  <strong style="font-size:13.5px">${escapeHtml(item.name)}</strong>
-                  <span class="pill ${item.canKillMax ? 'pill-emerald' : item.maxKilledLevel > 0 ? 'pill-gold' : 'pill-muted'}">
-                    ${item.canKillMax ? '可穿满级' : item.maxKilledLevel > 0 ? `最高 Lv.${item.maxKilledLevel}` : '暂不可秒'}
-                  </span>
+      `,
+      detailHtml: `
+        <div class="neu-card panel-card">
+          <div class="panel-head">
+            <h3 class="panel-title">Lv.${res.arrowLevel} 巨箭一箭穿射建筑总表</h3>
+            <span class="pill pill-elixir">${res.arrowDamage} 伤害</span>
+          </div>
+          <div class="arrow-grid">
+            ${res.results
+              .map(
+                (item) => `
+                <div class="neu-card-sm arrow-card ${item.canKillMax ? 'can-max' : ''}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                    <strong style="font-size:13.5px">${escapeHtml(item.name)}</strong>
+                    <span class="pill ${item.canKillMax ? 'pill-emerald' : item.maxKilledLevel > 0 ? 'pill-gold' : 'pill-muted'}">
+                      ${item.canKillMax ? '可穿满级' : item.maxKilledLevel > 0 ? `最高 Lv.${item.maxKilledLevel}` : '暂不可秒'}
+                    </span>
+                  </div>
+                  <div style="font-size:12px;color:var(--text-soft)">
+                    ${
+                      item.canKillMax
+                        ? `满级 Lv.${item.maxLevel}（${item.maxHp} HP）一箭带走`
+                        : item.maxKilledLevel > 0
+                          ? `可穿 Lv.${item.maxKilledLevel}（${item.maxKilledHp} HP），距满级 Lv.${item.maxLevel} 差 ${item.gapToMax} HP`
+                          : `满级 Lv.${item.maxLevel}（${item.maxHp} HP），还差 ${item.gapToMax} HP`
+                    }
+                  </div>
                 </div>
-                <div style="font-size:12px;color:var(--text-soft)">
-                  ${
-                    item.canKillMax
-                      ? `满级 Lv.${item.maxLevel}（${item.maxHp} HP）一箭带走`
-                      : item.maxKilledLevel > 0
-                        ? `可穿 Lv.${item.maxKilledLevel}（${item.maxKilledHp} HP），距满级 Lv.${item.maxLevel} 差 ${item.gapToMax} HP`
-                        : `满级 Lv.${item.maxLevel}（${item.maxHp} HP），还差 ${item.gapToMax} HP`
-                  }
-                </div>
-              </div>
-            `
-            )
-            .join('')}
+              `
+              )
+              .join('')}
+          </div>
         </div>
-      </div>
-    `;
+      `
+    };
   }
 
   // spear mode
@@ -1398,67 +1420,71 @@ function renderEquipResultBlock() {
   });
   const totalPips = Math.max(res.shotsAvailable, Number.isFinite(res.shotsNeeded) ? Math.min(res.shotsNeeded, 16) : res.shotsAvailable);
 
-  return `
-    <div class="neu-card calc-result-hero">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <span class="pill ${res.canKill ? 'pill-emerald' : 'pill-crimson'}">
-          ${res.canKill ? `够用！需要 ${res.shotsNeeded} 矛（剩 ${res.leftoverShots} 矛）` : `发数不够！全打完还剩 ${res.remainingHp} HP`}
-        </span>
-        <span class="pill pill-muted">${escapeHtml(building.name)} Lv.${levelEntry.level} · ${levelEntry.hp} HP</span>
-      </div>
-
-      <div class="stat-grid-3" style="margin:16px 0">
-        <div class="neu-card-sm stat-tile">
-          <span class="stat-tile-label">单矛综合伤害</span>
-          <span class="stat-tile-val" style="color:var(--sapphire)">${res.perShotDamage}</span>
-          <span class="stat-tile-sub">含闰土普攻 + 长矛加成</span>
+  return {
+    heroHtml: `
+      <div class="neu-card calc-result-hero">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="pill ${res.canKill ? 'pill-emerald' : 'pill-crimson'}">
+            ${res.canKill ? `够用！需要 ${res.shotsNeeded} 矛（剩 ${res.leftoverShots} 矛）` : `发数不够！全打完还剩 ${res.remainingHp} HP`}
+          </span>
+          <span class="pill pill-muted">${escapeHtml(building.name)} Lv.${levelEntry.level} · ${levelEntry.hp} HP</span>
         </div>
-        <div class="neu-card-sm stat-tile">
-          <span class="stat-tile-label">需要发数</span>
-          <span class="stat-tile-val" style="color:${res.canKill ? 'var(--emerald)' : 'var(--crimson)'}">${Number.isFinite(res.shotsNeeded) ? res.shotsNeeded : '∞'} 矛</span>
-          <span class="stat-tile-sub">Lv.${res.spearLevel} 可用 ${res.shotsAvailable} 矛</span>
-        </div>
-        <div class="neu-card-sm stat-tile">
-          <span class="stat-tile-label">${res.canKill ? '剩余弹药' : '剩余血量'}</span>
-          <span class="stat-tile-val" style="color:${res.canKill ? 'var(--gold)' : 'var(--crimson)'}">${res.canKill ? res.leftoverShots + ' 矛' : res.remainingHp + ' HP'}</span>
-          <span class="stat-tile-sub">${res.canKill ? '可继续清周边建筑' : '需补普攻或技能'}</span>
-        </div>
-      </div>
 
-      <div class="spear-pips" aria-label="火箭长矛发数示意">
-        ${Array.from({ length: totalPips }, (_, i) => {
-          const idx = i + 1;
-          let cls = 'left';
-          if (idx <= res.shotsNeeded && idx <= res.shotsAvailable) cls = 'used';
-          else if (idx > res.shotsAvailable) cls = 'short';
-          return `<span class="spear-pip ${cls}">${idx}</span>`;
-        }).join('')}
-      </div>
+        <div class="stat-grid-3" style="margin:14px 0">
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">单矛伤害</span>
+            <span class="stat-tile-val" style="color:var(--sapphire)">${res.perShotDamage}</span>
+            <span class="stat-tile-sub">普攻+长矛</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">需要发数</span>
+            <span class="stat-tile-val" style="color:${res.canKill ? 'var(--emerald)' : 'var(--crimson)'}">${Number.isFinite(res.shotsNeeded) ? res.shotsNeeded : '∞'} 矛</span>
+            <span class="stat-tile-sub">可用 ${res.shotsAvailable} 矛</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">${res.canKill ? '剩余弹药' : '剩余血量'}</span>
+            <span class="stat-tile-val" style="color:${res.canKill ? 'var(--gold)' : 'var(--crimson)'}">${res.canKill ? res.leftoverShots + ' 矛' : res.remainingHp + ' HP'}</span>
+            <span class="stat-tile-sub">${res.canKill ? '可清周边' : '需补普攻'}</span>
+          </div>
+        </div>
 
-      <div class="neu-inset" style="padding:11px 14px;font-size:12.5px;color:var(--text-soft)">
-        <strong>图例：</strong>蓝色为斩杀消耗发数，绿色为剩余发数，红色为超出当前等级弹药上限的缺口。
+        <div class="spear-pips" aria-label="火箭长矛发数示意">
+          ${Array.from({ length: totalPips }, (_, i) => {
+            const idx = i + 1;
+            let cls = 'left';
+            if (idx <= res.shotsNeeded && idx <= res.shotsAvailable) cls = 'used';
+            else if (idx > res.shotsAvailable) cls = 'short';
+            return `<span class="spear-pip ${cls}">${idx}</span>`;
+          }).join('')}
+        </div>
+
+        <div class="neu-inset" style="padding:11px 13px;font-size:12.5px;color:var(--text-soft)">
+          <strong>图例：</strong>蓝色为斩杀消耗发数，绿色为剩余发数，红色为超出当前等级弹药上限的缺口。
+        </div>
       </div>
-    </div>
-  `;
+    `,
+    detailHtml: ''
+  };
 }
 
 function renderCalcEquipSubtab() {
   const ec = state.equipCalc;
   const { building } = getSelectedEquipTarget();
+  const { heroHtml, detailHtml } = renderEquipResultParts();
 
   return `
-    <div class="calc-layout">
-      <div id="equipResultSlot" style="display:flex;flex-direction:column;gap:18px">
-        ${renderEquipResultBlock()}
+    <div class="calc-grid-3">
+      <div id="equipResultSlot" class="calc-slot-hero">
+        ${heroHtml}
       </div>
 
-      <div class="neu-card panel-card">
+      <div class="neu-card panel-card calc-slot-controls">
         <div>
           <div class="field-label"><span>选择英雄装备计算模式</span></div>
-          <div class="neu-inset seg-switch" style="width:100%">
-            <button type="button" class="seg-btn ${ec.mode === 'fireball' ? 'active-gold' : ''}" data-equip-mode="fireball" style="flex:1">咏王火球</button>
-            <button type="button" class="seg-btn ${ec.mode === 'arrow' ? 'active-elixir' : ''}" data-equip-mode="arrow" style="flex:1">女王巨箭</button>
-            <button type="button" class="seg-btn ${ec.mode === 'spear' ? 'active' : ''}" data-equip-mode="spear" style="flex:1">火箭长矛</button>
+          <div class="neu-inset seg-switch seg-grid-3">
+            <button type="button" class="seg-btn ${ec.mode === 'fireball' ? 'active-gold' : ''}" data-equip-mode="fireball">咏王火球</button>
+            <button type="button" class="seg-btn ${ec.mode === 'arrow' ? 'active-elixir' : ''}" data-equip-mode="arrow">女王巨箭</button>
+            <button type="button" class="seg-btn ${ec.mode === 'spear' ? 'active' : ''}" data-equip-mode="spear">火箭长矛</button>
           </div>
         </div>
 
@@ -1468,7 +1494,7 @@ function renderCalcEquipSubtab() {
                  <div class="field-label">
                    <span>火球等级（Lv.${ec.fireballLevel} · ${FIREBALL_DAMAGE[ec.fireballLevel]} 伤）</span>
                  </div>
-                 <div class="chip-strip" style="margin-bottom:10px">
+                 <div class="chip-grid-5" style="margin-bottom:10px">
                    ${[15, 18, 21, 24, 27].map((lv) => `<button type="button" class="chip ${ec.fireballLevel === lv ? 'active-gold' : ''}" data-fb-lv="${lv}">Lv.${lv}</button>`).join('')}
                  </div>
                  <select class="neu-select" id="selectFireballLv">
@@ -1494,7 +1520,7 @@ function renderCalcEquipSubtab() {
                    <div class="field-label">
                      <span>巨箭等级（Lv.${ec.arrowLevel} · ${GIANT_ARROW_DAMAGE[ec.arrowLevel]} 伤）</span>
                    </div>
-                   <div class="chip-strip" style="margin-bottom:10px">
+                   <div class="chip-grid-4" style="margin-bottom:10px">
                      ${[9, 12, 15, 18].map((lv) => `<button type="button" class="chip ${ec.arrowLevel === lv ? 'active-elixir' : ''}" data-arrow-lv="${lv}">Lv.${lv}</button>`).join('')}
                    </div>
                    <select class="neu-select" id="selectArrowLv">
@@ -1505,8 +1531,8 @@ function renderCalcEquipSubtab() {
                    <div class="field-label">
                      <span>火箭长矛等级（Lv.${ec.spearLevel} · ${ROCKET_SPEAR_DATA[ec.spearLevel].shots}发 / +${ROCKET_SPEAR_DATA[ec.spearLevel].bonusDamage}）</span>
                    </div>
-                   <div class="chip-strip" style="margin-bottom:10px">
-                     ${[12, 18, 21, 24, 27].map((lv) => `<button type="button" class="chip ${ec.spearLevel === lv ? 'active-sapphire' : ''}" data-spear-lv="${lv}">Lv.${lv} (${ROCKET_SPEAR_DATA[lv].shots}发)</button>`).join('')}
+                   <div class="chip-grid-5" style="margin-bottom:10px">
+                     ${[12, 18, 21, 24, 27].map((lv) => `<button type="button" class="chip ${ec.spearLevel === lv ? 'active-sapphire' : ''}" data-spear-lv="${lv}">Lv.${lv}</button>`).join('')}
                    </div>
                    <select class="neu-select" id="selectSpearLv">
                      ${Object.keys(ROCKET_SPEAR_DATA).map((lv) => `<option value="${lv}" ${Number(lv) === ec.spearLevel ? 'selected' : ''}>长矛 Lv.${lv}（${ROCKET_SPEAR_DATA[lv].shots}发 · +${ROCKET_SPEAR_DATA[lv].bonusDamage}）</option>`).join('')}
@@ -1545,6 +1571,8 @@ function renderCalcEquipSubtab() {
           </div>
         </div>
       </div>
+
+      ${detailHtml ? `<div id="equipDetailSlot" class="calc-slot-detail">${detailHtml}</div>` : ''}
     </div>
   `;
 }
@@ -1624,9 +1652,9 @@ function renderCalcOreSubtab() {
       <div class="neu-card panel-card">
         <div>
           <div class="field-label"><span>装备品质</span></div>
-          <div class="neu-inset seg-switch" style="width:100%">
-            <button type="button" class="seg-btn ${oc.rarity === 'epic' ? 'active-elixir' : ''}" data-ore-rarity="epic" style="flex:1">史诗装备 (1~27)</button>
-            <button type="button" class="seg-btn ${oc.rarity === 'common' ? 'active' : ''}" data-ore-rarity="common" style="flex:1">普通装备 (1~18)</button>
+          <div class="neu-inset seg-switch seg-grid-2">
+            <button type="button" class="seg-btn ${oc.rarity === 'epic' ? 'active-elixir' : ''}" data-ore-rarity="epic">史诗装备 (1~27)</button>
+            <button type="button" class="seg-btn ${oc.rarity === 'common' ? 'active' : ''}" data-ore-rarity="common">普通装备 (1~18)</button>
           </div>
         </div>
 
@@ -1647,9 +1675,9 @@ function renderCalcOreSubtab() {
 
         <div>
           <div class="field-label"><span>常用档位快捷目标</span></div>
-          <div class="chip-strip">
+          <div class="chip-grid-4">
             ${quickTargets
-              .map((lv) => `<button type="button" class="chip ${oc.toLevel === lv ? 'active-elixir' : ''}" data-ore-target="${lv}">目标 Lv.${lv}</button>`)
+              .map((lv) => `<button type="button" class="chip ${oc.toLevel === lv ? 'active-elixir' : ''}" data-ore-target="${lv}">Lv.${lv}</button>`)
               .join('')}
           </div>
         </div>
@@ -1665,8 +1693,8 @@ function renderCalcOreSubtab() {
 
         <div>
           <div class="field-label"><span>每周部落战次数</span></div>
-          <div class="chip-strip">
-            ${[0, 1, 2, 3, 3.5].map((w) => `<button type="button" class="chip ${oc.warsPerWeek === w ? 'active-gold' : ''}" data-ore-wars="${w}">${w === 0 ? '不打部落战' : `${w} 场/周`}</button>`).join('')}
+          <div class="chip-grid-5">
+            ${[0, 1, 2, 3, 3.5].map((w) => `<button type="button" class="chip ${oc.warsPerWeek === w ? 'active-gold' : ''}" data-ore-wars="${w}">${w}场</button>`).join('')}
           </div>
         </div>
 
@@ -1682,7 +1710,7 @@ function renderCalcOreSubtab() {
   `;
 }
 
-function renderValueResultBlock() {
+function renderValueResultParts() {
   const vc = state.valueCalc;
   const res = calcHammerVsPotion({
     upgradeDays: vc.upgradeDays,
@@ -1697,93 +1725,97 @@ function renderValueResultBlock() {
     tie: '两者临界打平'
   };
 
-  return `
-    <div class="verdict-banner ${res.recommendation}">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <span class="pill ${res.recommendation === 'hammer' ? 'pill-gold' : res.recommendation === 'potion' ? 'pill-sapphire' : 'pill-elixir'}">
-          120 联赛奖章最优解
-        </span>
-        <span class="pill pill-muted">${res.builders} 工人临界线：${res.breakEvenDays} 天</span>
-      </div>
-      <div class="verdict-title">${titleMap[res.recommendation]}</div>
-      <div style="font-size:13px;color:var(--text-soft);line-height:1.55">${escapeHtml(res.summary)}</div>
-
-      <div class="stat-grid-2" style="margin-top:6px">
-        <div class="neu-card-sm stat-tile">
-          <span class="stat-tile-label">1 把建筑之锤 (120 奖章)</span>
-          <span class="stat-tile-val" style="color:var(--gold)">省 ${res.upgradeHours} h</span>
-          <span class="stat-tile-sub">直接秒完 ${res.upgradeDays} 天 + 省资源</span>
+  return {
+    heroHtml: `
+      <div class="verdict-banner ${res.recommendation}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="pill ${res.recommendation === 'hammer' ? 'pill-gold' : res.recommendation === 'potion' ? 'pill-sapphire' : 'pill-elixir'}">
+            120 联赛奖章最优解
+          </span>
+          <span class="pill pill-muted">${res.builders} 工人临界线：${res.breakEvenDays} 天</span>
         </div>
-        <div class="neu-card-sm stat-tile">
-          <span class="stat-tile-label">${res.potionsCountEquivalent} 瓶建筑师药水 (120 奖章)</span>
-          <span class="stat-tile-val" style="color:var(--sapphire)">省 ${res.potionsEquivalentHours} h</span>
-          <span class="stat-tile-sub">单瓶净省 ${res.potionSavedHoursPerBuy} 工人小时</span>
+        <div class="verdict-title">${titleMap[res.recommendation]}</div>
+        <div style="font-size:13px;color:var(--text-soft);line-height:1.55">${escapeHtml(res.summary)}</div>
+
+        <div class="stat-grid-2" style="margin-top:6px">
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">1 把建筑之锤 (120 奖章)</span>
+            <span class="stat-tile-val" style="color:var(--gold)">省 ${res.upgradeHours} h</span>
+            <span class="stat-tile-sub">直接秒完 ${res.upgradeDays} 天 + 省资源</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">${res.potionsCountEquivalent} 瓶建筑师药水 (120 奖章)</span>
+            <span class="stat-tile-val" style="color:var(--sapphire)">省 ${res.potionsEquivalentHours} h</span>
+            <span class="stat-tile-sub">单瓶净省 ${res.potionSavedHoursPerBuy} 工人小时</span>
+          </div>
         </div>
       </div>
-    </div>
+    `,
+    detailHtml: `
+      <div class="neu-card panel-card">
+        <div class="panel-head">
+          <h3 class="panel-title">联动「我的村庄」在建队列</h3>
+          ${
+            villageSummary.hasVillage
+              ? `<span class="pill pill-emerald" style="flex-shrink:0">${villageSummary.activeCount} 项施工中</span>`
+              : '<button type="button" class="neu-pill-btn" data-nav="village">导入村庄 ›</button>'
+          }
+        </div>
 
-    <div class="neu-card panel-card">
-      <div class="panel-head">
-        <h3 class="panel-title">联动「我的村庄」在建队列分析</h3>
         ${
           villageSummary.hasVillage
-            ? `<span class="pill pill-emerald">${villageSummary.activeCount} 项施工中</span>`
-            : '<button type="button" class="neu-pill-btn" data-nav="village">去导入村庄 JSON ›</button>'
+            ? `<div class="stat-grid-2">
+                 <div class="neu-card-sm stat-tile">
+                   <span class="stat-tile-label">最长单项剩余</span>
+                   <span class="stat-tile-val" style="color:var(--gold)">${formatSeconds(villageSummary.maxTimerSeconds)}</span>
+                   <span class="stat-tile-sub">约 ${(villageSummary.maxTimerSeconds / 86400).toFixed(1)} 天</span>
+                 </div>
+                 <div class="neu-card-sm stat-tile">
+                   <span class="stat-tile-label">当前在建总工时</span>
+                   <span class="stat-tile-val" style="color:var(--sapphire)">${formatSeconds(villageSummary.totalTimerSeconds)}</span>
+                   <span class="stat-tile-sub">共 ${villageSummary.activeCount} 个并发队列</span>
+                 </div>
+               </div>
+               ${
+                 villageSummary.topUpgrades.length > 0
+                   ? `<div class="neu-inset" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+                        ${villageSummary.topUpgrades
+                          .map(
+                            (u) => `
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px">
+                              <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                                <strong>${escapeHtml(u.name)}</strong> ${u.fromLevel || u.toLevel ? `Lv.${u.fromLevel}→${u.toLevel}` : ''}
+                              </span>
+                              <span class="pill ${u.days >= res.breakEvenDays ? 'pill-gold' : 'pill-muted'}" style="flex-shrink:0">剩 ${escapeHtml(u.timerText)}</span>
+                            </div>
+                          `
+                          )
+                          .join('')}
+                      </div>`
+                   : ''
+               }`
+            : ''
         }
-      </div>
 
-      ${
-        villageSummary.hasVillage
-          ? `<div class="stat-grid-2">
-               <div class="neu-card-sm stat-tile">
-                 <span class="stat-tile-label">最长单项剩余</span>
-                 <span class="stat-tile-val" style="color:var(--gold)">${formatSeconds(villageSummary.maxTimerSeconds)}</span>
-                 <span class="stat-tile-sub">约 ${(villageSummary.maxTimerSeconds / 86400).toFixed(1)} 天</span>
-               </div>
-               <div class="neu-card-sm stat-tile">
-                 <span class="stat-tile-label">当前在建总工时</span>
-                 <span class="stat-tile-val" style="color:var(--sapphire)">${formatSeconds(villageSummary.totalTimerSeconds)}</span>
-                 <span class="stat-tile-sub">共 ${villageSummary.activeCount} 个并发队列</span>
-               </div>
-             </div>
-             ${
-               villageSummary.topUpgrades.length > 0
-                 ? `<div class="neu-inset" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
-                      ${villageSummary.topUpgrades
-                        .map(
-                          (u) => `
-                          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px">
-                            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-                              <strong>${escapeHtml(u.name)}</strong> ${u.fromLevel || u.toLevel ? `Lv.${u.fromLevel}→${u.toLevel}` : ''}
-                            </span>
-                            <span class="pill ${u.days >= res.breakEvenDays ? 'pill-gold' : 'pill-muted'}" style="flex-shrink:0">剩 ${escapeHtml(u.timerText)}</span>
-                          </div>
-                        `
-                        )
-                        .join('')}
-                    </div>`
-                 : ''
-             }`
-          : ''
-      }
-
-      <div class="neu-inset" style="padding:12px 14px;font-size:12.5px;color:var(--text-soft)">
-        <strong>用书 / 用锤建议：</strong>${escapeHtml(villageSummary.bookRecommendation)}
+        <div class="neu-inset" style="padding:12px 14px;font-size:12.5px;color:var(--text-soft)">
+          <strong>用书 / 用锤建议：</strong>${escapeHtml(villageSummary.bookRecommendation)}
+        </div>
       </div>
-    </div>
-  `;
+    `
+  };
 }
 
 function renderCalcValueSubtab() {
   const vc = state.valueCalc;
+  const { heroHtml, detailHtml } = renderValueResultParts();
 
   return `
-    <div class="calc-layout">
-      <div id="valueResultSlot" style="display:flex;flex-direction:column;gap:18px">
-        ${renderValueResultBlock()}
+    <div class="calc-grid-3">
+      <div id="valueHeroSlot" class="calc-slot-hero">
+        ${heroHtml}
       </div>
 
-      <div class="neu-card panel-card">
+      <div class="neu-card panel-card calc-slot-controls">
         <h3 class="panel-title">参数设置</h3>
 
         <div>
@@ -1792,9 +1824,9 @@ function renderCalcValueSubtab() {
             <strong id="valueDaysLabel" style="color:var(--gold)">${vc.upgradeDays} 天</strong>
           </div>
           <input type="range" class="neu-range" id="rangeValueDays" min="1" max="20" step="0.5" value="${vc.upgradeDays}" />
-          <div class="input-row" style="margin-top:10px">
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
             <input type="number" class="neu-inset text-input" id="inputValueDays" min="0.5" max="30" step="0.5" value="${vc.upgradeDays}" />
-            <div class="chip-strip">
+            <div class="chip-grid-5">
               ${[7, 9, 12, 14, 16].map((d) => `<button type="button" class="chip ${vc.upgradeDays === d ? 'active-gold' : ''}" data-value-days="${d}">${d}天</button>`).join('')}
             </div>
           </div>
@@ -1802,20 +1834,24 @@ function renderCalcValueSubtab() {
 
         <div>
           <div class="field-label"><span>可用建筑工人数量</span></div>
-          <div class="neu-inset seg-switch" style="width:100%">
-            <button type="button" class="seg-btn ${vc.builders === 5 ? 'active' : ''}" data-value-builders="5" style="flex:1">5 工人（临界 7.5 天）</button>
-            <button type="button" class="seg-btn ${vc.builders === 6 ? 'active-gold' : ''}" data-value-builders="6" style="flex:1">6 工人（临界 9 天）</button>
+          <div class="neu-inset seg-switch seg-grid-2">
+            <button type="button" class="seg-btn ${vc.builders === 5 ? 'active' : ''}" data-value-builders="5">5 工人 (7.5天)</button>
+            <button type="button" class="seg-btn ${vc.builders === 6 ? 'active-gold' : ''}" data-value-builders="6">6 工人 (9天)</button>
           </div>
         </div>
 
         <div>
           <div class="field-label"><span>工匠学徒等级（Lv.${vc.apprenticeLevel} · 每日省 ${vc.apprenticeLevel}h）</span></div>
-          <div class="chip-strip">
+          <div class="chip-grid-3">
             ${[0, 1, 2, 3, 4, 5, 6, 7, 8]
               .map((lv) => `<button type="button" class="chip ${vc.apprenticeLevel === lv ? 'active-sapphire' : ''}" data-value-apprentice="${lv}">${lv === 0 ? '未解锁' : `Lv.${lv}`}</button>`)
               .join('')}
           </div>
         </div>
+      </div>
+
+      <div id="valueDetailSlot" class="calc-slot-detail">
+        ${detailHtml}
       </div>
     </div>
   `;
@@ -1839,7 +1875,7 @@ function renderCalculatorView() {
   }
 
   return `
-    <div class="neu-card subtab-bar" role="tablist" aria-label="计算器子功能">
+    <div class="neu-card subtab-bar subtab-grid-4" role="tablist" aria-label="计算器子功能">
       ${CALC_SUBTABS.map(
         (t) => `<button type="button" class="subtab-btn ${state.calcSubTab === t.id ? 'active' : ''}" data-calc-subtab="${t.id}">${escapeHtml(t.label)}</button>`
       ).join('')}
@@ -1864,7 +1900,7 @@ function renderClanSpySubtab() {
         <div class="form-grid-2">
           <div>
             <div class="field-label"><span>自家部落标签（自动记忆）</span></div>
-            <div class="input-row">
+            <div class="input-row-stack">
               <input class="neu-inset text-input" id="spyOwnClanInput" placeholder="例如 #2RUUUJ8JJ" value="${escapeHtml(state.clanTag)}" />
               <button type="button" class="neu-btn neu-btn-sapphire" id="btnAutoDetectOpponent" ${it.spyDetecting ? 'disabled' : ''}>
                 ${it.spyDetecting ? '检测中...' : '自动检测当前对手'}
@@ -1883,8 +1919,8 @@ function renderClanSpySubtab() {
           <textarea class="neu-inset json-textarea" style="min-height:84px" id="spyPlayersInput" placeholder="粘贴新申请/刚进部玩家标签，例如：&#10;#QCLJJRU08&#10;#ABC12345">${escapeHtml(it.spyPlayerInput)}</textarea>
         </div>
 
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button type="button" class="neu-btn neu-btn-gold" id="btnRunSpyCheck" ${it.spyLoading ? 'disabled' : ''}>
+        <div>
+          <button type="button" class="neu-btn neu-btn-gold btn-full" id="btnRunSpyCheck" ${it.spyLoading ? 'disabled' : ''}>
             ${it.spyLoading ? '正在追踪进退历史...' : '开始批量查间谍'}
           </button>
         </div>
@@ -1997,9 +2033,9 @@ function renderClanWarSubtab() {
     <div class="intel-stack">
       <div class="neu-card panel-card">
         <div class="panel-head">
-          <h3 class="panel-title">部落战近 8 场复盘 & CWL 联赛战绩</h3>
+          <h3 class="panel-title">部落战近 8 场复盘 & CWL 联赛</h3>
         </div>
-        <div class="input-row">
+        <div class="input-row-stack">
           <input class="neu-inset text-input" id="warClanTagInput" placeholder="输入自家或对手部落标签，例如 #2RUUUJ8JJ" value="${escapeHtml(it.warSearchTag || state.clanTag)}" />
           <button type="button" class="neu-btn neu-btn-gold" id="btnFetchClanWar" ${it.warLoading ? 'disabled' : ''}>
             ${it.warLoading ? '拉取中...' : '拉取近 8 场战绩 & CWL'}
@@ -2014,15 +2050,15 @@ function renderClanWarSubtab() {
           : summary && summary.warCount > 0
             ? `
               <div class="neu-card panel-card">
-                <div class="panel-head" style="flex-wrap:wrap">
-                  <div>
+                <div class="panel-head">
+                  <div style="min-width:0">
                     <h3 class="panel-title">${escapeHtml(summary.clanName || summary.clanTag)}</h3>
                     <div style="font-size:12px;color:var(--text-muted)">${escapeHtml(summary.clanTag)} · 近 ${summary.warCount} 场统计</div>
                   </div>
-                  <div style="display:flex;gap:8px;flex-wrap:wrap">
-                    <button type="button" class="neu-pill-btn" id="btnCopyMissedReport" style="color:var(--crimson)">一键复制漏刀催刀榜</button>
-                    <button type="button" class="neu-pill-btn" id="btnCopyMvpReport" style="color:var(--emerald)">一键复制三星红榜</button>
-                  </div>
+                </div>
+                <div class="btn-grid-2">
+                  <button type="button" class="neu-pill-btn" id="btnCopyMissedReport" style="color:var(--crimson)">复制漏刀催刀榜</button>
+                  <button type="button" class="neu-pill-btn" id="btnCopyMvpReport" style="color:var(--emerald)">复制三星红榜</button>
                 </div>
 
                 <div class="stat-grid-4">
@@ -2073,13 +2109,13 @@ function renderClanWarSubtab() {
               </div>
 
               <div class="neu-card panel-card">
-                <div class="panel-head" style="flex-wrap:wrap">
+                <div class="panel-head">
                   <h3 class="panel-title">全员三星率 & 漏刀红黑榜</h3>
-                  <div class="chip-strip">
-                    <button type="button" class="chip ${it.warMemberSort === 'tripleRate' ? 'active-gold' : ''}" data-war-sort="tripleRate">按三星率</button>
-                    <button type="button" class="chip ${it.warMemberSort === 'avgStars' ? 'active-sapphire' : ''}" data-war-sort="avgStars">按场均星</button>
-                    <button type="button" class="chip ${it.warMemberSort === 'missedAttacks' ? 'active-danger' : ''}" data-war-sort="missedAttacks">按漏刀数</button>
-                  </div>
+                </div>
+                <div class="chip-grid-3">
+                  <button type="button" class="chip ${it.warMemberSort === 'tripleRate' ? 'active-gold' : ''}" data-war-sort="tripleRate">按三星率</button>
+                  <button type="button" class="chip ${it.warMemberSort === 'avgStars' ? 'active-sapphire' : ''}" data-war-sort="avgStars">按场均星</button>
+                  <button type="button" class="chip ${it.warMemberSort === 'missedAttacks' ? 'active-danger' : ''}" data-war-sort="missedAttacks">按漏刀数</button>
                 </div>
 
                 <div class="member-list">
@@ -2088,27 +2124,31 @@ function renderClanWarSubtab() {
                     <span class="member-cell-num">三星率</span>
                     <span class="member-cell-num">场均星</span>
                     <span class="member-cell-num">出刀/应出</span>
-                    <span class="member-cell-num">漏刀</span>
+                    <span class="member-cell-num">状态</span>
                   </div>
                   ${sortedMembers
                     .map(
                       (m) => `
                       <div class="neu-card-sm member-row">
-                        <div style="min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                          <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(m.name)}</strong>
-                          ${m.th ? `<span class="pill pill-muted">TH${m.th}</span>` : ''}
+                        <div class="member-head-line">
+                          <div class="member-name-group">
+                            <strong class="member-name">${escapeHtml(m.name)}</strong>
+                            ${m.th ? `<span class="pill pill-muted">TH${m.th}</span>` : ''}
+                          </div>
+                          <div class="member-miss-cell">
+                            ${m.missedAttacks > 0 ? `<span class="pill pill-crimson">漏 ${m.missedAttacks} 刀</span>` : '<span class="pill pill-emerald">满勤</span>'}
+                          </div>
                         </div>
-                        <div class="member-cell-num" style="color:${m.tripleRate >= 60 ? 'var(--emerald)' : 'var(--text)'}">
-                          三星 ${m.tripleRate}% (${m.triples})
-                        </div>
-                        <div class="member-cell-num" style="color:var(--sapphire)">
-                          场均 ${m.avgStars}★
-                        </div>
-                        <div class="member-cell-num" style="color:var(--text-soft)">
-                          ${m.actualAttacks}/${m.expectedAttacks} 刀
-                        </div>
-                        <div class="member-cell-num">
-                          ${m.missedAttacks > 0 ? `<span class="pill pill-crimson">漏 ${m.missedAttacks} 刀</span>` : '<span class="pill pill-emerald">满勤</span>'}
+                        <div class="member-stats-strip">
+                          <div class="member-stat-cell" style="color:${m.tripleRate >= 60 ? 'var(--emerald)' : 'var(--text)'}">
+                            三星 ${m.tripleRate}%
+                          </div>
+                          <div class="member-stat-cell" style="color:var(--sapphire)">
+                            场均 ${m.avgStars}★
+                          </div>
+                          <div class="member-stat-cell" style="color:var(--text-soft)">
+                            出刀 ${m.actualAttacks}/${m.expectedAttacks}
+                          </div>
                         </div>
                       </div>
                     `
@@ -2123,14 +2163,14 @@ function renderClanWarSubtab() {
       ${
         cwl
           ? `<div class="neu-card panel-card">
-               <div class="panel-head" style="flex-wrap:wrap">
-                 <div>
-                   <h3 class="panel-title">CWL 部落对战联赛 · 额外奖章推荐</h3>
+               <div class="panel-head">
+                 <div style="min-width:0">
+                   <h3 class="panel-title">CWL 额外奖章推荐</h3>
                    <div style="font-size:12px;color:var(--text-muted)">${escapeHtml(cwl.leagueName)}${cwl.season ? ` · ${escapeHtml(cwl.season)}` : ''}</div>
                  </div>
-                 <div class="chip-strip">
-                   ${[4, 5, 6, 7, 8].map((n) => `<button type="button" class="chip ${it.cwlBonusCount === n ? 'active-elixir' : ''}" data-cwl-bonus="${n}">推荐 ${n} 人</button>`).join('')}
-                 </div>
+               </div>
+               <div class="chip-grid-5">
+                 ${[4, 5, 6, 7, 8].map((n) => `<button type="button" class="chip ${it.cwlBonusCount === n ? 'active-elixir' : ''}" data-cwl-bonus="${n}">${n} 人</button>`).join('')}
                </div>
 
                <div class="neu-inset" style="padding:11px 14px;font-size:12.5px;color:var(--text-soft)">
@@ -2198,10 +2238,10 @@ function renderClanRecruitSubtab() {
     <div class="intel-stack">
       <div class="neu-card panel-card">
         <h3 class="panel-title">招人战力背调</h3>
-        <div class="input-row">
-          <input class="neu-inset text-input" id="recruitPlayerInput" placeholder="输入应聘玩家 #标签，例如 #QCLJJRU08" value="${escapeHtml(it.recruitInput)}" />
+        <div class="input-row-inline">
+          <input class="neu-inset text-input" id="recruitPlayerInput" placeholder="输入应聘玩家 #标签，如 #QCLJJRU08" value="${escapeHtml(it.recruitInput)}" />
           <button type="button" class="neu-btn neu-btn-elixir" id="btnRunRecruitCheck" ${it.recruitLoading ? 'disabled' : ''}>
-            ${it.recruitLoading ? '背调中...' : '一键背调'}
+            ${it.recruitLoading ? '背调中' : '一键背调'}
           </button>
         </div>
         ${it.recruitError ? `<div class="error-banner">${escapeHtml(it.recruitError)}</div>` : ''}
@@ -2320,25 +2360,27 @@ function renderClanWarPlanSubtab() {
   return `
     <div class="intel-stack">
       <div class="neu-card panel-card">
-        <div class="panel-head" style="flex-wrap:wrap">
-          <div>
+        <div class="panel-head">
+          <div style="min-width:0">
             <h3 class="panel-title">部落战出刀排兵备注板</h3>
-            <div style="font-size:12px;color:var(--text-muted)">共 ${plans.length} 个位号 · 本地自动保存 · 可经「私藏链接」导出共享给副首领</div>
+            <div style="font-size:12px;color:var(--text-muted)">共 ${plans.length} 个位号 · 本地自动保存 · 可经「我的 → 私藏与备份」共享</div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="neu-btn neu-btn-sapphire" id="btnImportWarPlan" ${it.warPlanImporting ? 'disabled' : ''}>
-              ${it.warPlanImporting ? '导入中...' : '从最新部落战一键导入全员位号'}
-            </button>
-            <button type="button" class="neu-btn" id="btnAddWarPlanRow">手动新增位号</button>
-            <button type="button" class="neu-btn neu-btn-gold" id="btnCopyWarPlan">一键复制排兵指令发群</button>
-            ${plans.length > 0 ? '<button type="button" class="neu-pill-btn" id="btnClearWarPlan" style="color:var(--crimson)">清空</button>' : ''}
+          ${plans.length > 0 ? '<button type="button" class="neu-pill-btn panel-clear-btn" id="btnClearWarPlan">清空</button>' : ''}
+        </div>
+        <div class="action-stack">
+          <button type="button" class="neu-btn neu-btn-sapphire btn-full" id="btnImportWarPlan" ${it.warPlanImporting ? 'disabled' : ''}>
+            ${it.warPlanImporting ? '导入中...' : '从最新部落战导入全员位号'}
+          </button>
+          <div class="btn-grid-2">
+            <button type="button" class="neu-btn" id="btnAddWarPlanRow">+ 手动新增位号</button>
+            <button type="button" class="neu-btn neu-btn-gold" id="btnCopyWarPlan">复制排兵指令</button>
           </div>
         </div>
       </div>
 
       ${
         plans.length === 0
-          ? '<div class="neu-card empty-box" style="padding:36px 20px"><div class="empty-title">暂无排兵记录</div><div>点上方「从最新部落战一键导入全员位号」或「手动新增位号」快速排兵。</div></div>'
+          ? '<div class="neu-card empty-box" style="padding:36px 20px"><div class="empty-title">暂无排兵记录</div><div>点上方「从最新部落战导入全员位号」或「+ 手动新增位号」快速排兵。</div></div>'
           : `<div class="member-list">
                ${plans
                  .map((p) => {
@@ -2346,21 +2388,20 @@ function renderClanWarPlanSubtab() {
                    return `
                      <div class="neu-card warplan-item">
                        <div class="warplan-top">
-                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
-                           <span class="pill pill-gold">#${escapeHtml(p.pos)}号</span>
-                           <input class="mini-input" style="width:130px;font-weight:700" data-wp-id="${escapeHtml(p.id)}" data-wp-field="memberName" value="${escapeHtml(p.memberName)}" placeholder="成员名" />
-                           ${p.th ? `<span class="pill pill-muted">TH${p.th}</span>` : ''}
-                           ${p.memberTag ? `<span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(p.memberTag)}</span>` : ''}
+                         <div class="warplan-id-group">
+                           <span class="pill pill-gold warplan-pos">#${escapeHtml(p.pos)}</span>
+                           <input class="mini-input warplan-name-input" data-wp-id="${escapeHtml(p.id)}" data-wp-field="memberName" value="${escapeHtml(p.memberName)}" placeholder="成员名" />
+                           ${p.th ? `<span class="pill pill-muted warplan-th">TH${p.th}</span>` : ''}
                          </div>
-                         <div style="display:flex;align-items:center;gap:8px">
-                           <button type="button" class="neu-pill-btn ${st.cls}" data-wp-status="${escapeHtml(p.id)}" title="点击切换出刀状态">${st.label}</button>
-                           <button type="button" class="neu-pill-btn" style="padding:5px 10px;color:var(--crimson)" data-wp-del="${escapeHtml(p.id)}">删除</button>
+                         <div class="warplan-act-group">
+                           <button type="button" class="neu-pill-btn ${st.cls} warplan-status-btn" data-wp-status="${escapeHtml(p.id)}" title="点击切换出刀状态">${st.label}</button>
+                           <button type="button" class="neu-pill-btn warplan-del-btn" data-wp-del="${escapeHtml(p.id)}">删</button>
                          </div>
                        </div>
                        <div class="warplan-fields">
-                         <input class="mini-input" data-wp-id="${escapeHtml(p.id)}" data-wp-field="targetPos" value="${escapeHtml(p.targetPos)}" placeholder="目标位号(如 3)" />
-                         <input class="mini-input" data-wp-id="${escapeHtml(p.id)}" data-wp-field="armyNote" value="${escapeHtml(p.armyNote)}" placeholder="配兵流派（如 根骑火球 / 飞龙电靴）" />
-                         <input class="mini-input" data-wp-id="${escapeHtml(p.id)}" data-wp-field="tacticNote" value="${escapeHtml(p.tacticNote)}" placeholder="战术备注（如 清边防黑雷 / 留补刀）" />
+                         <input class="mini-input warplan-target-input" data-wp-id="${escapeHtml(p.id)}" data-wp-field="targetPos" value="${escapeHtml(p.targetPos)}" placeholder="目标位号" />
+                         <input class="mini-input warplan-army-input" data-wp-id="${escapeHtml(p.id)}" data-wp-field="armyNote" value="${escapeHtml(p.armyNote)}" placeholder="配兵流派（如 根骑火球）" />
+                         <input class="mini-input warplan-tactic-input" data-wp-id="${escapeHtml(p.id)}" data-wp-field="tacticNote" value="${escapeHtml(p.tacticNote)}" placeholder="战术备注（如 清边防黑雷 / 留补刀）" />
                        </div>
                      </div>
                    `;
@@ -2410,15 +2451,15 @@ function renderClanDonationsSubtab() {
   return `
     <div class="intel-stack">
       <div class="neu-card panel-card">
-        <div class="panel-head" style="flex-wrap:wrap">
-          <div>
-            <h3 class="panel-title">ClashKing 部落本月捐兵概况</h3>
+        <div class="panel-head">
+          <div style="min-width:0">
+            <h3 class="panel-title">部落本月捐兵概况</h3>
             <div style="font-size:12px;color:var(--text-muted)">
-              ${state.clanTag ? `当前绑定部落：${escapeHtml(state.clanTag)}` : '请先在查间谍或部落战页填写自家部落标签'}
+              ${state.clanTag ? `当前绑定部落：${escapeHtml(state.clanTag)}` : '请先在查间谍或战绩页填写自家部落标签'}
             </div>
           </div>
           <button type="button" class="neu-pill-btn" id="btnFetchClanDonationSummary" ${it.donSummaryLoading ? 'disabled' : ''}>
-            ${it.donSummaryLoading ? '拉取中...' : '拉取本月部落概况'}
+            ${it.donSummaryLoading ? '拉取中...' : '拉取概况'}
           </button>
         </div>
 
@@ -2447,24 +2488,25 @@ function renderClanDonationsSubtab() {
       </div>
 
       <div class="neu-card panel-card">
-        <div class="panel-head" style="flex-wrap:wrap">
+        <div class="panel-head">
           <h3 class="panel-title">全员捐兵统计台账</h3>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="font-size:12.5px;font-weight:700;color:var(--text-soft)">本月达标线</span>
-            <input type="number" class="mini-input" style="width:92px;font-weight:700" id="donationGoalInput" min="0" step="50" value="${state.donationMinGoal}" />
-          </div>
+          ${state.donationRecords.length > 0 ? '<button type="button" class="neu-pill-btn panel-clear-btn" id="btnClearDonRecords">清空</button>' : ''}
+        </div>
+
+        <div class="neu-inset goal-inline-bar">
+          <span style="font-size:12.5px;font-weight:700;color:var(--text-soft)">本月捐兵达标线</span>
+          <input type="number" class="mini-input" style="width:96px;font-weight:700;text-align:center" id="donationGoalInput" min="0" step="50" value="${state.donationMinGoal}" />
         </div>
 
         <div id="donationKpiSlot">${kpiHtml}</div>
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="btn-grid-2">
           <button type="button" class="neu-btn neu-btn-sapphire" id="btnImportDonFromWar" ${it.donImportingWar ? 'disabled' : ''}>
-            ${it.donImportingWar ? '载入中...' : '从最新部落战载入全员'}
+            ${it.donImportingWar ? '载入中...' : '从部落战载入全员'}
           </button>
-          <button type="button" class="neu-btn" id="btnToggleDonImport">${it.showDonBatchBox ? '收起批量导入' : '批量粘贴文本导入'}</button>
-          <button type="button" class="neu-btn" id="btnAddDonRow">手动添加一行</button>
-          <button type="button" class="neu-btn neu-btn-gold" id="btnCopyDonReport">一键复制本月捐兵红黑榜</button>
-          ${state.donationRecords.length > 0 ? '<button type="button" class="neu-pill-btn" id="btnClearDonRecords" style="color:var(--crimson)">清空台账</button>' : ''}
+          <button type="button" class="neu-btn" id="btnToggleDonImport">${it.showDonBatchBox ? '收起批量导入' : '批量粘贴导入'}</button>
+          <button type="button" class="neu-btn" id="btnAddDonRow">+ 手动添加成员</button>
+          <button type="button" class="neu-btn neu-btn-gold" id="btnCopyDonReport">复制捐兵红黑榜</button>
         </div>
 
         ${
@@ -2472,7 +2514,7 @@ function renderClanDonationsSubtab() {
             ? `<div class="neu-inset" style="padding:12px;display:flex;flex-direction:column;gap:10px">
                  <div style="font-size:12px;color:var(--text-soft)">每行一条，支持 <code>昵称 捐兵 收兵</code>、<code>#标签 昵称 捐兵 收兵</code> 或逗号/Tab 分隔：</div>
                  <textarea class="neu-card-sm json-textarea" style="min-height:92px;background:#F4F7FC" id="donBatchInput" placeholder="阿强 1800 900&#10;#QCLJJRU08 小明 120 1400&#10;副首领,2500,600">${escapeHtml(it.donBatchDraft)}</textarea>
-                 <button type="button" class="neu-btn neu-btn-sapphire" id="btnApplyDonBatch">识别并追加到捐兵台账</button>
+                 <button type="button" class="neu-btn neu-btn-sapphire btn-full" id="btnApplyDonBatch">识别并追加到捐兵台账</button>
                </div>`
             : ''
         }
@@ -2487,14 +2529,22 @@ function renderClanDonationsSubtab() {
                        r.status === 'qualified' ? 'pill-emerald' : r.status === 'warning' ? 'pill-crimson' : 'pill-gold';
                      return `
                        <div class="neu-card-sm donation-item">
-                         <div style="min-width:0;display:flex;align-items:center;gap:6px">
-                           <input class="mini-input" style="font-weight:700" data-don-id="${escapeHtml(r.id)}" data-don-field="name" value="${escapeHtml(r.name)}" placeholder="昵称" />
+                         <div class="don-head">
+                           <input class="mini-input don-name-input" data-don-id="${escapeHtml(r.id)}" data-don-field="name" value="${escapeHtml(r.name)}" placeholder="昵称" />
+                           <span class="pill ${badgeCls} don-status-pill">${escapeHtml(r.statusLabel)}</span>
+                           <button type="button" class="neu-pill-btn don-del-btn" data-don-del="${escapeHtml(r.id)}">删</button>
                          </div>
-                         <input type="number" class="mini-input" min="0" data-don-id="${escapeHtml(r.id)}" data-don-field="donated" value="${r.donated}" title="捐兵数" placeholder="捐兵" />
-                         <input type="number" class="mini-input" min="0" data-don-id="${escapeHtml(r.id)}" data-don-field="received" value="${r.received}" title="收兵数" placeholder="收兵" />
-                         <span style="font-size:12px;font-weight:700;color:var(--text-soft);white-space:nowrap">比 ${escapeHtml(r.ratioLabel)}</span>
-                         <span class="pill ${badgeCls}" style="justify-self:start">${escapeHtml(r.statusLabel)}</span>
-                         <button type="button" class="neu-pill-btn" style="padding:4px 9px;font-size:11.5px;color:var(--crimson)" data-don-del="${escapeHtml(r.id)}">删</button>
+                         <div class="don-metrics">
+                           <label class="don-num-field">
+                             <span class="don-num-prefix">捐</span>
+                             <input type="number" class="don-num-input" min="0" data-don-id="${escapeHtml(r.id)}" data-don-field="donated" value="${r.donated}" title="捐兵数" placeholder="0" />
+                           </label>
+                           <label class="don-num-field">
+                             <span class="don-num-prefix">收</span>
+                             <input type="number" class="don-num-input" min="0" data-don-id="${escapeHtml(r.id)}" data-don-field="received" value="${r.received}" title="收兵数" placeholder="0" />
+                           </label>
+                           <span class="pill pill-muted don-ratio-pill">比 ${escapeHtml(r.ratioLabel)}</span>
+                         </div>
                        </div>
                      `;
                    })
@@ -2527,15 +2577,15 @@ function renderBlacklistListBlock() {
       .map(
         (b) => `
         <div class="neu-card-sm blacklist-item">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+          <div class="bl-item-head">
+            <div class="bl-item-meta">
               <span class="pill pill-crimson">${escapeHtml(b.category)}</span>
               <strong>${escapeHtml(b.name || b.tag)}</strong>
               <span class="pill pill-muted">${escapeHtml(b.tag)}</span>
             </div>
-            <div style="display:flex;gap:6px;align-items:center">
+            <div class="bl-item-actions">
               <span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(b.addedAt || '')}</span>
-              <button type="button" class="neu-pill-btn" style="padding:4px 10px;font-size:11.5px" data-copy-url="${escapeHtml(b.tag)}">复制标签</button>
+              <button type="button" class="neu-pill-btn" style="padding:4px 10px;font-size:11.5px" data-copy-url="${escapeHtml(b.tag)}">复制</button>
               <button type="button" class="neu-pill-btn" style="padding:4px 10px;font-size:11.5px;color:var(--crimson)" data-bl-del="${escapeHtml(b.id)}">移除</button>
             </div>
           </div>
@@ -2566,8 +2616,8 @@ function renderClanBlacklistSubtab() {
           </select>
         </div>
 
-        <div class="input-row">
-          <input class="neu-inset text-input" id="blReasonInput" placeholder="拉黑原因（例如：部落战连续漏刀 / 疑似间谍偷图）" value="${escapeHtml(it.blReasonDraft)}" />
+        <div class="input-row-inline">
+          <input class="neu-inset text-input" id="blReasonInput" placeholder="拉黑原因（例如：部落战连续漏刀 / 疑似间谍）" value="${escapeHtml(it.blReasonDraft)}" />
           <button type="button" class="neu-btn neu-btn-gold" id="btnAddBlacklist">加入黑名单</button>
         </div>
       </div>
@@ -2615,7 +2665,7 @@ function renderClanView() {
   }
 
   return `
-    <div class="neu-card subtab-bar" role="tablist" aria-label="部落情报子功能">
+    <div class="neu-card subtab-bar subtab-grid-6" role="tablist" aria-label="部落情报子功能">
       ${CLAN_SUBTABS.map(
         (t) => `<button type="button" class="subtab-btn ${state.clanSubTab === t.id ? 'active-gold' : ''}" data-clan-subtab="${t.id}">${escapeHtml(t.label)}</button>`
       ).join('')}
@@ -2625,9 +2675,19 @@ function renderClanView() {
   `;
 }
 
-/* ==================== 我的村庄 & 私藏链接 ==================== */
+/* ==================== 我的村庄 & 私藏备份（二合一双子页） ==================== */
 
-function renderVillageView() {
+function renderVillageSubtabBar() {
+  return `
+    <div class="neu-card subtab-bar subtab-grid-2" role="tablist" aria-label="我的村庄子功能">
+      ${VILLAGE_SUBTABS.map(
+        (t) => `<button type="button" class="subtab-btn ${state.villageSubTab === t.id ? 'active-gold' : ''}" data-village-subtab="${t.id}">${escapeHtml(t.label)}</button>`
+      ).join('')}
+    </div>
+  `;
+}
+
+function renderVillageProfileContent() {
   const p = state.profile;
   const missingEquipSet = new Set(p.missingItems);
   const missingDefSet = new Set(p.missingDefenses);
@@ -2650,10 +2710,10 @@ function renderVillageView() {
   const importCardHtml = `
     <div class="neu-card panel-card">
       <div class="panel-head">
-        <h3 class="panel-title">一键导入游戏「村庄数据 JSON」</h3>
-        <div style="display:flex;gap:8px">
-          <button type="button" class="neu-pill-btn" id="btnLoadSampleJson">填入 TH19 示例</button>
-          ${hasImported ? `<button type="button" class="neu-pill-btn" id="btnToggleJsonImport">${state.showJsonImportBox ? '收起' : '更新 JSON'}</button>` : ''}
+        <h3 class="panel-title">导入「村庄数据 JSON」</h3>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button type="button" class="neu-pill-btn" style="padding:6px 11px;font-size:12px" id="btnLoadSampleJson">TH19示例</button>
+          ${hasImported ? `<button type="button" class="neu-pill-btn" style="padding:6px 11px;font-size:12px" id="btnToggleJsonImport">${state.showJsonImportBox ? '收起' : '更新'}</button>` : ''}
         </div>
       </div>
       ${
@@ -2662,10 +2722,10 @@ function renderVillageView() {
                在国际服游戏内：<strong>设置 → 更多设置 → 导出数据（复制 JSON）</strong>，粘到下方纯本地解析，自动识别 19 本防御、6 位英雄躺王倒计时、43+ 件装备成型度，并同步你的真实法术等级到计算器。
              </div>
              <textarea class="neu-inset json-textarea" id="villageJsonInput" placeholder="在此粘贴游戏内复制的 JSON 文本...">${escapeHtml(state.villageJsonDraft)}</textarea>
-             <button type="button" class="neu-btn neu-btn-sapphire" id="btnParseVillageJson">
+             <button type="button" class="neu-btn neu-btn-sapphire btn-full" id="btnParseVillageJson">
                自动识别并同步到全站筛选
              </button>`
-          : `<div style="font-size:12.5px;color:var(--text-soft)">已同步 <strong>${escapeHtml(p.tag || 'TH' + p.townHall)}</strong>，升完新建筑后随时点右上角「更新 JSON」刷新倒计时。</div>`
+          : `<div style="font-size:12.5px;color:var(--text-soft)">已同步 <strong>${escapeHtml(p.tag || 'TH' + p.townHall)}</strong>，升完新建筑后随时点右上角「更新」刷新倒计时。</div>`
       }
     </div>
   `;
@@ -2744,8 +2804,8 @@ function renderVillageView() {
 
           <div>
             <div style="font-size:13px;font-weight:700;color:var(--text-soft);margin-bottom:8px">自家部落标签（同步至「部落情报」）</div>
-            <div class="input-row">
-              <input class="neu-inset text-input" id="villageClanTagInput" placeholder="填写自家部落 #标签，例如 #2RUUUJ8JJ" value="${escapeHtml(state.clanTag)}" />
+            <div class="input-row-inline">
+              <input class="neu-inset text-input" id="villageClanTagInput" placeholder="填写自家部落 #标签，如 #2RUUUJ8JJ" value="${escapeHtml(state.clanTag)}" />
               <button type="button" class="neu-btn" id="btnSaveVillageClanTag">保存标签</button>
             </div>
           </div>
@@ -2786,18 +2846,18 @@ function renderVillageView() {
 
         <div>
           <div style="font-size:12.5px;font-weight:700;color:var(--text-soft);margin-bottom:8px">发育阶段</div>
-          <div class="chip-strip">
+          <div class="chip-grid-3">
             ${STAGE_OPTIONS.map(
-              (s) => `<button type="button" class="chip ${p.stage === s.key ? 'active-gold' : ''}" data-profile-stage="${s.key}">${s.label}</button>`
+              (s) => `<button type="button" class="chip ${p.stage === s.key ? 'active-gold' : ''}" data-profile-stage="${s.key}" title="${escapeHtml(s.label)}">${escapeHtml(STAGE_SHORT_LABEL[s.key] || s.label)}</button>`
             ).join('')}
           </div>
         </div>
 
         <div>
           <div style="font-size:12.5px;font-weight:700;color:var(--text-soft);margin-bottom:8px">主要玩法目标</div>
-          <div class="chip-strip">
+          <div class="chip-grid-3">
             ${PLAYSTYLE_OPTIONS.map(
-              (s) => `<button type="button" class="chip ${p.playstyle === s.key ? 'active-elixir' : ''}" data-profile-style="${s.key}">${s.label}</button>`
+              (s) => `<button type="button" class="chip ${p.playstyle === s.key ? 'active-elixir' : ''}" data-profile-style="${s.key}" title="${escapeHtml(s.label)}">${escapeHtml(PLAYSTYLE_SHORT_LABEL[s.key] || s.label)}</button>`
             ).join('')}
           </div>
         </div>
@@ -2835,6 +2895,13 @@ function renderVillageView() {
   `;
 }
 
+function renderVillageView() {
+  return `
+    ${renderVillageSubtabBar()}
+    ${state.villageSubTab === 'vault' ? renderVaultView() : renderVillageProfileContent()}
+  `;
+}
+
 function renderVaultPreviewBadges() {
   const preview = state.vaultPasteDraft.trim() ? parseShareLink(state.vaultPasteDraft) : null;
   if (!preview) return '';
@@ -2858,10 +2925,10 @@ function renderVaultView() {
     <div class="two-col">
       <div class="neu-card panel-card">
         <div class="panel-head">
-          <h3 class="panel-title">粘贴群聊 / Reddit / B站链接秒归档</h3>
-          <div class="backup-actions">
-            <button type="button" class="neu-pill-btn" id="btnToggleRestoreBox">${state.showRestoreBox ? '收起恢复' : '导入备份'}</button>
-            <button type="button" class="neu-pill-btn" id="btnExportBackup">导出备份</button>
+          <h3 class="panel-title">粘贴链接秒归档</h3>
+          <div class="backup-actions" style="flex-shrink:0">
+            <button type="button" class="neu-pill-btn" style="padding:6px 11px;font-size:12px" id="btnToggleRestoreBox">${state.showRestoreBox ? '收起' : '导入备份'}</button>
+            <button type="button" class="neu-pill-btn" style="padding:6px 11px;font-size:12px" id="btnExportBackup">导出备份</button>
           </div>
         </div>
 
@@ -2977,6 +3044,10 @@ function closePreviewModal() {
 }
 
 function renderCurrentView() {
+  if (state.activeTab === 'vault') {
+    state.activeTab = 'village';
+    state.villageSubTab = 'vault';
+  }
   renderChrome();
   const root = document.getElementById('viewRoot');
   switch (state.activeTab) {
@@ -2994,9 +3065,6 @@ function renderCurrentView() {
       break;
     case 'village':
       root.innerHTML = renderVillageView();
-      break;
-    case 'vault':
-      root.innerHTML = renderVaultView();
       break;
     default:
       root.innerHTML = renderLayoutsView();
@@ -3328,14 +3396,31 @@ async function handleImportDonationsFromWar() {
 document.addEventListener('click', (e) => {
   const navBtn = e.target.closest('[data-nav]');
   if (navBtn) {
-    state.activeTab = navBtn.dataset.nav;
+    const target = navBtn.dataset.nav;
+    if (target === 'vault') {
+      state.activeTab = 'village';
+      state.villageSubTab = 'vault';
+      persistState();
+    } else {
+      state.activeTab = target;
+    }
     renderCurrentView();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
 
+  const villageSubBtn = e.target.closest('[data-village-subtab]');
+  if (villageSubBtn) {
+    state.villageSubTab = villageSubBtn.dataset.villageSubtab;
+    persistState();
+    renderCurrentView();
+    return;
+  }
+
   if (e.target.closest('#btnQuickVillage')) {
     state.activeTab = 'village';
+    state.villageSubTab = 'profile';
+    persistState();
     renderCurrentView();
     return;
   }
@@ -4186,7 +4271,7 @@ document.addEventListener('input', (e) => {
     const lbl = document.getElementById('spearDpsLabel');
     if (lbl) lbl.textContent = `${state.equipCalc.championDps} DPS`;
     const slot = document.getElementById('equipResultSlot');
-    if (slot) slot.innerHTML = renderEquipResultBlock();
+    if (slot) slot.innerHTML = renderEquipResultParts().heroHtml;
   } else if (t.id === 'rangeOreWinRate') {
     state.oreCalc.warWinRate = Number(t.value);
     const lbl = document.getElementById('oreWinRateLabel');
@@ -4199,8 +4284,11 @@ document.addEventListener('input', (e) => {
     if (lbl) lbl.textContent = `${state.valueCalc.upgradeDays} 天`;
     const numInp = document.getElementById('inputValueDays');
     if (numInp) numInp.value = state.valueCalc.upgradeDays;
-    const slot = document.getElementById('valueResultSlot');
-    if (slot) slot.innerHTML = renderValueResultBlock();
+    const parts = renderValueResultParts();
+    const heroSlot = document.getElementById('valueHeroSlot');
+    if (heroSlot) heroSlot.innerHTML = parts.heroHtml;
+    const detailSlot = document.getElementById('valueDetailSlot');
+    if (detailSlot) detailSlot.innerHTML = parts.detailHtml;
   } else if (t.id === 'spyOwnClanInput') {
     state.clanTag = t.value;
     state.intel.warSearchTag = t.value;
