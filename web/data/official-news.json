@@ -12,9 +12,8 @@
       "tag": "官方视频",
       "tone": "sapphire",
       "publishDate": "2026-12-23",
-      "thumbnail": "https://i1.ytimg.com/vi/TI4zruD-tjI/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/TI4zruD-tjI",
-      "isYoutube": true
+      "thumbnail": "./assets/news/yt_TI4zruD-tjI.jpg",
+      "url": "https://www.youtube.com/shorts/TI4zruD-tjI"
     },
     {
       "id": "yt_K9ubfsziy1E",
@@ -24,9 +23,8 @@
       "tag": "官方视频",
       "tone": "sapphire",
       "publishDate": "2026-12-15",
-      "thumbnail": "https://i4.ytimg.com/vi/K9ubfsziy1E/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/K9ubfsziy1E",
-      "isYoutube": true
+      "thumbnail": "./assets/news/yt_K9ubfsziy1E.jpg",
+      "url": "https://www.youtube.com/shorts/K9ubfsziy1E"
     },
     {
       "id": "yt_3fb-j5DSO7Q",
@@ -36,9 +34,8 @@
       "tag": "官方视频",
       "tone": "sapphire",
       "publishDate": "2026-12-14",
-      "thumbnail": "https://i4.ytimg.com/vi/3fb-j5DSO7Q/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/3fb-j5DSO7Q",
-      "isYoutube": true
+      "thumbnail": "./assets/news/yt_3fb-j5DSO7Q.jpg",
+      "url": "https://www.youtube.com/shorts/3fb-j5DSO7Q"
     },
     {
       "id": "yt_A1fsuzVAd9c",
@@ -48,9 +45,8 @@
       "tag": "官方视频",
       "tone": "sapphire",
       "publishDate": "2026-12-13",
-      "thumbnail": "https://i2.ytimg.com/vi/A1fsuzVAd9c/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/A1fsuzVAd9c",
-      "isYoutube": true
+      "thumbnail": "./assets/news/yt_A1fsuzVAd9c.jpg",
+      "url": "https://www.youtube.com/shorts/A1fsuzVAd9c"
     },
     {
       "id": "yt_dCxpxx_Yj5M",
@@ -60,9 +56,8 @@
       "tag": "官方活动",
       "tone": "elixir",
       "publishDate": "2026-12-12",
-      "thumbnail": "https://i1.ytimg.com/vi/dCxpxx_Yj5M/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/dCxpxx_Yj5M",
-      "isYoutube": true
+      "thumbnail": "./assets/news/yt_dCxpxx_Yj5M.jpg",
+      "url": "https://www.youtube.com/shorts/dCxpxx_Yj5M"
     },
     {
       "id": "yt_-GXuAzjICLY",
@@ -72,9 +67,8 @@
       "tag": "官方视频",
       "tone": "sapphire",
       "publishDate": "2026-12-11",
-      "thumbnail": "https://i2.ytimg.com/vi/-GXuAzjICLY/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/-GXuAzjICLY",
-      "isYoutube": true
+      "thumbnail": "./assets/news/yt_-GXuAzjICLY.jpg",
+      "url": "https://www.youtube.com/shorts/-GXuAzjICLY"
     },
     {
       "id": "yt_jFNgXoW4ul4",
@@ -84,9 +78,8 @@
       "tag": "官方活动",
       "tone": "elixir",
       "publishDate": "2026-12-10",
-      "thumbnail": "https://i3.ytimg.com/vi/jFNgXoW4ul4/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/jFNgXoW4ul4",
-      "isYoutube": true
+      "thumbnail": "./assets/news/yt_jFNgXoW4ul4.jpg",
+      "url": "https://www.youtube.com/shorts/jFNgXoW4ul4"
     },
     {
       "id": "yt_lUkN5dXWOuo",
@@ -96,9 +89,8 @@
       "tag": "官方活动",
       "tone": "elixir",
       "publishDate": "2026-12-10",
-      "thumbnail": "https://i1.ytimg.com/vi/lUkN5dXWOuo/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/lUkN5dXWOuo",
-      "isYoutube": true
+      "thumbnail": "./assets/news/yt_lUkN5dXWOuo.jpg",
+      "url": "https://www.youtube.com/shorts/lUkN5dXWOuo"
     },
     {
       "id": "5adz7nRLbdtVgBku5Bqjo",
@@ -108,7 +100,7 @@
       "tag": "官方活动",
       "tone": "elixir",
       "publishDate": "2026-12-09",
-      "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/hbUILQfMK7pYhleJgrPiP/351d03ad62cf1ba750bd0208782552a5/20250918_-_Inbox_Thumbnail_evergreenV1_900x506.png",
+      "thumbnail": "./assets/news/5adz7nRLbdtVgBku5Bqjo.png",
       "url": "https://supercell.com/en/games/clashofclans/blog/news/fire-up-the-forge-its-time-for-the-craft-event"
     },
     {
@@ -119,7 +111,7 @@
       "tag": "版本更新",
       "tone": "gold",
       "publishDate": "2026-12-07",
-      "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/1qZVPoEvBDL8aLzvbyJxAn/ab04b86de461409d454974e4fe774a83/thumbnail_ores.png",
+      "thumbnail": "./assets/news/6lbBXrKinHiWe9QCX4SJfA.png",
       "url": "https://supercell.com/en/games/clashofclans/blog/news/why-is-the-lab-so-busy-at-town-hall-19"
     },
     {
@@ -130,7 +122,7 @@
       "tag": "官方活动",
       "tone": "elixir",
       "publishDate": "2026-12-01",
-      "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/2RXy3MZohD87zgLO8ld2Hw/6e3a9a752875231e39f2da610b34fb46/winter_hunt_inbox_900x506.png",
+      "thumbnail": "./assets/news/3DKnosUeI5VW4AZUXtZY10.png",
       "url": "https://supercell.com/en/games/clashofclans/blog/news/the-winter-hunt-has-begun"
     },
     {
@@ -141,7 +133,7 @@
       "tag": "官方公告",
       "tone": "sapphire",
       "publishDate": "2026-11-29",
-      "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/hbUILQfMK7pYhleJgrPiP/351d03ad62cf1ba750bd0208782552a5/20250918_-_Inbox_Thumbnail_evergreenV1_900x506.png",
+      "thumbnail": "./assets/news/44c3bLT0uZcX2acRPRy0dp.png",
       "url": "https://supercell.com/en/games/clashofclans/blog/news/meet-your-clan-war-league-rivals-in-global-chat"
     },
     {
@@ -152,7 +144,7 @@
       "tag": "官方公告",
       "tone": "sapphire",
       "publishDate": "2026-11-17",
-      "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/10N4Hi7PEsBRmunho1FV8z/d7972548e5add599ec34942d0b91f3c5/blizzard_900x506.png",
+      "thumbnail": "./assets/news/3wUZBSNhknyuPhwOrQ6aop.png",
       "url": "https://supercell.com/en/games/clashofclans/blog/news/an-all-new-equipment-rarity-is-coming-to-clash-of-clans-2"
     },
     {
@@ -163,7 +155,7 @@
       "tag": "版本更新",
       "tone": "gold",
       "publishDate": "2026-11-16",
-      "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/6MB58yE8JHC3zXYk1r1fq6/ee9223ff980ca16b5da9e6999f9177ac/th19_900x506.jpg",
+      "thumbnail": "./assets/news/14Q8khorL85Syq9ZVmUwd7.jpg",
       "url": "https://supercell.com/en/games/clashofclans/blog/release-notes/the-clash-of-titans-update-is-rolling-out"
     },
     {
@@ -174,7 +166,7 @@
       "tag": "官方公告",
       "tone": "sapphire",
       "publishDate": "2026-11-10",
-      "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/7aTH59oCjIQ0GM5soXebqL/0da794614af860873194ee9332fd0cdf/20250918_-_Inbox_Thumbnail_evergreenV2_900x506.png",
+      "thumbnail": "./assets/news/10qqAVW8Wii0UnJenJkeIk.png",
       "url": "https://supercell.com/en/games/clashofclans/blog/news/stars-snacks-and-showing-off"
     },
     {
@@ -185,7 +177,7 @@
       "tag": "官方公告",
       "tone": "sapphire",
       "publishDate": "2026-11-10",
-      "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/7MrSovXmI1PTRl3INauwCc/db4be6dd8bc0b15d3dabfd096b6243fb/Heroes_-_Inbox_Thumbnail_evergreenV3_900x506.png",
+      "thumbnail": "./assets/news/5kfp7hN37lA1yXgyVuIBfK.png",
       "url": "https://supercell.com/en/games/clashofclans/blog/news/troop-spotlight-super-yeti"
     }
   ]

@@ -10,6 +10,7 @@ on:
     paths:
       - 'web/**'
       - 'scripts/sync-live-layouts.mjs'
+      - 'scripts/sync-live-armies.mjs'
       - 'scripts/sync-official-news.mjs'
       - 'scripts/sync-game-stats.mjs'
 
@@ -38,6 +39,10 @@ jobs:
         continue-on-error: true
         run: node scripts/sync-live-layouts.mjs
 
+      - name: Sync live pro CopyArmy compositions in cloud
+        continue-on-error: true
+        run: node scripts/sync-live-armies.mjs
+
       - name: Sync official Supercell Clash of Clans blog news in cloud
         continue-on-error: true
         run: node scripts/sync-official-news.mjs
@@ -50,9 +55,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet web/data/live-layouts.json web/data/official-news.json web/data/game-stats.json; then
-            git add web/data/live-layouts.json web/data/official-news.json web/data/game-stats.json
-            git commit -m "chore: sync daily coc layouts, news and balance stats"
+          git add web/data/live-layouts.json web/data/live-armies.json web/data/official-news.json web/data/game-stats.json web/assets/news
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync daily coc layouts, pro armies, news and balance stats"
             git push
           fi
 

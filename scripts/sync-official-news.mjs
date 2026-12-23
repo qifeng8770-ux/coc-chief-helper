@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_FILE = path.resolve(__dirname, '../web/data/official-news.json');
+const NEWS_IMG_DIR = path.resolve(__dirname, '../web/assets/news');
 const SUPERCELL_HOST = 'https://supercell.com';
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -183,6 +184,30 @@ async function translateFreeToZh(text) {
   }
 }
 
+async function downloadThumbnailLocal(remoteUrl, id) {
+  if (!remoteUrl || !/^https?:\/\//i.test(remoteUrl)) return './assets/layouts/war-grid.png';
+  fs.mkdirSync(NEWS_IMG_DIR, { recursive: true });
+  const safeName = String(id || 'news').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'news';
+  const ext = /\.png(\?|$)/i.test(remoteUrl) ? 'png' : 'jpg';
+  const filename = `${safeName}.${ext}`;
+  const fullPath = path.join(NEWS_IMG_DIR, filename);
+
+  if (fs.existsSync(fullPath) && fs.statSync(fullPath).size > 1000) {
+    return `./assets/news/${filename}`;
+  }
+
+  try {
+    const res = await fetch(remoteUrl, { headers: { 'User-Agent': UA } });
+    if (!res.ok) return './assets/layouts/war-grid.png';
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 500) return './assets/layouts/war-grid.png';
+    fs.writeFileSync(fullPath, buf);
+    return `./assets/news/${filename}`;
+  } catch (err) {
+    return './assets/layouts/war-grid.png';
+  }
+}
+
 async function main() {
   // 读取已有翻译缓存，避免重复翻译旧文章
   let cacheByUrl = new Map();
@@ -235,21 +260,41 @@ async function main() {
   collected.sort((a, b) => (b.publishDate || '').localeCompare(a.publishDate || ''));
   const topArticles = collected.slice(0, 16);
 
+  const usedImgFiles = new Set();
+
   for (const art of topArticles) {
     const cached = cacheByUrl.get(art.url);
     if (cached) {
       art.titleZh = cached.titleZh;
       art.summaryZh = cached.summaryZh || art.summaryZh || '';
-      continue;
-    }
-    art.titleZh = await translateFreeToZh(art.titleEn);
-    if (!art.isYoutube) {
-      const leadEn = await fetchArticleLeadEn(art.url);
-      if (leadEn && leadEn.toLowerCase() !== art.titleEn.toLowerCase()) {
-        art.summaryZh = await translateFreeToZh(leadEn);
+    } else {
+      art.titleZh = await translateFreeToZh(art.titleEn);
+      if (!art.isYoutube) {
+        const leadEn = await fetchArticleLeadEn(art.url);
+        if (leadEn && leadEn.toLowerCase() !== art.titleEn.toLowerCase()) {
+          art.summaryZh = await translateFreeToZh(leadEn);
+        }
       }
     }
+    // 将海外图床封面图下载到仓库本地 web/assets/news/，确保手机国内直连秒开不裂图
+    art.thumbnail = await downloadThumbnailLocal(art.thumbnail, art.id);
+    if (art.thumbnail.startsWith('./assets/news/')) {
+      usedImgFiles.add(path.basename(art.thumbnail));
+    }
     delete art.isYoutube;
+  }
+
+  // 自动清理不再使用的旧公告封面图，保持仓库轻量
+  if (fs.existsSync(NEWS_IMG_DIR)) {
+    for (const file of fs.readdirSync(NEWS_IMG_DIR)) {
+      if (!usedImgFiles.has(file)) {
+        try {
+          fs.unlinkSync(path.join(NEWS_IMG_DIR, file));
+        } catch (err) {
+          // 忽略清理异常
+        }
+      }
+    }
   }
 
   const output = {

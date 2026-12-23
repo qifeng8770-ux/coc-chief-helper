@@ -861,22 +861,104 @@ a {
 .unit-tiles {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
-.unit-tile {
+.unit-slot {
   position: relative;
-  display: inline-flex;
+  width: 54px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 5px 9px;
-  border-radius: 10px;
-  background: linear-gradient(145deg, #F5F8FC, #E8EEF6);
+  gap: 3px;
+}
+
+.unit-portrait-box {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #F7F9FD, #E2E8F2);
   box-shadow: var(--shadow-out-sm);
   border: var(--border-glow);
-  font-size: 12px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.unit-portrait-box.spell-box {
+  background: linear-gradient(145deg, #F3EDFF, #E3D7FA);
+  border-color: rgba(124, 58, 237, 0.22);
+}
+
+.unit-portrait-box.siege-box {
+  background: linear-gradient(145deg, #FFF5E4, #F5E1BE);
+  border-color: rgba(223, 142, 20, 0.26);
+}
+
+.unit-portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.unit-fallback-text {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-soft);
+  text-align: center;
+  padding: 2px;
+  line-height: 1.1;
+}
+
+.unit-qty-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.82);
+  color: #FDE68A;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.unit-portrait-box.spell-box .unit-qty-badge {
+  color: #DDD6FE;
+}
+
+.unit-bal-dot {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: #FFFFFF;
+}
+
+.unit-bal-dot.buff {
+  background: #10B981;
+}
+
+.unit-bal-dot.nerf {
+  background: #E11D48;
+}
+
+.unit-slot-name {
+  width: 100%;
+  font-size: 10.5px;
   font-weight: 600;
-  line-height: 1.2;
+  color: var(--text-soft);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .army-details {

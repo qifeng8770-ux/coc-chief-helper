@@ -4,7 +4,8 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261223-7';
+} from './data/game-data.js?v=20261223-12';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261223-12';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
@@ -131,6 +132,7 @@ const persisted = loadSavedState();
 const state = {
   activeTab: 'layouts',
   layouts: [...FALLBACK_LAYOUTS],
+  armies: [...GLOBAL_ARMIES],
   syncMeta: { source: '内置精选', updatedAt: '待云端首次同步' },
   officialNews: [],
   newsUpdatedAt: '',
@@ -287,6 +289,29 @@ async function loadCloudSyncedLayouts() {
     }
   } catch (err) {
     // 无云端数据时静默使用内置精选
+  }
+}
+
+async function loadCloudSyncedArmies() {
+  try {
+    const res = await fetch('./data/live-armies.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const json = await res.json();
+    if (json && Array.isArray(json.items) && json.items.length > 0) {
+      const merged = [...json.items, ...GLOBAL_ARMIES];
+      const seen = new Set();
+      state.armies = merged.filter((item) => {
+        const key = item.copyUrl || item.id;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      if (state.activeTab === 'armies' || state.activeTab === 'vault') {
+        renderCurrentView();
+      }
+    }
+  } catch (err) {
+    // 离线时使用内置配兵库
   }
 }
 
@@ -678,7 +703,7 @@ function renderArmiesView() {
   const favSet = new Set(state.favoriteIds);
   const thOptions = ['all', 19, 18, 17, 16, 15, 14, 13, 12];
 
-  const scoped = GLOBAL_ARMIES.filter((a) => {
+  const scoped = state.armies.filter((a) => {
     if (f.townHall !== 'all' && Number(a.townHall) !== Number(f.townHall)) return false;
     if (f.style !== 'all' && a.style !== f.style) return false;
     return true;
@@ -785,7 +810,7 @@ function renderArmiesView() {
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
                       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                         <span class="pill pill-gold">TH${army.townHall}</span>
-                        <span class="pill pill-elixir">${escapeHtml(army.difficulty)}</span>
+                        ${army.source === 'live' ? `<span class="pill pill-sapphire">${escapeHtml(army.creator || '大神实测')}</span>` : `<span class="pill pill-elixir">${escapeHtml(army.difficulty)}</span>`}
                         ${
                           reqLabels.length === 0
                             ? '<span class="pill pill-emerald">零史诗</span>'
@@ -797,7 +822,6 @@ function renderArmiesView() {
 
                     <div>
                       <h3 class="card-title">${escapeHtml(army.title)}</h3>
-                      <p class="card-desc" style="-webkit-line-clamp:2">${escapeHtml(army.summary)}</p>
                     </div>
 
                     <div class="neu-inset unit-shelf">
@@ -805,25 +829,61 @@ function renderArmiesView() {
                         ${army.troops
                           .map((u) => {
                             const bal = state.troopBalanceMap[u.name];
-                            const balHtml = bal
-                              ? `<span class="bal-tag ${bal.status === 'buff' ? 'bal-buff' : 'bal-nerf'}" title="${escapeHtml(bal.detail || '')}">${bal.status === 'buff' ? '↑增强' : '↓削弱'}</span>`
+                            const icon = u.icon || getTroopIcon(u.name);
+                            const balDot = bal
+                              ? `<span class="unit-bal-dot ${bal.status}" title="${escapeHtml(bal.detail || '')}">${bal.status === 'buff' ? '↑' : '↓'}</span>`
                               : '';
-                            return `<div class="unit-tile"><span>${escapeHtml(u.name)}</span><span class="unit-tile-count">×${u.count}</span>${balHtml}</div>`;
+                            const shortLabel = u.name.replace(/^超级/, '超').replace(/法术$/, '');
+                            return `
+                              <div class="unit-slot" title="${escapeHtml(u.name)} ×${u.count}${bal ? ` (${bal.status === 'buff' ? '增强' : '削弱'}: ${bal.detail})` : ''}">
+                                <div class="unit-portrait-box">
+                                  ${icon ? `<img class="unit-portrait" src="${escapeHtml(icon)}" alt="${escapeHtml(u.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="unit-fallback-text" style="display:none">${escapeHtml(shortLabel.slice(0, 3))}</span>` : `<span class="unit-fallback-text">${escapeHtml(shortLabel.slice(0, 3))}</span>`}
+                                  ${balDot}
+                                  <span class="unit-qty-badge">×${u.count}</span>
+                                </div>
+                                <span class="unit-slot-name">${escapeHtml(shortLabel)}</span>
+                              </div>
+                            `;
                           })
                           .join('')}
-                      </div>
-                      <div class="unit-tiles">
-                        ${army.spells.map((s) => `<div class="unit-tile spell"><span>${escapeHtml(s.name)}</span><span class="unit-tile-count">×${s.count}</span></div>`).join('')}
-                        <div class="unit-tile"><span>${escapeHtml(army.siegeMachine)}</span></div>
+                        ${army.spells
+                          .map((s) => {
+                            const icon = s.icon || getSpellIcon(s.name);
+                            const shortLabel = s.name.replace(/法术$/, '');
+                            return `
+                              <div class="unit-slot" title="${escapeHtml(s.name)} ×${s.count}">
+                                <div class="unit-portrait-box spell-box">
+                                  ${icon ? `<img class="unit-portrait" src="${escapeHtml(icon)}" alt="${escapeHtml(s.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="unit-fallback-text" style="display:none">${escapeHtml(shortLabel.slice(0, 3))}</span>` : `<span class="unit-fallback-text">${escapeHtml(shortLabel.slice(0, 3))}</span>`}
+                                  <span class="unit-qty-badge">×${s.count}</span>
+                                </div>
+                                <span class="unit-slot-name">${escapeHtml(shortLabel)}</span>
+                              </div>
+                            `;
+                          })
+                          .join('')}
+                        ${(() => {
+                          const siegeIcon = getTroopIcon(army.siegeMachine);
+                          const siegeShort = (army.siegeMachine || '攻城').split(/[（(\/]/)[0].trim().replace(/^攻城/, '');
+                          return `
+                            <div class="unit-slot" title="攻城机器：${escapeHtml(army.siegeMachine)}">
+                              <div class="unit-portrait-box siege-box">
+                                ${siegeIcon ? `<img class="unit-portrait" src="${escapeHtml(siegeIcon)}" alt="${escapeHtml(army.siegeMachine)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="unit-fallback-text" style="display:none">${escapeHtml(siegeShort.slice(0, 3))}</span>` : `<span class="unit-fallback-text">${escapeHtml(siegeShort.slice(0, 3))}</span>`}
+                                <span class="unit-qty-badge">攻城</span>
+                              </div>
+                              <span class="unit-slot-name">${escapeHtml(siegeShort)}</span>
+                            </div>
+                          `;
+                        })()}
                       </div>
                     </div>
 
                     <details class="army-details">
                       <summary>
-                        <span>装备建议 / 平替${affectedList.length > 0 ? ` · ${affectedList.length}项版本增削` : ''}</span>
+                        <span>打法 / 装备建议${affectedList.length > 0 ? ` · ${affectedList.length}项增削` : ''}</span>
                         <span style="font-size:11px;opacity:0.75">展开 ▾</span>
                       </summary>
                       <div class="army-details-body">
+                        <div><strong>思路：</strong>${escapeHtml(army.summary)}</div>
                         ${
                           affectedList.length > 0
                             ? `<div style="display:flex;flex-wrap:wrap;gap:6px">
@@ -838,6 +898,7 @@ function renderArmiesView() {
                         ${reqLabels.length > 0 ? `<div><strong>所需条件：</strong>${reqLabels.map(escapeHtml).join('、')}</div>` : ''}
                         <div><strong>英雄装备：</strong>${escapeHtml(army.heroesHint)}</div>
                         <div><strong>平替说明：</strong>${escapeHtml(army.alternativeTip)}</div>
+                        ${army.videoUrl ? `<div><a href="${escapeHtml(army.videoUrl)}" target="_blank" rel="noopener" style="color:var(--sapphire);font-weight:700">观看 ${escapeHtml(army.creator || '大神')} 原教学视频 ↗</a></div>` : ''}
                       </div>
                     </details>
 
@@ -1209,7 +1270,7 @@ function renderVaultPreviewBadges() {
 function renderVaultView() {
   const favSet = new Set(state.favoriteIds);
   const favLayouts = state.layouts.filter((l) => favSet.has(l.id));
-  const favArmies = GLOBAL_ARMIES.filter((a) => favSet.has(a.id));
+  const favArmies = state.armies.filter((a) => favSet.has(a.id));
 
   return `
     <div class="two-col">
@@ -1791,4 +1852,5 @@ document.addEventListener('input', (e) => {
 renderCurrentView();
 loadDynamicGameStats();
 loadCloudSyncedLayouts();
+loadCloudSyncedArmies();
 loadOfficialNews();

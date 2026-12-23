@@ -8,6 +8,7 @@ import { parseShareLink } from '../web/js/core/link-parser.js';
 import { extractDetailPaths, parseDetailPage } from '../scripts/sync-live-layouts.mjs';
 import { classifyNewsTag, polishCocChinese, extractArticlesFromNextHtml } from '../scripts/sync-official-news.mjs';
 import { diffGameStats } from '../scripts/sync-game-stats.mjs';
+import { decodeArmyParam } from '../scripts/sync-live-armies.mjs';
 import { GLOBAL_ARMIES } from '../web/js/data/game-data.js';
 
 test('village-parser: accurately parses real TH19 JSON structure (900000xx equipment, 6 heroes, timers, weak defense)', () => {
@@ -160,4 +161,28 @@ test('sync-game-stats: detects defense HP changes and troop buff/nerf badges aut
   assert.ok(changes.some((c) => c.includes('防空火箭 Lv.17 血量: 2150 → 2200')));
   assert.equal(troopBalanceMap['飞龙'].status, 'buff');
   assert.equal(troopBalanceMap['根蔓骑士'].status, 'nerf');
+});
+
+test('sync-live-armies: decodes full 2026 CopyArmy string including hero equipments, troops & spells', () => {
+  const decoded = decodeArmyParam(
+    'h4p10e40_50-2p3e22_24u12x8-10x5-1x62s7x35-1x2',
+    {
+      troopByShortId: {
+        8: { name: 'Dragon', housing_space: 20 },
+        5: { name: 'Balloon', housing_space: 5 },
+        62: { name: 'Battle Blimp', is_siege: true, housing_space: 1 }
+      },
+      spellByShortId: {
+        35: { name: 'Invisibility Spell', housing_space: 1 },
+        2: { name: 'Rage Spell', housing_space: 2 }
+      }
+    }
+  );
+  assert.equal(decoded.style, 'air');
+  assert.equal(decoded.housingSpace, 290);
+  assert.equal(decoded.siegeMachine, '攻城飞艇');
+  assert.ok(decoded.requiredEquipments.includes('electro_boots'));
+  assert.ok(decoded.requiredEquipments.includes('frost_flake'));
+  assert.ok(decoded.requiredEquipments.includes('fireball'));
+  assert.match(decoded.heroesHint, /闰土\(电靴\+冰霜薄片\)/);
 });
