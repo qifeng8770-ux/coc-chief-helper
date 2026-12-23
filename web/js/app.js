@@ -26,6 +26,8 @@ import { parseShareLink } from './core/link-parser.js?v=20261223-7';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
+const ARMIES_PER_PAGE = 6;
+const NEWS_PER_PAGE = 6;
 
 const NAV_ITEMS = [
   {
@@ -137,6 +139,9 @@ const state = {
   equipmentBalanceMap: {},
   recentStatChanges: [],
   layoutPage: 1,
+  armyPage: 1,
+  newsPage: 1,
+  newsFilterTag: 'all',
 
   // 阵型库筛选
   layoutFilter: {
@@ -336,40 +341,76 @@ async function loadOfficialNews() {
 function openNewsModal() {
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
-  const items = state.officialNews;
+  body.classList.add('modal-panel-wide');
+
+  const allItems = state.officialNews;
+  const tagOptions = ['all', '版本更新', '官方活动', '官方视频', '官方公告'];
+  const filtered =
+    state.newsFilterTag === 'all'
+      ? allItems
+      : allItems.filter((n) => n.tag === state.newsFilterTag);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / NEWS_PER_PAGE));
+  if (state.newsPage > totalPages) state.newsPage = totalPages;
+  if (state.newsPage < 1) state.newsPage = 1;
+  const start = (state.newsPage - 1) * NEWS_PER_PAGE;
+  const visible = filtered.slice(start, start + NEWS_PER_PAGE);
 
   body.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <div>
-        <span class="pill pill-sapphire">Supercell 官方动态 · 中文译览</span>
-        <span style="font-size:12px;color:var(--text-muted);margin-left:8px">点击卡片直达英文原文 · ${escapeHtml(state.newsUpdatedAt)}</span>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+      <div style="min-width:0">
+        <span class="pill pill-sapphire">官方动态 · 中文译览</span>
+        <span style="font-size:11.5px;color:var(--text-muted);margin-left:6px">共 ${filtered.length} 条</span>
       </div>
-      <button type="button" class="neu-pill-btn" id="btnCloseModal">关闭</button>
+      <button type="button" class="neu-pill-btn" id="btnCloseModal" style="padding:6px 14px;flex-shrink:0">关闭</button>
     </div>
+
+    <div class="chip-strip-scroll" style="margin-bottom:14px">
+      ${tagOptions
+        .map(
+          (t) => `<button type="button" class="chip ${state.newsFilterTag === t ? 'active-sapphire' : ''}" data-news-tag="${t}">${t === 'all' ? '全部动态' : t}</button>`
+        )
+        .join('')}
+    </div>
+
     ${
-      items.length === 0
-        ? '<div class="empty-box"><div class="empty-title">暂无官方公告</div><div>等待每日云端同步任务拉取最新博客动态。</div></div>'
-        : `<div class="news-list">
-             ${items
+      visible.length === 0
+        ? '<div class="empty-box" style="padding:36px 16px"><div class="empty-title">该分类暂无公告</div></div>'
+        : `<div class="news-grid">
+             ${visible
                .map(
                  (n) => `
                  <a class="neu-card-sm news-card" href="${escapeHtml(n.url)}" target="_blank" rel="noopener">
-                   ${n.thumbnail ? `<img class="news-thumb" src="${escapeHtml(n.thumbnail)}" alt="${escapeHtml(n.titleZh || n.title)}" loading="lazy" referrerpolicy="no-referrer" />` : ''}
-                   <div style="min-width:0;flex:1">
-                     <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-                       <span class="pill pill-${escapeHtml(n.tone || 'sapphire')}">${escapeHtml(n.tag || '官方公告')}</span>
-                       <span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(n.publishDate || '')}</span>
-                       <span style="font-size:11px;color:var(--sapphire);margin-left:auto">原文 ↗</span>
+                   <div class="news-cover-wrap">
+                     <img class="news-thumb" src="${escapeHtml(n.thumbnail || './assets/layouts/war-grid.png')}" alt="${escapeHtml(n.titleZh || n.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='./assets/layouts/war-grid.png';" />
+                     <div class="news-cover-badges">
+                       <span class="glass-badge">${escapeHtml(n.tag || '官方公告')}</span>
+                       <span class="glass-badge">${escapeHtml(n.publishDate || '')}</span>
                      </div>
-                     <div style="font-size:14px;font-weight:750;line-height:1.35;color:var(--text)">${escapeHtml(n.titleZh || n.title)}</div>
+                   </div>
+                   <div class="news-body">
+                     <div class="news-title">${escapeHtml(n.titleZh || n.title)}</div>
                      ${n.summaryZh ? `<div class="news-summary">${escapeHtml(n.summaryZh)}</div>` : ''}
-                     ${n.titleEn && n.titleEn !== n.titleZh ? `<div class="news-en-sub">${escapeHtml(n.titleEn)}</div>` : ''}
+                     <div class="news-foot">
+                       <span>点击直达官方原文</span>
+                       <span>↗</span>
+                     </div>
                    </div>
                  </a>
                `
                )
                .join('')}
            </div>`
+    }
+
+    ${
+      totalPages > 1
+        ? `<div class="pagination-bar" style="margin-top:14px;padding:8px 4px 0">
+             <button type="button" class="page-btn" data-news-page="${state.newsPage - 1}" ${state.newsPage <= 1 ? 'disabled' : ''}>上一页</button>
+             <span style="font-size:12.5px;font-weight:700;color:var(--text-soft)">第 ${state.newsPage} / ${totalPages} 页</span>
+             <button type="button" class="page-btn" data-news-page="${state.newsPage + 1}" ${state.newsPage >= totalPages ? 'disabled' : ''}>下一页</button>
+           </div>`
+        : ''
     }
   `;
   modal.classList.remove('hidden');
@@ -648,6 +689,11 @@ function renderArmiesView() {
     return !reqs.some((r) => missingSet.has(r));
   });
   const excludedCount = scoped.length - playable.length;
+  const totalPages = Math.max(1, Math.ceil(playable.length / ARMIES_PER_PAGE));
+  if (state.armyPage > totalPages) state.armyPage = totalPages;
+  if (state.armyPage < 1) state.armyPage = 1;
+  const visibleArmies = playable.slice((state.armyPage - 1) * ARMIES_PER_PAGE, state.armyPage * ARMIES_PER_PAGE);
+  const pageButtons = buildPageNumbers(state.armyPage, totalPages);
 
   return `
     <div class="neu-card filter-shell">
@@ -666,26 +712,26 @@ function renderArmiesView() {
       </div>
 
       <div class="exclude-banner" id="btnToggleExcludeDrawer">
-        <div>
-          <span class="pill pill-gold" style="margin-right:8px">缺装备排雷</span>
-          <strong style="font-size:13.5px">
+        <div style="min-width:0">
+          <span class="pill pill-gold" style="margin-right:6px">缺装备排雷</span>
+          <strong style="font-size:12.5px">
             ${
               missingSet.size === 0
-                ? '勾选你【没有】的英雄装备或躺王状态，只看现在就能打的流派'
-                : `已排除 ${missingSet.size} 项条件（自动隐藏 ${excludedCount} 套玩不了的流派）`
+                ? '勾选缺少的装备/躺王状态，自动过滤玩不了的流派'
+                : `已排除 ${missingSet.size} 项（隐藏 ${excludedCount} 套）`
             }
           </strong>
         </div>
-        <span style="font-size:12.5px;font-weight:700;color:var(--gold);flex-shrink:0">
-          ${f.showExcludeDrawer ? '收起 ▲' : '展开勾选 ▼'}
+        <span style="font-size:12px;font-weight:700;color:var(--gold);flex-shrink:0">
+          ${f.showExcludeDrawer ? '收起 ▲' : '展开 ▼'}
         </span>
       </div>
 
       ${
         f.showExcludeDrawer
           ? `<div class="neu-inset exclude-drawer">
-               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12.5px;color:var(--text-soft)">
-                 <span>点选你【缺少】的装备或条件（与「我的村庄」实时双向同步）：</span>
+               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12px;color:var(--text-soft)">
+                 <span>点选你【缺少】的装备或条件（与「我的村庄」双向同步）：</span>
                  ${missingSet.size > 0 ? '<button type="button" class="neu-pill-btn" id="btnClearMissingEquip" style="padding:4px 12px;font-size:12px">清空</button>' : ''}
                </div>
                <div class="chip-strip">
@@ -699,14 +745,19 @@ function renderArmiesView() {
       }
     </div>
 
+    <div class="result-meta-bar">
+      <span>共 ${playable.length} 套可用配兵 · 第 ${state.armyPage}/${totalPages} 页</span>
+      ${f.townHall !== 'all' || f.style !== 'all' ? '<button type="button" class="neu-pill-btn reset-filter-btn" id="btnResetArmyFilters">重置筛选</button>' : ''}
+    </div>
+
     ${
-      playable.length === 0
+      visibleArmies.length === 0
         ? `<div class="neu-card empty-box">
              <div class="empty-title">当前筛选条件下没有完全匹配的配兵</div>
              <div>放宽大本等级或调整「缺装备排雷」勾选，也可以试试全本通用的隐秘哥布林/雷龙流。</div>
            </div>`
         : `<div class="grid-cards">
-            ${playable
+            ${visibleArmies
               .map((army) => {
                 const isFav = favSet.has(army.id);
                 const reqLabels = [
@@ -714,31 +765,42 @@ function renderArmiesView() {
                   ...(army.requiredConditions || [])
                 ].map((k) => EQUIP_LABEL_MAP[k] || k);
 
+                const affectedList = [];
+                for (const u of army.troops) {
+                  const b = state.troopBalanceMap[u.name];
+                  if (b) {
+                    affectedList.push({ name: u.name, ...b });
+                  }
+                }
+                const hintStr = `${army.heroesHint || ''} ${army.title || ''}`;
+                for (const [eqName, b] of Object.entries(state.equipmentBalanceMap || {})) {
+                  const shortKey = eqName === '冰冻之箭' ? '冰箭' : eqName;
+                  if (hintStr.includes(eqName) || hintStr.includes(shortKey)) {
+                    affectedList.push({ name: eqName, ...b });
+                  }
+                }
+
                 return `
                   <article class="neu-card army-card">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                      <div style="display:flex;gap:6px;flex-wrap:wrap">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                         <span class="pill pill-gold">TH${army.townHall}</span>
-                        <span class="pill pill-elixir">上手：${escapeHtml(army.difficulty)}</span>
+                        <span class="pill pill-elixir">${escapeHtml(army.difficulty)}</span>
+                        ${
+                          reqLabels.length === 0
+                            ? '<span class="pill pill-emerald">零史诗</span>'
+                            : `<span class="pill pill-crimson">需${reqLabels.length}项门槛</span>`
+                        }
                       </div>
-                      <span style="font-size:12px;font-weight:700;color:var(--text-muted)">${army.housingSpace}人口 · ${army.spellSpace}法术</span>
+                      <span style="font-size:11.5px;font-weight:700;color:var(--text-muted)">${army.housingSpace}人口 · ${army.spellSpace}法术</span>
                     </div>
 
                     <div>
                       <h3 class="card-title">${escapeHtml(army.title)}</h3>
-                      <p class="card-desc" style="-webkit-line-clamp:3">${escapeHtml(army.summary)}</p>
-                    </div>
-
-                    <div class="tag-list" style="margin-top:0">
-                      ${
-                        reqLabels.length === 0
-                          ? '<span class="pill pill-emerald">零史诗装备 · 无特殊门槛</span>'
-                          : reqLabels.map((lbl) => `<span class="pill pill-crimson">需 ${escapeHtml(lbl)}</span>`).join('')
-                      }
+                      <p class="card-desc" style="-webkit-line-clamp:2">${escapeHtml(army.summary)}</p>
                     </div>
 
                     <div class="neu-inset unit-shelf">
-                      <div class="unit-shelf-label">部队配比</div>
                       <div class="unit-tiles">
                         ${army.troops
                           .map((u) => {
@@ -750,40 +812,37 @@ function renderArmiesView() {
                           })
                           .join('')}
                       </div>
-                      <div class="unit-shelf-label" style="margin-top:4px">法术 & 攻城机器</div>
                       <div class="unit-tiles">
                         ${army.spells.map((s) => `<div class="unit-tile spell"><span>${escapeHtml(s.name)}</span><span class="unit-tile-count">×${s.count}</span></div>`).join('')}
                         <div class="unit-tile"><span>${escapeHtml(army.siegeMachine)}</span></div>
                       </div>
                     </div>
 
-                    ${(() => {
-                      const affected = [];
-                      for (const u of army.troops) {
-                        const b = state.troopBalanceMap[u.name];
-                        if (b) {
-                          affected.push(`<span class="bal-tag ${b.status === 'buff' ? 'bal-buff' : 'bal-nerf'}">${escapeHtml(u.name)} ${b.status === 'buff' ? '↑增强' : '↓削弱'} · ${escapeHtml(b.detail)}</span>`);
+                    <details class="army-details">
+                      <summary>
+                        <span>装备建议 / 平替${affectedList.length > 0 ? ` · ${affectedList.length}项版本增削` : ''}</span>
+                        <span style="font-size:11px;opacity:0.75">展开 ▾</span>
+                      </summary>
+                      <div class="army-details-body">
+                        ${
+                          affectedList.length > 0
+                            ? `<div style="display:flex;flex-wrap:wrap;gap:6px">
+                                 ${affectedList
+                                   .map(
+                                     (b) => `<span class="bal-tag ${b.status === 'buff' ? 'bal-buff' : 'bal-nerf'}">${escapeHtml(b.name)} ${b.status === 'buff' ? '↑增强' : '↓削弱'} · ${escapeHtml(b.detail)}</span>`
+                                   )
+                                   .join('')}
+                               </div>`
+                            : ''
                         }
-                      }
-                      const hintStr = `${army.heroesHint || ''} ${army.title || ''}`;
-                      for (const [eqName, b] of Object.entries(state.equipmentBalanceMap || {})) {
-                        const shortKey = eqName === '冰冻之箭' ? '冰箭' : eqName;
-                        if (hintStr.includes(eqName) || hintStr.includes(shortKey)) {
-                          affected.push(`<span class="bal-tag ${b.status === 'buff' ? 'bal-buff' : 'bal-nerf'}">${escapeHtml(eqName)} ${b.status === 'buff' ? '↑增强' : '↓削弱'} · ${escapeHtml(b.detail)}</span>`);
-                        }
-                      }
-                      return affected.length > 0
-                        ? `<div class="balance-callout"><strong>近期版本增削：</strong>${affected.join('')}</div>`
-                        : '';
-                    })()}
+                        ${reqLabels.length > 0 ? `<div><strong>所需条件：</strong>${reqLabels.map(escapeHtml).join('、')}</div>` : ''}
+                        <div><strong>英雄装备：</strong>${escapeHtml(army.heroesHint)}</div>
+                        <div><strong>平替说明：</strong>${escapeHtml(army.alternativeTip)}</div>
+                      </div>
+                    </details>
 
-                    <div class="alt-box">
-                      <strong>装备建议：</strong>${escapeHtml(army.heroesHint)}<br/>
-                      <strong>平替说明：</strong>${escapeHtml(army.alternativeTip)}
-                    </div>
-
-                    <div class="card-actions" style="padding-top:4px">
-                      <a class="neu-btn neu-btn-elixir primary-link" href="${escapeHtml(army.copyUrl)}" target="_blank" rel="noopener">
+                    <div class="card-actions" style="padding-top:2px">
+                      <a class="neu-btn neu-btn-elixir primary-link" href="${escapeHtml(army.copyUrl)}" target="_blank" rel="noopener" data-direct-launch="${escapeHtml(army.copyUrl)}">
                         一键直达游戏配兵
                       </a>
                       <button type="button" class="neu-btn icon-btn" title="复制链接" data-copy-url="${escapeHtml(army.copyUrl)}">
@@ -797,7 +856,23 @@ function renderArmiesView() {
                 `;
               })
               .join('')}
-          </div>`
+          </div>${
+            totalPages > 1
+              ? `<div class="neu-card pagination-bar" id="armyPagination">
+                   <button type="button" class="page-btn" data-army-page="${state.armyPage - 1}" ${state.armyPage <= 1 ? 'disabled' : ''}>上一页</button>
+                   <div class="page-nums">
+                     ${pageButtons
+                       .map((p) =>
+                         p === '...'
+                           ? '<span style="color:var(--text-muted);padding:0 4px">…</span>'
+                           : `<button type="button" class="page-btn ${p === state.armyPage ? 'active' : ''}" data-army-page="${p}">${p}</button>`
+                       )
+                       .join('')}
+                   </div>
+                   <button type="button" class="page-btn" data-army-page="${state.armyPage + 1}" ${state.armyPage >= totalPages ? 'disabled' : ''}>下一页</button>
+                 </div>`
+              : ''
+          }`
     }
   `;
 }
@@ -1226,6 +1301,7 @@ function openPreviewModal(layoutId) {
   if (!item) return;
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
+  body.classList.remove('modal-panel-wide');
 
   body.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
@@ -1294,7 +1370,39 @@ document.addEventListener('click', (e) => {
   }
 
   if (e.target.closest('#btnOpenNewsModal') || e.target.closest('#btnTopNews')) {
+    state.newsPage = 1;
     openNewsModal();
+    return;
+  }
+
+  const newsTagBtn = e.target.closest('[data-news-tag]');
+  if (newsTagBtn) {
+    state.newsFilterTag = newsTagBtn.dataset.newsTag;
+    state.newsPage = 1;
+    openNewsModal();
+    return;
+  }
+
+  const newsPageBtn = e.target.closest('[data-news-page]');
+  if (newsPageBtn && !newsPageBtn.disabled) {
+    state.newsPage = Number(newsPageBtn.dataset.newsPage);
+    openNewsModal();
+    return;
+  }
+
+  const armyPageBtn = e.target.closest('[data-army-page]');
+  if (armyPageBtn && !armyPageBtn.disabled) {
+    state.armyPage = Number(armyPageBtn.dataset.armyPage);
+    renderCurrentView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  if (e.target.closest('#btnResetArmyFilters')) {
+    state.armyFilter.townHall = 'all';
+    state.armyFilter.style = 'all';
+    state.armyPage = 1;
+    renderCurrentView();
     return;
   }
 
@@ -1381,6 +1489,7 @@ document.addEventListener('click', (e) => {
   const athBtn = e.target.closest('[data-army-th]');
   if (athBtn) {
     state.armyFilter.townHall = athBtn.dataset.armyTh;
+    state.armyPage = 1;
     renderCurrentView();
     return;
   }
@@ -1388,6 +1497,7 @@ document.addEventListener('click', (e) => {
   const aStyleBtn = e.target.closest('[data-army-style]');
   if (aStyleBtn) {
     state.armyFilter.style = aStyleBtn.dataset.armyStyle;
+    state.armyPage = 1;
     renderCurrentView();
     return;
   }
