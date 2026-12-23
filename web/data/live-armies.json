@@ -34,7 +34,7 @@
           "icon": "./assets/units/u_5.png"
         },
         {
-          "name": "Miner Squad",
+          "name": "矿工军团",
           "count": 2,
           "icon": "./assets/units/u_202.png"
         },
@@ -44,7 +44,7 @@
           "icon": "./assets/units/u_28.png"
         },
         {
-          "name": "Barch Squad",
+          "name": "蛮弓军团",
           "count": 2,
           "icon": "./assets/units/u_195.png"
         },
@@ -54,7 +54,7 @@
           "icon": "./assets/units/u_55.png"
         },
         {
-          "name": "Healer Squad",
+          "name": "天使军团",
           "count": 1,
           "icon": "./assets/units/u_203.png"
         }
@@ -118,7 +118,7 @@
           "icon": "./assets/units/u_59.png"
         },
         {
-          "name": "Rocket Balloon",
+          "name": "火箭气球",
           "count": 6,
           "icon": "./assets/units/u_57.png"
         },
@@ -133,7 +133,7 @@
           "icon": "./assets/units/u_123.png"
         },
         {
-          "name": "Ice Hound",
+          "name": "寒冰猎犬",
           "count": 1,
           "icon": "./assets/units/u_76.png"
         }
@@ -195,7 +195,7 @@
       "alternativeTip": "原教学视频由 iTzu 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
-          "name": "Rocket Balloon",
+          "name": "火箭气球",
           "count": 9,
           "icon": "./assets/units/u_57.png"
         },
@@ -289,7 +289,7 @@
           "icon": "./assets/units/u_1.png"
         },
         {
-          "name": "Barch Squad",
+          "name": "蛮弓军团",
           "count": 2,
           "icon": "./assets/units/u_195.png"
         },
@@ -465,7 +465,7 @@
           "icon": "./assets/units/u_5.png"
         },
         {
-          "name": "Rocket Balloon",
+          "name": "火箭气球",
           "count": 2,
           "icon": "./assets/units/u_57.png"
         },
@@ -475,12 +475,12 @@
           "icon": "./assets/units/u_10.png"
         },
         {
-          "name": "Miner Squad",
+          "name": "矿工军团",
           "count": 2,
           "icon": "./assets/units/u_202.png"
         },
         {
-          "name": "Barch Squad",
+          "name": "蛮弓军团",
           "count": 2,
           "icon": "./assets/units/u_195.png"
         }
@@ -536,7 +536,7 @@
       "alternativeTip": "原教学视频由 iTzu 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
-          "name": "Barch Squad",
+          "name": "蛮弓军团",
           "count": 4,
           "icon": "./assets/units/u_195.png"
         },
@@ -546,12 +546,12 @@
           "icon": "./assets/units/u_5.png"
         },
         {
-          "name": "Miner Squad",
+          "name": "矿工军团",
           "count": 2,
           "icon": "./assets/units/u_202.png"
         },
         {
-          "name": "Healer Squad",
+          "name": "天使军团",
           "count": 1,
           "icon": "./assets/units/u_203.png"
         },
@@ -628,7 +628,7 @@
       "alternativeTip": "原教学视频由 iTzu 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
-          "name": "Rocket Balloon",
+          "name": "火箭气球",
           "count": 9,
           "icon": "./assets/units/u_57.png"
         },
@@ -713,7 +713,7 @@
       "alternativeTip": "原教学视频由 Blueprint CoC 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
-          "name": "Rocket Balloon",
+          "name": "火箭气球",
           "count": 20,
           "icon": "./assets/units/u_57.png"
         },
@@ -942,7 +942,7 @@
           "icon": "./assets/units/u_109.png"
         },
         {
-          "name": "Barch Squad",
+          "name": "蛮弓军团",
           "count": 2,
           "icon": "./assets/units/u_195.png"
         },
@@ -952,7 +952,7 @@
           "icon": "./assets/units/u_1.png"
         },
         {
-          "name": "Healer Squad",
+          "name": "天使军团",
           "count": 1,
           "icon": "./assets/units/u_203.png"
         },
@@ -1022,12 +1022,12 @@
           "icon": "./assets/units/u_109.png"
         },
         {
-          "name": "Barch Squad",
+          "name": "蛮弓军团",
           "count": 2,
           "icon": "./assets/units/u_195.png"
         },
         {
-          "name": "Healer Squad",
+          "name": "天使军团",
           "count": 1,
           "icon": "./assets/units/u_203.png"
         },
@@ -1176,7 +1176,7 @@
       "alternativeTip": "原教学视频由 Judo Sloth 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
-          "name": "Rocket Balloon",
+          "name": "火箭气球",
           "count": 4,
           "icon": "./assets/units/u_57.png"
         },
@@ -1270,7 +1270,7 @@
           "icon": "./assets/units/u_8.png"
         },
         {
-          "name": "Rocket Balloon",
+          "name": "火箭气球",
           "count": 4,
           "icon": "./assets/units/u_57.png"
         },
@@ -1285,7 +1285,7 @@
           "icon": "./assets/units/u_10.png"
         },
         {
-          "name": "Inferno Dragon",
+          "name": "地狱飞龙",
           "count": 1,
           "icon": "./assets/units/u_63.png"
         },
@@ -1374,7 +1374,7 @@
           "icon": "./assets/units/u_5.png"
         },
         {
-          "name": "Healer Squad",
+          "name": "天使军团",
           "count": 1,
           "icon": "./assets/units/u_203.png"
         },
@@ -1445,7 +1445,7 @@
           "icon": "./assets/units/u_204.png"
         },
         {
-          "name": "Rocket Balloon",
+          "name": "火箭气球",
           "count": 4,
           "icon": "./assets/units/u_57.png"
         },
@@ -1470,7 +1470,7 @@
           "icon": "./assets/units/u_197.png"
         },
         {
-          "name": "Healer Squad",
+          "name": "天使军团",
           "count": 1,
           "icon": "./assets/units/u_203.png"
         }

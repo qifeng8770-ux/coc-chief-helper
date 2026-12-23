@@ -1071,6 +1071,21 @@ a {
   margin: 22px 0 18px;
 }
 
+.formula-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.formula-spell-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  object-fit: cover;
+  box-shadow: var(--shadow-out-sm);
+  border: var(--border-glow);
+}
+
 .formula-num {
   font-size: 46px;
   font-weight: 850;
@@ -1117,7 +1132,7 @@ a {
 }
 
 .building-tile {
-  padding: 12px 8px;
+  padding: 10px 6px;
   border-radius: 16px;
   border: var(--border-glow);
   background: linear-gradient(145deg, #F4F7FC, #E6ECF4);
@@ -1125,11 +1140,18 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-soft);
+}
+
+.building-icon {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  display: block;
 }
 
 .building-tile.selected {
@@ -1503,7 +1525,22 @@ a {
     gap: 12px;
   }
 
-  .formula-num {
+  .formula-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.formula-spell-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  object-fit: cover;
+  box-shadow: var(--shadow-out-sm);
+  border: var(--border-glow);
+}
+
+.formula-num {
     font-size: 38px;
   }
 

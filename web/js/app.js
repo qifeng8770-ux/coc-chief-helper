@@ -955,10 +955,10 @@ function renderCalculatorView() {
           <div class="big-formula">
             ${
               res.best.eqCount > 0
-                ? `<div><span class="formula-num eq">${res.best.eqCount}</span> <span class="formula-unit">瓶 ${res.earthquakeLevel}级地震</span></div><span style="font-size:26px;color:var(--text-muted);font-weight:700">+</span>`
+                ? `<div class="formula-item"><img class="formula-spell-icon" src="./assets/units/s_10.png" alt="地震法术" onerror="this.style.display='none'" /><span class="formula-num eq">${res.best.eqCount}</span> <span class="formula-unit">瓶 ${res.earthquakeLevel}级地震</span></div><span style="font-size:24px;color:var(--text-muted);font-weight:700">+</span>`
                 : ''
             }
-            <div><span class="formula-num zap">${res.best.zapCount}</span> <span class="formula-unit">瓶 ${res.lightningLevel}级闪电</span></div>
+            <div class="formula-item"><img class="formula-spell-icon" src="./assets/units/s_0.png" alt="闪电法术" onerror="this.style.display='none'" /><span class="formula-num zap">${res.best.zapCount}</span> <span class="formula-unit">瓶 ${res.lightningLevel}级闪电</span></div>
           </div>
 
           <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
@@ -1009,7 +1009,11 @@ function renderCalculatorView() {
           <h3 class="panel-title" style="margin-bottom:12px">1. 选择目标防守建筑</h3>
           <div class="building-grid">
             ${BUILDINGS.map(
-              (b) => `<button type="button" class="building-tile ${b.id === c.buildingId ? 'selected' : ''}" data-calc-building="${b.id}">${escapeHtml(b.shortName)}</button>`
+              (b) => `
+              <button type="button" class="building-tile ${b.id === c.buildingId ? 'selected' : ''}" data-calc-building="${b.id}">
+                <img class="building-icon" src="./assets/defenses/${b.id}.png" alt="${escapeHtml(b.name)}" loading="lazy" onerror="this.style.display='none'" />
+                <span>${escapeHtml(b.shortName)}</span>
+              </button>`
             ).join('')}
           </div>
         </div>

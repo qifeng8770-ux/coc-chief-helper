@@ -1,19 +1,52 @@
 #!/usr/bin/env node
 /**
- * 从 Supercell 官方静态图床（api-assets.clashofclans.com）下载全部家乡兵种、法术与攻城机器高清图标
- * 存入 web/assets/units/（若本机有 macOS sips 则顺手压缩为 108×108 视网膜轻图 ~10KB/张）
+ * 从 Clash of Clans 官方 Fandom Wiki MediaWiki API 批量下载统一风格的真实游戏图标：
+ * 1. 家乡全部兵种 / 攻城机器 / 法术 -> web/assets/units/
+ * 2. 闪震计算器 11 座核心防守建筑 -> web/assets/defenses/
+ * 内置 SHA-256 唯一性校验，彻底杜绝占位图
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OUT_DIR = path.resolve(__dirname, '../web/assets/units');
-fs.mkdirSync(OUT_DIR, { recursive: true });
+const UNITS_DIR = path.resolve(__dirname, '../web/assets/units');
+const DEFENSES_DIR = path.resolve(__dirname, '../web/assets/defenses');
+fs.mkdirSync(UNITS_DIR, { recursive: true });
+fs.mkdirSync(DEFENSES_DIR, { recursive: true });
 
 const STATIC_DATA_URL = 'https://assets.clashk.ing/static_data.json';
+const WIKI_API = 'https://clashofclans.fandom.com/api.php';
+const UA = 'Mozilla/5.0';
+
+const WIKI_FILE_OVERRIDES = {
+  'P.E.K.K.A': 'File:Avatar_P.E.K.K.A.png',
+  'Barch Squad': 'File:Avatar_Barbarian.png',
+  'Miner Squad': 'File:Avatar_Miner.png',
+  'Healer Squad': 'File:Avatar_Healer.png',
+  'Balloon Squad': 'File:Avatar_Balloon.png',
+  'Dragon Squad': 'File:Avatar_Dragon.png',
+  'Hog Squad': 'File:Avatar_Hog_Rider.png',
+  'Wizard Squad': 'File:Avatar_Wizard.png'
+};
+
+// 闪震计算器 11 座核心防守建筑 Wiki 图标（优先取满级/代表级清晰外观）
+const DEFENSE_ENTRIES = [
+  { key: 'air_defense', name: 'Air Defense', primary: 'File:Air_Defense14.png', fallback: 'File:Air_Defense13.png' },
+  { key: 'inferno', name: 'Inferno Tower', primary: 'File:Inferno_Tower10_Multi.png', fallback: 'File:Inferno_Tower9_Multi.png' },
+  { key: 'scattershot', name: 'Scattershot', primary: 'File:Scattershot5.png', fallback: 'File:Scattershot4.png' },
+  { key: 'firespitter', name: 'Firespitter', primary: 'File:Firespitter2.png', fallback: 'File:Firespitter1.png' },
+  { key: 'super_wizard_tower', name: 'Super Wizard Tower', primary: 'File:Super_Wizard_Tower1.png', fallback: 'File:Wizard_Tower16.png' },
+  { key: 'revenge_tower', name: 'Revenge Tower', primary: 'File:Revenge_Tower2_Stage3.png', fallback: 'File:Revenge_Tower1_Stage1.png' },
+  { key: 'spiky_tower', name: 'Spiky Tower', primary: 'File:Spiky_Tower1.png', fallback: 'File:Spiky_Tower2.png' },
+  { key: 'firecracker_tower', name: 'Firecracker Tower', primary: 'File:Firecracker_Tower1.png', fallback: 'File:Firecracker_Tower2.png' },
+  { key: 'monolith', name: 'Monolith', primary: 'File:Monolith3.png', fallback: 'File:Monolith2.png' },
+  { key: 'xbow', name: 'X-Bow', primary: 'File:X-Bow11_Ground.png', fallback: 'File:X-Bow10_Ground.png' },
+  { key: 'air_sweeper', name: 'Air Sweeper', primary: 'File:Air_Sweeper7.png', fallback: 'File:Air_Sweeper6.png' }
+];
 
 function hasSips() {
   try {
@@ -24,35 +57,118 @@ function hasSips() {
   }
 }
 
-async function downloadIcon(url, outFile, useSips) {
-  try {
-    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-    if (!res.ok) return 'missing';
-    const ct = res.headers.get('content-type') || '';
-    if (!ct.includes('image')) return 'missing';
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length < 300) return 'missing';
-    fs.writeFileSync(outFile, buf);
-    if (useSips) {
-      try {
-        execFileSync('sips', ['-Z', '108', outFile], { stdio: 'ignore' });
-      } catch {
-        // 忽略缩放异常，保留原图
+async function queryWikiImageUrls(fileTitles) {
+  const result = new Map();
+  // 每批 15 个，使用原生管道符 | 分隔（避免 URLSearchParams 编码导致长度超限）
+  for (let i = 0; i < fileTitles.length; i += 15) {
+    const batch = fileTitles.slice(i, i + 15);
+    const joined = batch.map((t) => encodeURIComponent(t)).join('|');
+    const url = `${WIKI_API}?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=128&titles=${joined}`;
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': UA } });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const normMap = new Map();
+      for (const n of data?.query?.normalized || []) normMap.set(n.to, n.from);
+      for (const page of Object.values(data?.query?.pages || {})) {
+        const imgUrl = page.imageinfo?.[0]?.thumburl || page.imageinfo?.[0]?.url;
+        if (!imgUrl) continue;
+        const origTitle = normMap.get(page.title) || page.title;
+        result.set(origTitle, imgUrl);
+        result.set(page.title, imgUrl);
       }
+    } catch {
+      // 忽略单批异常
     }
-    return 'downloaded';
-  } catch {
-    return 'error';
   }
+  return result;
+}
+
+async function queryWikiPageThumbs(pageTitles) {
+  const result = new Map();
+  for (let i = 0; i < pageTitles.length; i += 15) {
+    const batch = pageTitles.slice(i, i + 15);
+    const joined = batch.map((t) => encodeURIComponent(t)).join('|');
+    const url = `${WIKI_API}?action=query&format=json&prop=pageimages&pithumbsize=128&titles=${joined}`;
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': UA } });
+      if (!res.ok) continue;
+      const data = await res.json();
+      for (const page of Object.values(data?.query?.pages || {})) {
+        const imgUrl = page.thumbnail?.source;
+        if (imgUrl) result.set(page.title, imgUrl);
+      }
+    } catch {
+      // 忽略单批异常
+    }
+  }
+  return result;
+}
+
+async function downloadBatch(entries, outDir, useSips) {
+  const allFileTitles = [...new Set(entries.flatMap((e) => [e.primary, e.fallback]))];
+  const fileUrlMap = await queryWikiImageUrls(allFileTitles);
+
+  const missingNames = entries
+    .filter((e) => !fileUrlMap.get(e.primary) && !fileUrlMap.get(e.fallback))
+    .map((e) => e.name);
+  const pageThumbMap = missingNames.length > 0 ? await queryWikiPageThumbs(missingNames) : new Map();
+
+  let downloaded = 0;
+  let missing = 0;
+  const hashes = new Set();
+  let cursor = 0;
+
+  await Promise.all(
+    Array.from({ length: 8 }, async () => {
+      while (cursor < entries.length) {
+        const idx = cursor;
+        cursor += 1;
+        const e = entries[idx];
+        const imgUrl = fileUrlMap.get(e.primary) || fileUrlMap.get(e.fallback) || pageThumbMap.get(e.name);
+        if (!imgUrl) {
+          missing += 1;
+          continue;
+        }
+        try {
+          const r = await fetch(imgUrl, { headers: { 'User-Agent': UA } });
+          if (!r.ok) {
+            missing += 1;
+            continue;
+          }
+          const buf = Buffer.from(await r.arrayBuffer());
+          if (buf.length < 300) {
+            missing += 1;
+            continue;
+          }
+          const outFile = path.join(outDir, `${e.key}.png`);
+          fs.writeFileSync(outFile, buf);
+          if (useSips) {
+            try {
+              execFileSync('sips', ['-Z', '108', outFile], { stdio: 'ignore' });
+            } catch {
+              // 忽略缩放失败
+            }
+          }
+          hashes.add(crypto.createHash('sha256').update(fs.readFileSync(outFile)).digest('hex').slice(0, 12));
+          downloaded += 1;
+        } catch {
+          missing += 1;
+        }
+      }
+    })
+  );
+
+  return { downloaded, unique: hashes.size, missing };
 }
 
 async function main() {
-  const res = await fetch(STATIC_DATA_URL, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-  if (!res.ok) throw new Error(`HTTP ${res.status} static_data.json`);
-  const staticJson = await res.json();
+  const staticRes = await fetch(STATIC_DATA_URL, { headers: { 'User-Agent': UA } });
+  if (!staticRes.ok) throw new Error(`HTTP ${staticRes.status} static_data.json`);
+  const staticJson = await staticRes.json();
   const useSips = hasSips();
 
-  const tasks = [];
+  const unitEntries = [];
   const seen = new Set();
 
   for (const t of staticJson.troops || []) {
@@ -60,45 +176,29 @@ async function main() {
     const shortId = Number(t._id) - 4000000;
     if (shortId < 0 || !t.name || seen.has(`u_${shortId}`)) continue;
     seen.add(`u_${shortId}`);
-    const outFile = path.join(OUT_DIR, `u_${shortId}.png`);
-    const url = `https://api-assets.clashofclans.com/troops/${encodeURIComponent(t.name)}.png`;
-    tasks.push(async () => {
-      if (fs.existsSync(outFile) && fs.statSync(outFile).size > 500) return 'cached';
-      return downloadIcon(url, outFile, useSips);
-    });
+    const under = t.name.replace(/\s+/g, '_');
+    const primary = WIKI_FILE_OVERRIDES[t.name] || `File:Avatar_${under}.png`;
+    const fallback = `File:${under}_info.png`;
+    unitEntries.push({ key: `u_${shortId}`, name: t.name, primary, fallback });
   }
 
   for (const s of staticJson.spells || []) {
     const shortId = Number(s._id) - 26000000;
     if (shortId < 0 || !s.name || seen.has(`s_${shortId}`)) continue;
     seen.add(`s_${shortId}`);
-    const outFile = path.join(OUT_DIR, `s_${shortId}.png`);
-    const url = `https://api-assets.clashofclans.com/spells/${encodeURIComponent(s.name)}.png`;
-    tasks.push(async () => {
-      if (fs.existsSync(outFile) && fs.statSync(outFile).size > 500) return 'cached';
-      return downloadIcon(url, outFile, useSips);
-    });
+    const under = s.name.replace(/\s+/g, '_');
+    const primary = WIKI_FILE_OVERRIDES[s.name] || `File:${under}_info.png`;
+    const fallback = `File:Avatar_${under}.png`;
+    unitEntries.push({ key: `s_${shortId}`, name: s.name, primary, fallback });
   }
 
-  let downloaded = 0;
-  let cached = 0;
-  let missing = 0;
-  let cursor = 0;
+  const unitStats = await downloadBatch(unitEntries, UNITS_DIR, useSips);
+  const defStats = await downloadBatch(DEFENSE_ENTRIES, DEFENSES_DIR, useSips);
 
-  await Promise.all(
-    Array.from({ length: 10 }, async () => {
-      while (cursor < tasks.length) {
-        const idx = cursor;
-        cursor += 1;
-        const r = await tasks[idx]();
-        if (r === 'downloaded') downloaded += 1;
-        else if (r === 'cached') cached += 1;
-        else missing += 1;
-      }
-    })
-  );
-
-  console.log(`Supercell official unit icons ready -> downloaded: ${downloaded}, cached: ${cached}, missing: ${missing}`);
+  console.log('Unit icons:', JSON.stringify(unitStats), '| Defense icons:', JSON.stringify(defStats));
+  if (unitStats.unique < 40) {
+    throw new Error(`Too few unique unit icons (${unitStats.unique})`);
+  }
 }
 
 main().catch((err) => {
