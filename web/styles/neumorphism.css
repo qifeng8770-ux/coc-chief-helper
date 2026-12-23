@@ -497,6 +497,16 @@ a {
   color: #9A540A;
   border: 1px solid rgba(223, 142, 20, 0.22);
 }
+.pill-hot-rank {
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.28);
+}
+.pill-warn-soft {
+  background: rgba(245, 158, 11, 0.14);
+  color: #B45309;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
 
 /* ==================== 阵型网格卡片 ==================== */
 
@@ -2462,6 +2472,276 @@ a {
   margin-top: 2px;
 }
 
+/* ==================== CWL 8部落升降级榜 / 7轮换人矩阵 / 传奇杯日报 ==================== */
+
+.cwl-mode-seg {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cwl-season-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cwl-own-row td,
+.pro-data-table tbody tr.cwl-own-row td {
+  background: #FBF4E4 !important;
+}
+
+.cwl-own-row td.col-sticky,
+.pro-data-table tbody tr.cwl-own-row td.col-sticky {
+  background: #FBF4E4 !important;
+}
+
+.cwl-zone-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cwl-zone-promote {
+  background: var(--emerald-tint);
+  color: #047857;
+}
+
+.cwl-zone-stay {
+  background: rgba(100, 116, 139, 0.13);
+  color: var(--text-soft);
+}
+
+.cwl-zone-demote {
+  background: var(--crimson-tint);
+  color: var(--crimson);
+}
+
+.cwl-own-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--gold-tint);
+  color: #B4690E;
+  white-space: nowrap;
+}
+
+.cwl-rounds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 172px), 1fr));
+  gap: 8px;
+}
+
+.cwl-round-card {
+  padding: 9px 11px;
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cwl-round-card.win { border-left: 3px solid var(--emerald); }
+.cwl-round-card.loss { border-left: 3px solid var(--crimson); }
+.cwl-round-card.tie { border-left: 3px solid var(--gold); }
+.cwl-round-card.inWar { border-left: 3px solid var(--sapphire); }
+.cwl-round-card.upcoming { border-left: 3px solid var(--text-muted); }
+
+.cwl-round-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.cwl-round-opp {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cwl-round-score {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.cwl-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cwl-c-3 {
+  background: rgba(16, 185, 129, 0.16);
+  color: #047857;
+}
+
+.cwl-c-2 {
+  background: rgba(37, 99, 235, 0.14);
+  color: #1D4ED8;
+}
+
+.cwl-c-1 {
+  background: rgba(245, 158, 11, 0.18);
+  color: #B45309;
+}
+
+.cwl-c-0 {
+  background: rgba(225, 29, 72, 0.14);
+  color: #BE123C;
+}
+
+.cwl-c-miss {
+  background: #E11D48;
+  color: #FFFFFF;
+}
+
+.cwl-c-pend {
+  background: rgba(100, 116, 139, 0.14);
+  color: var(--text-soft);
+}
+
+.cwl-c-bench {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.cwl-medal-done {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--emerald-tint);
+  color: #047857;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.cwl-medal-prog {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--gold-tint);
+  color: #B4690E;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.legend-chart-wrap {
+  width: 100%;
+  max-width: 100%;
+  padding: 12px 10px 8px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.legend-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.legend-chart-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.legend-dot-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.legend-dot.pos { background: #10B981; }
+.legend-dot.neg { background: #E11D48; }
+
+.legend-svg-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.legend-army-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.legend-army-card {
+  padding: 12px 14px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.legend-army-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.army-source-seg {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.army-missing-mode-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.army-hot-hint {
+  font-size: 12px;
+  color: #9A540A;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  border-radius: 12px;
+  padding: 7px 11px;
+  font-weight: 600;
+}
+
 .rate-bars {
   display: flex;
   flex-direction: column;
@@ -3163,6 +3443,20 @@ a {
     gap: 8px 6px;
   }
 
+  .cwl-rounds-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .cwl-mode-seg .seg-btn {
+    font-size: 11.5px;
+    padding: 7px 2px;
+  }
+
+  .legend-army-grid {
+    grid-template-columns: 1fr;
+  }
+
   /* 移动端排兵行：第1行#位号+昵称+TH+状态+删，第2行目标+流派，第3行备注满宽 */
   .warplan-item {
     padding: 11px 12px;
@@ -3423,6 +3717,22 @@ a {
   .war-mode-seg .seg-btn {
     font-size: 11.5px;
     padding: 6px 2px;
+  }
+
+  .cwl-mode-seg .seg-btn {
+    font-size: 11px;
+    padding: 6px 1px;
+  }
+
+  .army-source-seg .seg-btn {
+    font-size: 11px;
+    padding: 6px 2px;
+  }
+
+  .cwl-cell {
+    min-width: 30px;
+    font-size: 10.5px;
+    padding: 0 3px;
   }
 }
 

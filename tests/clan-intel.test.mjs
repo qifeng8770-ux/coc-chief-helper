@@ -17,6 +17,10 @@ import {
   fetchPlayerWarHits,
   fetchCwlSeasons,
   fetchCwlGroup,
+  fetchCwlSeasonArchive,
+  fetchPlayerLegendSeason,
+  fetchPlayerLegendSeries,
+  fetchPlayerLegendHistory,
   fetchClanDonationsSummary,
   clearIntelCache,
   analyzeSpyRisk,
@@ -25,6 +29,8 @@ import {
   formatWarReportText,
   analyzePlayerWarProfile,
   calculateCwlBonus,
+  analyzeCwlGroupArchive,
+  analyzePlayerLegend,
   buildWarPlanFromWar,
   formatWarPlanText,
   parseDonationImportText,
@@ -991,4 +997,337 @@ test('buildClanWarReport & buildWarReportXlsxBytes: separates regular/CWL, build
   assert.equal(emptyBytes[1], 0x4B);
   const emptyZip = parseStoredZip(emptyBytes);
   assert.equal(emptyZip.size, 13); // 5 core xmls + 8 sheets
+});
+
+test('Phase 2 fetch wrappers: CWL archive & Legend season/series/history with caching & 404/error fallbacks', async () => {
+  clearIntelCache();
+  const calls = [];
+  const mockFetch = async (url) => {
+    calls.push(url);
+    if (url.endsWith('/cwl/%232RUUUJ8JJ/2026-12-01')) {
+      return makeJsonResponse({ state: 'ended', season: '2026-12-01', clans: [], rounds: [] });
+    }
+    if (url.endsWith('/v2/player/%23QUCRRQJPJ/legend/season')) {
+      return makeJsonResponse({
+        seasonStart: '2026-12-21T05:00:00.000Z',
+        seasonEnd: '2027-01-18T05:00:00.000Z',
+        armyShareCodes: ['codeA'],
+        stats: { attacks: 16, defenses: 20, attackTriples: 15, defenseTriples: 11, averageOffense: 39.375, averageDefense: -33.55 }
+      });
+    }
+    if (url.endsWith('/v2/player/%23QUCRRQJPJ/legend/series')) {
+      return makeJsonResponse({ tag: '#QUCRRQJPJ', items: [{ day: '2026-12-22', attacks: 8, defenses: 8, attackTrophies: 280, defenseTrophies: -240 }] });
+    }
+    if (url.endsWith('/v2/player/%23QUCRRQJPJ/legend-history')) {
+      return makeJsonResponse({ items: [{ season: 'v2-2026-11-23T05:00:00Z', trophies: 6044, name: 'LegendKing' }] });
+    }
+    if (url.includes('%23ERR500')) {
+      return makeJsonResponse({ detail: 'error' }, 500);
+    }
+    return makeJsonResponse(null, 404);
+  };
+
+  const archive = await fetchCwlSeasonArchive('#2RUUUJ8JJ', '2026-12-01', mockFetch);
+  assert.equal(archive.season, '2026-12-01');
+  const season = await fetchPlayerLegendSeason('#QUCRRQJPJ', mockFetch);
+  assert.equal(season.stats.attacks, 16);
+  const series = await fetchPlayerLegendSeries('#QUCRRQJPJ', mockFetch);
+  assert.equal(series.items.length, 1);
+  const history = await fetchPlayerLegendHistory('#QUCRRQJPJ', mockFetch);
+  assert.equal(history.items.length, 1);
+
+  // 缓存命中
+  await fetchCwlSeasonArchive('2ruuuj8jj', '2026-12-01', mockFetch);
+  await fetchPlayerLegendSeason('qucrrqjpj', mockFetch);
+  await fetchPlayerLegendSeries('qucrrqjpj', mockFetch);
+  await fetchPlayerLegendHistory('qucrrqjpj', mockFetch);
+  assert.equal(calls.length, 4);
+
+  // 404 / 500 / 空入参友好降级不抛错
+  assert.equal(await fetchCwlSeasonArchive('#MISS', '2026-12-01', mockFetch), null);
+  assert.equal(await fetchCwlSeasonArchive('#2RUUUJ8JJ', '', mockFetch), null);
+  assert.equal(await fetchPlayerLegendSeason('#ERR500', mockFetch), null);
+  assert.deepEqual(await fetchPlayerLegendSeries('#ERR500', mockFetch), { tag: '#ERR500', items: [] });
+  assert.deepEqual(await fetchPlayerLegendHistory('#ERR500', mockFetch), { items: [] });
+});
+
+test('analyzeCwlGroupArchive: 8-clan standings (+10 win bonus), promotion/demotion zones, medals & R1~R7 substitution matrix', () => {
+  assert.equal(analyzeCwlGroupArchive(null, '#OWN'), null);
+
+  // 构造 8 部落小组赛：重点验证
+  // - #C1 (冠军队): 2 场全胜，每场进攻 70★ -> attackStars=140, winBonusStars=20, totalStars=160 (第1名 晋级区)
+  // - #OWN (梦回大唐): 1 胜 1 负，场1赢(75★ vs 68★)、场2输(72★ vs 75★) -> attackStars=147, winBonusStars=10, totalStars=157 (第2名 保级区，靠+10胜场奖星排名仍低于#C1!)
+  // - 其余 6 个部落按名次排列，第 7、8 名落入 Master League I 降级区
+  const clans = [
+    { tag: '#C1', name: '一档霸主', clanLevel: 28, members: [] },
+    {
+      tag: '#OWN',
+      name: '梦回大唐',
+      clanLevel: 25,
+      members: [
+        { tag: '#M1', name: '满星大哥', townHallLevel: 19 },
+        { tag: '#M2', name: '六星替补', townHallLevel: 18 },
+        { tag: '#M3', name: '漏刀选手', townHallLevel: 18 },
+        { tag: '#M4', name: '全程板凳', townHallLevel: 17 }
+      ]
+    },
+    { tag: '#C3', name: '三号部落', clanLevel: 22, members: [] },
+    { tag: '#C4', name: '四号部落', clanLevel: 21, members: [] },
+    { tag: '#C5', name: '五号部落', clanLevel: 20, members: [] },
+    { tag: '#C6', name: '六号部落', clanLevel: 19, members: [] },
+    { tag: '#C7', name: '七号保级难', clanLevel: 18, members: [] },
+    { tag: '#C8', name: '八号垫底', clanLevel: 17, members: [] }
+  ];
+
+  const makeWar = (cTag, cName, cStars, cDest, oTag, oName, oStars, oDest, state = 'warEnded', cMembers = [], oMembers = []) => ({
+    state,
+    teamSize: 30,
+    clan: { tag: cTag, name: cName, stars: cStars, destructionPercentage: cDest, members: cMembers },
+    opponent: { tag: oTag, name: oName, stars: oStars, destructionPercentage: oDest, members: oMembers }
+  });
+
+  const rounds = [
+    // R1: #OWN 胜 #C8, #C1 胜 #C7, #C3 胜 #C6, #C4 胜 #C5
+    {
+      warTags: [
+        makeWar('#OWN', '梦回大唐', 75, 92.5, '#C8', '八号垫底', 50, 70.0, 'warEnded', [
+          { tag: '#M1', name: '满星大哥', townHallLevel: 19, attacks: [{ stars: 3, destructionPercentage: 100 }] },
+          { tag: '#M2', name: '六星替补', townHallLevel: 18, attacks: [{ stars: 3, destructionPercentage: 100 }] },
+          { tag: '#M3', name: '漏刀选手', townHallLevel: 18, attacks: [] }
+        ]),
+        makeWar('#C1', '一档霸主', 70, 90.0, '#C7', '七号保级难', 55, 72.0),
+        makeWar('#C3', '三号部落', 68, 86.0, '#C6', '六号部落', 60, 80.0),
+        makeWar('#C4', '四号部落', 66, 85.0, '#C5', '五号部落', 62, 81.0)
+      ]
+    },
+    // R2: #C1 胜 #OWN (自家在 opponent 侧), #C3 胜 #C7, #C4 胜 #C8, #C5 胜 #C6
+    {
+      warTags: [
+        makeWar('#C1', '一档霸主', 75, 94.2, '#OWN', '梦回大唐', 72, 91.1, 'warEnded', [], [
+          { tag: '#M1', name: '满星大哥', townHallLevel: 19, attacks: [{ stars: 3, destructionPercentage: 100 }] },
+          { tag: '#M2', name: '六星替补', townHallLevel: 18, attacks: [{ stars: 3, destructionPercentage: 100 }] }
+        ]),
+        makeWar('#C3', '三号部落', 67, 85.5, '#C7', '七号保级难', 52, 71.0),
+        makeWar('#C4', '四号部落', 65, 84.0, '#C8', '八号垫底', 48, 66.0),
+        makeWar('#C5', '五号部落', 64, 83.0, '#C6', '六号部落', 58, 78.0)
+      ]
+    },
+    // R3: #OWN 胜 #C3 (让 #M1 拿到第 9 星验证满 8★ = 100% 上限)
+    {
+      warTags: [
+        makeWar('#OWN', '梦回大唐', 76, 93.4, '#C3', '三号部落', 60, 80.0, 'warEnded', [
+          { tag: '#M1', name: '满星大哥', townHallLevel: 19, attacks: [{ stars: 3, destructionPercentage: 100 }] }
+        ]),
+        makeWar('#C1', '一档霸主', 78, 96.0, '#C4', '四号部落', 60, 80.0),
+        makeWar('#C5', '五号部落', 61, 80.0, '#C7', '七号保级难', 50, 70.0),
+        makeWar('#C6', '六号部落', 59, 79.0, '#C8', '八号垫底', 45, 65.0)
+      ]
+    },
+    // R4: 进行中（inWar，未出刀标记为 待出，不计入 +10 胜利奖星）
+    {
+      warTags: [
+        makeWar('#OWN', '梦回大唐', 12, 20.0, '#C4', '四号部落', 10, 18.0, 'inWar', [
+          { tag: '#M2', name: '六星替补', townHallLevel: 18, attacks: [] }
+        ])
+      ]
+    },
+    // R5~R7: 未开打（字符串 '#0'）
+    { warTags: ['#0', '#0', '#0', '#0'] },
+    { warTags: ['#0', '#0', '#0', '#0'] },
+    { warTags: ['#0', '#0', '#0', '#0'] }
+  ];
+
+  const analyzed = analyzeCwlGroupArchive(
+    { state: 'inWar', season: '2026-12-01', clans, rounds },
+    '#OWN',
+    { warLeague: { name: 'Master League I' } }
+  );
+
+  assert.equal(analyzed.standings.length, 8);
+  // 含 R4 inWar(12★) 时：#OWN 235+20=255 排第1（晋级区），#C1 223+30=253 排第2（保级区）
+  const c1Row = analyzed.standings.find((s) => s.tag === '#C1');
+  assert.equal(c1Row.rank, 2);
+  assert.equal(c1Row.attackStars, 223);
+  assert.equal(c1Row.winBonusStars, 30);
+  assert.equal(c1Row.totalStars, 253);
+  assert.equal(c1Row.zone, 'stay');
+  assert.equal(c1Row.zoneLabel, '保级区');
+
+  const ownRow = analyzed.standings.find((s) => s.tag === '#OWN');
+  assert.equal(ownRow.isOwn, true);
+  assert.equal(ownRow.wins, 2);
+  assert.equal(ownRow.losses, 1);
+  assert.equal(ownRow.attackStars, 235);
+  assert.equal(ownRow.winBonusStars, 20);
+  assert.equal(ownRow.totalStars, 255);
+  assert.equal(ownRow.totalDestruction, 297); // 92.5+91.1+93.4+20.0
+  assert.equal(ownRow.rank, 1);
+  assert.equal(ownRow.zone, 'promote');
+  assert.equal(ownRow.zoneLabel, '晋级区');
+
+  // 仅前 3 轮已结束场次对比：#OWN 进攻星 223 == #C1 进攻星 223，但 #C1 3胜(+30) 胜过 #OWN 2胜(+20) 稳居第1！
+  const endedOnly = analyzeCwlGroupArchive(
+    { state: 'ended', season: '2026-12-01', clans, rounds: rounds.slice(0, 3) },
+    '#OWN',
+    { warLeague: { name: 'Master League I' } }
+  );
+  assert.equal(endedOnly.standings[0].tag, '#C1');
+  assert.equal(endedOnly.standings[0].totalStars, 253);
+  assert.equal(endedOnly.standings[1].tag, '#OWN');
+  assert.equal(endedOnly.standings[1].totalStars, 243);
+
+  // 第 7、8 名落入 Master I 降级区（1晋2降）
+  assert.equal(analyzed.standings[6].zone, 'demote');
+  assert.equal(analyzed.standings[7].zone, 'demote');
+  assert.equal(analyzed.standings[1].zone, 'stay');
+
+  // Master League I 第 1 名：基础奖章 380，基础额外名额 3 + 2 胜 = 5 个额外名额
+  assert.equal(analyzed.medalEstimate.baseMedals8Stars, 380);
+  assert.equal(analyzed.medalEstimate.guaranteedBonusSlots, 3);
+  assert.equal(analyzed.medalEstimate.winBonusSlots, 2);
+  assert.equal(analyzed.medalEstimate.totalBonusSlots, 5);
+
+  // 7 轮对阵
+  assert.equal(analyzed.roundMatches.length, 7);
+  assert.equal(analyzed.roundMatches[0].result, 'win');
+  assert.equal(analyzed.roundMatches[1].result, 'loss');
+  assert.equal(analyzed.roundMatches[3].result, 'inWar');
+  assert.equal(analyzed.roundMatches[4].result, 'upcoming');
+
+  // R1~R7 换人矩阵与 8★=100% 奖章进度
+  const m1 = analyzed.substitutions.find((m) => m.tag === '#M1');
+  const m2 = analyzed.substitutions.find((m) => m.tag === '#M2');
+  const m3 = analyzed.substitutions.find((m) => m.tag === '#M3');
+  const m4 = analyzed.substitutions.find((m) => m.tag === '#M4');
+
+  assert.equal(m1.totalStars, 9);
+  assert.equal(m1.medalPercent, 100); // 上限 100%
+  assert.equal(m1.reached8Stars, true);
+  assert.equal(m1.cells.length, 7);
+  assert.equal(m1.cells[0].label, '3★');
+  assert.equal(m1.cells[3].status, 'bench');
+
+  assert.equal(m2.totalStars, 6);
+  assert.equal(m2.medalPercent, 80); // 20 + 6*10
+  assert.equal(m2.reached8Stars, false);
+  assert.equal(m2.cells[3].status, 'pending');
+  assert.equal(m2.cells[3].label, '待出');
+
+  assert.equal(m3.missedAttacks, 1);
+  assert.equal(m3.medalPercent, 20);
+  assert.equal(m3.cells[0].status, 'missed');
+  assert.equal(m3.cells[0].label, '漏刀');
+
+  assert.equal(m4.roundsPlayed, 0);
+  assert.equal(m4.medalPercent, 20);
+  assert.equal(m4.cells.every((c) => c.status === 'bench' && c.label === '休'), true);
+
+  // Champion League I 规则校验：0 晋 3 降，基础额外名额 4
+  const champ = analyzeCwlGroupArchive(
+    { state: 'ended', season: '2026-12-01', clans, rounds: rounds.slice(0, 3) },
+    '#OWN',
+    { warLeague: { name: 'Champion League I' } }
+  );
+  assert.equal(champ.standings[0].zone, 'stay'); // Champion I 无晋级区
+  assert.equal(champ.standings[5].zone, 'demote');
+  assert.equal(champ.standings[6].zone, 'demote');
+  assert.equal(champ.standings[7].zone, 'demote');
+  assert.equal(champ.medalEstimate.guaranteedBonusSlots, 4);
+});
+
+test('analyzePlayerLegend: handles negative/positive defense trophies, chartPoints, armyLinks dedup & zero-day fallback', () => {
+  const legend = analyzePlayerLegend({
+    playerTag: 'qucrrqjpj',
+    seasonData: {
+      seasonStart: '2026-12-21T05:00:00.000Z',
+      seasonEnd: '2027-01-18T05:00:00.000Z',
+      armyShareCodes: ['code1', 'code2', 'code1', 'code3', 'code4', 'code5'],
+      stats: {
+        attacks: 16,
+        defenses: 20,
+        attackTriples: 15,
+        defenseTriples: 11,
+        averageOffense: 39.375,
+        averageDefense: -33.55
+      }
+    },
+    seriesData: {
+      tag: '#QUCRRQJPJ',
+      items: [
+        // 非活跃日应被过滤
+        { day: '2026-12-19', attacks: 0, defenses: 0, attackTrophies: 0, defenseTrophies: 0 },
+        // 常规负数防守杯
+        { day: '2026-12-21', attacks: 8, defenses: 8, attackTrophies: 253, defenseTrophies: -218, closingTrophies: 5410, globalRank: 12 },
+        // 模拟接口偶发正数防守杯（仍按扣杯处理防歧义）
+        { day: '2026-12-22', attacks: 8, defenses: 8, attackTrophies: 280, defenseTrophies: 240, closingTrophies: 5450, globalRank: 3 }
+      ]
+    },
+    historyData: {
+      items: [
+        {
+          season: 'v2-2026-11-23T05:00:00Z',
+          seasonEnd: '2026-11-23T05:00:00.000Z',
+          league: { name: 'Legend League I' },
+          trophies: 6044,
+          attackWins: 224,
+          expLevel: 234,
+          name: 'Mouth Breather'
+        }
+      ]
+    }
+  });
+
+  assert.equal(legend.playerTag, '#QUCRRQJPJ');
+  assert.equal(legend.playerName, 'Mouth Breather');
+  assert.equal(legend.hasLegendData, true);
+  assert.equal(legend.activeDaysCount, 2);
+
+  // dailyRows 日期倒序
+  assert.equal(legend.dailyRows[0].day, '2026-12-22');
+  assert.equal(legend.dailyRows[0].defenseTrophies, -240);
+  assert.equal(legend.dailyRows[0].netTrophies, 40);
+  assert.equal(legend.dailyRows[1].day, '2026-12-21');
+  assert.equal(legend.dailyRows[1].defenseTrophies, -218);
+  assert.equal(legend.dailyRows[1].netTrophies, 35);
+
+  // chartPoints 日期正序
+  assert.equal(legend.chartPoints[0].shortDay, '12-21');
+  assert.equal(legend.chartPoints[0].defenseLossAbs, 218);
+  assert.equal(legend.chartPoints[1].shortDay, '12-22');
+  assert.equal(legend.chartPoints[1].netTrophies, 40);
+
+  // stats 汇总
+  assert.equal(legend.stats.attacks, 16);
+  assert.equal(legend.stats.tripleRate, 93.8);
+  assert.equal(legend.stats.averageOffense, 39.38);
+  assert.equal(legend.stats.averageDefense, -33.55);
+  assert.equal(legend.stats.netPerDayAvg, 37.5); // (40 + 35) / 2
+
+  // armyLinks 去重最多 4 条
+  assert.equal(legend.armyLinks.length, 4);
+  assert.equal(legend.armyLinks[0].copyUrl, 'https://link.clashofclans.com/en?action=CopyArmy&army=code1');
+  assert.equal(legend.armyLinks[3].shareCode, 'code4');
+
+  // pastSeasons
+  assert.equal(legend.pastSeasons.length, 1);
+  assert.equal(legend.pastSeasons[0].season, '2026-11');
+  assert.equal(legend.pastSeasons[0].trophies, 6044);
+
+  // 0 活跃日与空数据安全降级
+  const emptyLegend = analyzePlayerLegend({
+    playerTag: '#NEWBIE',
+    seasonData: null,
+    seriesData: { tag: '#NEWBIE', items: [{ day: '2026-12-22', attacks: 0, defenses: 0, attackTrophies: 0, defenseTrophies: 0 }] },
+    historyData: { items: [] }
+  });
+  assert.equal(emptyLegend.hasLegendData, false);
+  assert.equal(emptyLegend.activeDaysCount, 0);
+  assert.equal(emptyLegend.stats.tripleRate, 0);
+  assert.equal(emptyLegend.stats.averageOffense, 0);
+  assert.equal(emptyLegend.stats.averageDefense, 0);
+  assert.equal(emptyLegend.stats.netPerDayAvg, 0);
+  assert.deepEqual(emptyLegend.dailyRows, []);
+  assert.deepEqual(emptyLegend.chartPoints, []);
+  assert.deepEqual(emptyLegend.armyLinks, []);
+  assert.deepEqual(emptyLegend.pastSeasons, []);
 });

@@ -358,6 +358,73 @@ export async function fetchCwlGroup(clanTag, fetchImpl = globalThis.fetch) {
   });
 }
 
+export async function fetchCwlSeasonArchive(clanTag, season, fetchImpl = globalThis.fetch) {
+  const enc = encodeTag(clanTag);
+  const seasonStr = String(season || '').trim();
+  if (!enc || !seasonStr) return null;
+  try {
+    return await fetchClashKingJson(`/cwl/${enc}/${encodeURIComponent(seasonStr)}`, {
+      fetchImpl,
+      emptyValue: null
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchPlayerLegendSeason(playerTag, fetchImpl = globalThis.fetch) {
+  const enc = encodeTag(playerTag);
+  if (!enc) return null;
+  try {
+    return await fetchClashKingJson(`/v2/player/${enc}/legend/season`, {
+      fetchImpl,
+      emptyValue: null
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchPlayerLegendSeries(playerTag, fetchImpl = globalThis.fetch) {
+  const norm = normalizeTag(playerTag);
+  const enc = encodeTag(norm);
+  if (!enc) return { tag: '', items: [] };
+  try {
+    const raw = await fetchClashKingJson(`/v2/player/${enc}/legend/series`, {
+      fetchImpl,
+      emptyValue: null,
+      expectList: true
+    });
+    if (!raw || typeof raw !== 'object') return { tag: norm, items: [] };
+    return {
+      ...raw,
+      tag: normalizeTag(raw.tag || norm) || norm,
+      items: Array.isArray(raw.items) ? raw.items : []
+    };
+  } catch {
+    return { tag: norm, items: [] };
+  }
+}
+
+export async function fetchPlayerLegendHistory(playerTag, fetchImpl = globalThis.fetch) {
+  const enc = encodeTag(playerTag);
+  if (!enc) return { items: [] };
+  try {
+    const raw = await fetchClashKingJson(`/v2/player/${enc}/legend-history`, {
+      fetchImpl,
+      emptyValue: { items: [] },
+      expectList: true
+    });
+    if (!raw || typeof raw !== 'object') return { items: [] };
+    return {
+      ...raw,
+      items: Array.isArray(raw.items) ? raw.items : []
+    };
+  } catch {
+    return { items: [] };
+  }
+}
+
 export async function fetchClanDonationsSummary(clanTag, fetchImpl = globalThis.fetch) {
   const enc = encodeTag(clanTag);
   if (!enc) return null;
@@ -1823,4 +1890,650 @@ export function formatDonationReportText(analysis, minGoal = 500) {
   }
 
   return lines.join('\n');
+}
+
+// ============================================================================
+// CWL 8部落小组积分榜、7轮换人替补矩阵（R1~R7）与传奇杯日报分析引擎
+// ============================================================================
+
+const CWL_LEAGUE_MEDALS_8STARS = {
+  'champion league i': [508, 501, 494, 487, 480, 473, 466, 459],
+  'champion league ii': [464, 457, 450, 443, 436, 429, 422, 415],
+  'champion league iii': [420, 413, 406, 399, 392, 385, 378, 371],
+  'master league i': [380, 374, 368, 362, 356, 350, 344, 338],
+  'master league ii': [340, 334, 328, 322, 316, 310, 304, 298],
+  'master league iii': [300, 294, 288, 282, 276, 270, 264, 258],
+  'crystal league i': [264, 259, 254, 249, 244, 239, 234, 229],
+  'crystal league ii': [234, 229, 224, 219, 214, 209, 204, 199],
+  'crystal league iii': [204, 199, 194, 189, 184, 179, 174, 169],
+  'gold league i': [176, 172, 168, 164, 160, 156, 152, 148],
+  'gold league ii': [156, 152, 148, 144, 140, 136, 132, 128],
+  'gold league iii': [136, 132, 128, 124, 120, 116, 112, 108],
+  'silver league i': [118, 115, 112, 109, 106, 103, 100, 97],
+  'silver league ii': [103, 100, 97, 94, 91, 88, 85, 82],
+  'silver league iii': [88, 85, 82, 79, 76, 73, 70, 67],
+  'bronze league i': [72, 70, 68, 66, 64, 62, 60, 58],
+  'bronze league ii': [56, 54, 52, 50, 48, 46, 44, 42],
+  'bronze league iii': [40, 38, 36, 34, 32, 30, 28, 26]
+};
+
+function resolveCwlLeagueRules(leagueNameRaw = '') {
+  const key = String(leagueNameRaw || '').trim().toLowerCase();
+  let promote = 1;
+  let demote = 2;
+  let guaranteedBonusSlots = 2;
+
+  if (key.includes('champion')) {
+    guaranteedBonusSlots = 4;
+    if (key.endsWith(' i') || key === 'champion i' || key.includes('champion league i') && !key.includes('ii') && !key.includes('iii')) {
+      promote = 0;
+      demote = 3;
+    } else {
+      promote = 1;
+      demote = 2;
+    }
+  } else if (key.includes('master')) {
+    guaranteedBonusSlots = 3;
+    promote = 1;
+    demote = 2;
+  } else if (key.includes('crystal')) {
+    guaranteedBonusSlots = 2;
+    if (key.endsWith(' i') || (key.includes('crystal league i') && !key.includes('ii') && !key.includes('iii'))) {
+      promote = 1;
+      demote = 2;
+    } else {
+      promote = 2;
+      demote = 2;
+    }
+  } else if (key.includes('gold')) {
+    guaranteedBonusSlots = 2;
+    promote = 2;
+    demote = 2;
+  } else if (key.includes('silver')) {
+    guaranteedBonusSlots = 1;
+    promote = 2;
+    demote = key.includes('iii') ? 0 : 1;
+  } else if (key.includes('bronze')) {
+    guaranteedBonusSlots = 1;
+    promote = 3;
+    demote = 0;
+  }
+
+  const medalTable = CWL_LEAGUE_MEDALS_8STARS[key] || null;
+  return { promote, demote, guaranteedBonusSlots, medalTable };
+}
+
+/**
+ * 解析单届 CWL 小组赛完整档案（8 部落积分榜、升降级区、奖章与额外名额测算、7 轮对阵与 R1~R7 换人矩阵）。
+ */
+export function analyzeCwlGroupArchive(archiveData, ownClanTag = '', seasonMeta = null) {
+  if (!archiveData || !Array.isArray(archiveData.clans)) return null;
+
+  const normOwn =
+    normalizeTag(ownClanTag) ||
+    normalizeTag(archiveData.clanTag || archiveData.clans[0]?.tag || '');
+  const leagueName = String(
+    seasonMeta?.warLeague?.name ||
+    seasonMeta?.leagueName ||
+    archiveData.warLeague?.name ||
+    archiveData.leagueName ||
+    ''
+  ).trim();
+  const rules = resolveCwlLeagueRules(leagueName);
+
+  // 初始化同组全部部落积分累加器
+  const clanStatsMap = new Map();
+  let ownClanObj = null;
+
+  for (const clan of archiveData.clans) {
+    if (!clan || typeof clan !== 'object') continue;
+    const tag = normalizeTag(clan.tag || '');
+    if (!tag) continue;
+    const isOwn = Boolean(normOwn && tag === normOwn);
+    if (isOwn) ownClanObj = clan;
+
+    clanStatsMap.set(tag, {
+      tag,
+      name: String(clan.name || tag).trim(),
+      clanLevel: Number(clan.clanLevel) || 0,
+      isOwn,
+      roundsPlayed: 0,
+      wins: 0,
+      ties: 0,
+      losses: 0,
+      attackStars: 0,
+      winBonusStars: 0,
+      totalStars: 0,
+      rawDestruction: 0
+    });
+  }
+
+  const ensureClanStat = (side) => {
+    const tag = normalizeTag(side?.tag || '');
+    if (!tag) return null;
+    if (!clanStatsMap.has(tag)) {
+      clanStatsMap.set(tag, {
+        tag,
+        name: String(side.name || tag).trim(),
+        clanLevel: Number(side.clanLevel) || 0,
+        isOwn: Boolean(normOwn && tag === normOwn),
+        roundsPlayed: 0,
+        wins: 0,
+        ties: 0,
+        losses: 0,
+        attackStars: 0,
+        winBonusStars: 0,
+        totalStars: 0,
+        rawDestruction: 0
+      });
+    }
+    return clanStatsMap.get(tag);
+  };
+
+  // 初始化本部落大名单成员映射（准备构建 R1~R7 换人矩阵）
+  const memberMatrixMap = new Map();
+  const ensureMatrixMember = (m) => {
+    if (!m || typeof m !== 'object') return null;
+    const tag = normalizeTag(m.tag || '');
+    const name = String(m.name || '').trim();
+    const key = tag || name;
+    if (!key) return null;
+    if (!memberMatrixMap.has(key)) {
+      memberMatrixMap.set(key, {
+        tag,
+        name: name || tag,
+        th: Number(m.townHallLevel || m.townhallLevel || m.th) || 0,
+        roundsPlayed: 0,
+        attacksUsed: 0,
+        missedAttacks: 0,
+        totalStars: 0,
+        totalDestruction: 0,
+        cellByRound: new Map()
+      });
+    }
+    const entry = memberMatrixMap.get(key);
+    if (name && (!entry.name || entry.name === entry.tag)) entry.name = name;
+    const th = Number(m.townHallLevel || m.townhallLevel || m.th) || 0;
+    if (th > entry.th) entry.th = th;
+    return entry;
+  };
+
+  if (Array.isArray(ownClanObj?.members)) {
+    for (const m of ownClanObj.members) {
+      ensureMatrixMember(m);
+    }
+  }
+
+  const roundsArr = Array.isArray(archiveData.rounds) ? archiveData.rounds : [];
+  const roundMatches = [];
+
+  roundsArr.forEach((roundObj, rIdx) => {
+    const roundNum = rIdx + 1;
+    const warTags = Array.isArray(roundObj?.warTags)
+      ? roundObj.warTags
+      : (Array.isArray(roundObj?.wars) ? roundObj.wars : []);
+
+    let ownRoundMatch = null;
+
+    for (const warItem of warTags) {
+      if (!warItem || typeof warItem !== 'object' || !warItem.clan || !warItem.opponent) continue;
+
+      const state = String(warItem.state || 'warEnded');
+      const isEnded = state === 'warEnded' || state === 'ended';
+      const isActive = isEnded || state === 'inWar';
+
+      const cSide = warItem.clan;
+      const oSide = warItem.opponent;
+      const cStat = ensureClanStat(cSide);
+      const oStat = ensureClanStat(oSide);
+
+      const cStars = Number(cSide.stars) || 0;
+      const oStars = Number(oSide.stars) || 0;
+      const cDest = Number(cSide.destructionPercentage) || 0;
+      const oDest = Number(oSide.destructionPercentage) || 0;
+
+      if (isActive && cStat && oStat) {
+        cStat.roundsPlayed += 1;
+        oStat.roundsPlayed += 1;
+        cStat.attackStars += cStars;
+        oStat.attackStars += oStars;
+        cStat.rawDestruction += cDest;
+        oStat.rawDestruction += oDest;
+
+        if (isEnded) {
+          if (cStars > oStars || (cStars === oStars && cDest > oDest + 1e-6)) {
+            cStat.wins += 1;
+            cStat.winBonusStars += 10;
+            oStat.losses += 1;
+          } else if (oStars > cStars || (oStars === cStars && oDest > cDest + 1e-6)) {
+            oStat.wins += 1;
+            oStat.winBonusStars += 10;
+            cStat.losses += 1;
+          } else {
+            cStat.ties += 1;
+            oStat.ties += 1;
+          }
+        }
+      }
+
+      // 检查是否本部落在该场对阵中
+      const sides = resolveWarSides(warItem, normOwn);
+      if (sides && sides.ownSide) {
+        const ownSide = sides.ownSide;
+        const oppSide = sides.oppSide || {};
+        const ownStars = Number(ownSide.stars) || 0;
+        const oppStars = Number(oppSide.stars) || 0;
+        const ownDest = round2(Number(ownSide.destructionPercentage) || 0);
+        const oppDest = round2(Number(oppSide.destructionPercentage) || 0);
+
+        let result = 'upcoming';
+        let resultLabel = '未开战';
+        if (isEnded) {
+          if (ownStars > oppStars || (ownStars === oppStars && ownDest > oppDest + 1e-6)) {
+            result = 'win';
+            resultLabel = '胜';
+          } else if (ownStars < oppStars || (ownStars === oppStars && oppDest > ownDest + 1e-6)) {
+            result = 'loss';
+            resultLabel = '负';
+          } else {
+            result = 'tie';
+            resultLabel = '平';
+          }
+        } else if (state === 'inWar') {
+          result = 'inWar';
+          resultLabel = '进行中';
+        } else if (state === 'preparation') {
+          result = 'upcoming';
+          resultLabel = '备战中';
+        }
+
+        ownRoundMatch = {
+          round: roundNum,
+          state,
+          result,
+          resultLabel,
+          ownStars,
+          ownDestruction: ownDest,
+          opponentName: String(oppSide.name || '未知对手').trim(),
+          opponentTag: normalizeTag(oppSide.tag || ''),
+          opponentStars: oppStars,
+          opponentDestruction: oppDest
+        };
+
+        // 填充本轮上场成员格子
+        const ownMembers = Array.isArray(ownSide.members) ? ownSide.members : [];
+        for (const m of ownMembers) {
+          const entry = ensureMatrixMember(m);
+          if (!entry) continue;
+          entry.roundsPlayed += 1;
+
+          const attacks = Array.isArray(m.attacks) ? m.attacks : [];
+          if (attacks.length > 0) {
+            // CWL 每轮 1 刀，按第一刀记录（若异常有多刀则累加）
+            let roundStars = 0;
+            let roundDest = 0;
+            for (const atk of attacks) {
+              roundStars += Number(atk?.stars) || 0;
+              roundDest += Number(atk?.destructionPercentage) || 0;
+              entry.attacksUsed += 1;
+            }
+            const avgRoundDest = round1(roundDest / attacks.length);
+            entry.totalStars += roundStars;
+            entry.totalDestruction += roundDest;
+            entry.cellByRound.set(roundNum, {
+              round: roundNum,
+              status: 'played',
+              stars: roundStars,
+              destruction: avgRoundDest,
+              label: `${roundStars}★`
+            });
+          } else if (isEnded) {
+            entry.missedAttacks += 1;
+            entry.cellByRound.set(roundNum, {
+              round: roundNum,
+              status: 'missed',
+              stars: 0,
+              destruction: 0,
+              label: '漏刀'
+            });
+          } else {
+            entry.cellByRound.set(roundNum, {
+              round: roundNum,
+              status: 'pending',
+              stars: null,
+              destruction: null,
+              label: '待出'
+            });
+          }
+        }
+      }
+    }
+
+    if (ownRoundMatch) {
+      roundMatches.push(ownRoundMatch);
+    } else if (roundNum <= 7) {
+      roundMatches.push({
+        round: roundNum,
+        state: 'upcoming',
+        result: 'upcoming',
+        resultLabel: '未开战',
+        ownStars: 0,
+        ownDestruction: 0,
+        opponentName: '待匹配',
+        opponentTag: '',
+        opponentStars: 0,
+        opponentDestruction: 0
+      });
+    }
+  });
+
+  // 汇总同组 8 部落积分榜并排序（总星降序 -> 总摧毁率降序）
+  const rawStandings = Array.from(clanStatsMap.values()).map((c) => ({
+    ...c,
+    totalStars: c.attackStars + c.winBonusStars,
+    totalDestruction: round2(c.rawDestruction)
+  }));
+
+  rawStandings.sort((a, b) => {
+    if (b.totalStars !== a.totalStars) return b.totalStars - a.totalStars;
+    if (b.totalDestruction !== a.totalDestruction) return b.totalDestruction - a.totalDestruction;
+    if (b.wins !== a.wins) return b.wins - a.wins;
+    return a.name.localeCompare(b.name);
+  });
+
+  const totalClans = rawStandings.length;
+  const standings = rawStandings.map((c, idx) => {
+    const rank = idx + 1;
+    let zone = 'stay';
+    let zoneLabel = '保级区';
+    if (rules.promote > 0 && rank <= rules.promote) {
+      zone = 'promote';
+      zoneLabel = '晋级区';
+    } else if (rules.demote > 0 && rank > totalClans - rules.demote) {
+      zone = 'demote';
+      zoneLabel = '降级区';
+    }
+    return {
+      rank,
+      tag: c.tag,
+      name: c.name,
+      clanLevel: c.clanLevel,
+      isOwn: c.isOwn,
+      roundsPlayed: c.roundsPlayed,
+      wins: c.wins,
+      ties: c.ties,
+      losses: c.losses,
+      attackStars: c.attackStars,
+      winBonusStars: c.winBonusStars,
+      totalStars: c.totalStars,
+      totalDestruction: c.totalDestruction,
+      zone,
+      zoneLabel
+    };
+  });
+
+  const ownStanding = standings.find((s) => s.isOwn) || null;
+  const ownRank = ownStanding?.rank ?? null;
+  const baseMedals8Stars =
+    ownRank && rules.medalTable
+      ? rules.medalTable[Math.min(ownRank, rules.medalTable.length) - 1]
+      : 0;
+  const winBonusSlots = ownStanding?.wins || 0;
+  const medalEstimate = {
+    leagueName: leagueName || '未知段位',
+    ownRank,
+    baseMedals8Stars,
+    guaranteedBonusSlots: rules.guaranteedBonusSlots,
+    winBonusSlots,
+    totalBonusSlots: rules.guaranteedBonusSlots + winBonusSlots
+  };
+
+  // 构建 R1~R7 换人替补轮换矩阵与 8★ 满奖章进度
+  const totalScheduledRounds = Math.max(
+    roundMatches.filter((r) => r.result !== 'upcoming').length,
+    1
+  );
+  const substitutions = Array.from(memberMatrixMap.values()).map((entry) => {
+    const cells = [];
+    for (let r = 1; r <= 7; r += 1) {
+      const existing = entry.cellByRound.get(r);
+      if (existing) {
+        cells.push(existing);
+      } else {
+        cells.push({
+          round: r,
+          status: 'bench',
+          stars: null,
+          destruction: null,
+          label: '休'
+        });
+      }
+    }
+    const benchRounds = Math.max(0, totalScheduledRounds - entry.roundsPlayed);
+    const avgDestruction = entry.attacksUsed > 0 ? round2(entry.totalDestruction / entry.attacksUsed) : 0;
+    const medalPercent = Math.min(100, 20 + entry.totalStars * 10);
+    return {
+      tag: entry.tag,
+      name: entry.name,
+      th: entry.th,
+      roundsPlayed: entry.roundsPlayed,
+      benchRounds,
+      attacksUsed: entry.attacksUsed,
+      missedAttacks: entry.missedAttacks,
+      totalStars: entry.totalStars,
+      avgDestruction,
+      medalPercent,
+      reached8Stars: entry.totalStars >= 8,
+      cells
+    };
+  });
+
+  substitutions.sort((a, b) => {
+    if (b.totalStars !== a.totalStars) return b.totalStars - a.totalStars;
+    if (b.roundsPlayed !== a.roundsPlayed) return b.roundsPlayed - a.roundsPlayed;
+    if (b.avgDestruction !== a.avgDestruction) return b.avgDestruction - a.avgDestruction;
+    return b.th - a.th;
+  });
+
+  return {
+    season: String(archiveData.season || seasonMeta?.season || ''),
+    state: String(archiveData.state || seasonMeta?.state || ''),
+    leagueName: leagueName || '未知段位',
+    ownClanTag: normOwn,
+    ownClanName: ownStanding?.name || String(ownClanObj?.name || '').trim(),
+    standings,
+    medalEstimate,
+    roundMatches,
+    substitutions
+  };
+}
+
+/**
+ * 分析玩家传奇杯当季/近期每日攻防曲线、配兵分享码与历届赛季结算。
+ */
+export function analyzePlayerLegend({
+  playerTag = '',
+  seasonData = null,
+  seriesData = null,
+  historyData = null
+} = {}) {
+  const normTag =
+    normalizeTag(playerTag) ||
+    normalizeTag(seriesData?.tag || '') ||
+    normalizeTag(historyData?.items?.[0]?.tag || '');
+
+  const rawSeries = extractItems(seriesData);
+  const activeSeries = rawSeries.filter((item) => {
+    if (!item || typeof item !== 'object') return false;
+    const attacks = Number(item.attacks) || 0;
+    const defenses = Number(item.defenses) || 0;
+    const atkT = Number(item.attackTrophies) || 0;
+    const defT = Number(item.defenseTrophies) || 0;
+    return attacks > 0 || defenses > 0 || atkT !== 0 || defT !== 0;
+  });
+
+  const normalizedDaily = activeSeries
+    .map((item) => {
+      const day = String(item.day || '').slice(0, 10);
+      const attacks = Math.max(0, Number(item.attacks) || 0);
+      const defenses = Math.max(0, Number(item.defenses) || 0);
+      const attackTrophies = Number(item.attackTrophies) || 0;
+      const defenseLossAbs = Math.abs(Number(item.defenseTrophies) || 0);
+      const defenseTrophies = defenseLossAbs === 0 ? 0 : -defenseLossAbs;
+      const netTrophies = attackTrophies - defenseLossAbs;
+      const closingTrophies =
+        item.closingTrophies !== null && item.closingTrophies !== undefined && item.closingTrophies !== ''
+          ? Number(item.closingTrophies)
+          : null;
+      const globalRank =
+        item.globalRank !== null && item.globalRank !== undefined && item.globalRank !== ''
+          ? Number(item.globalRank)
+          : null;
+      return {
+        day,
+        attacks,
+        defenses,
+        attackTrophies,
+        defenseTrophies,
+        defenseLossAbs,
+        netTrophies,
+        closingTrophies: Number.isFinite(closingTrophies) ? closingTrophies : null,
+        globalRank: Number.isFinite(globalRank) ? globalRank : null
+      };
+    })
+    .filter((d) => d.day);
+
+  // 按日期倒序，保留最近 30 个活跃日
+  normalizedDaily.sort((a, b) => b.day.localeCompare(a.day));
+  const recent30 = normalizedDaily.slice(0, 30);
+
+  const dailyRows = recent30.map((d) => ({
+    day: d.day,
+    attacks: d.attacks,
+    defenses: d.defenses,
+    attackTrophies: d.attackTrophies,
+    defenseTrophies: d.defenseTrophies,
+    netTrophies: d.netTrophies,
+    closingTrophies: d.closingTrophies,
+    globalRank: d.globalRank
+  }));
+
+  // 按日期正序供前端绘 SVG 趋势图
+  const chartPoints = [...recent30]
+    .reverse()
+    .map((d) => ({
+      day: d.day,
+      shortDay: d.day.length >= 10 ? d.day.slice(5) : d.day,
+      attackTrophies: d.attackTrophies,
+      defenseLossAbs: d.defenseLossAbs,
+      netTrophies: d.netTrophies,
+      closingTrophies: d.closingTrophies
+    }));
+
+  const activeDaysCount = dailyRows.length;
+  const sumDailyAttacks = dailyRows.reduce((s, d) => s + d.attacks, 0);
+  const sumDailyDefenses = dailyRows.reduce((s, d) => s + d.defenses, 0);
+  const sumDailyAtkTrophies = dailyRows.reduce((s, d) => s + d.attackTrophies, 0);
+  const sumDailyDefLossAbs = recent30.reduce((s, d) => s + d.defenseLossAbs, 0);
+  const sumDailyNet = dailyRows.reduce((s, d) => s + d.netTrophies, 0);
+
+  const sStats = seasonData?.stats && typeof seasonData.stats === 'object' ? seasonData.stats : null;
+  const attacks = sStats && Number.isFinite(Number(sStats.attacks)) ? Number(sStats.attacks) : sumDailyAttacks;
+  const defenses = sStats && Number.isFinite(Number(sStats.defenses)) ? Number(sStats.defenses) : sumDailyDefenses;
+  const attackTriples = sStats && Number.isFinite(Number(sStats.attackTriples)) ? Number(sStats.attackTriples) : 0;
+  const defenseTriples = sStats && Number.isFinite(Number(sStats.defenseTriples)) ? Number(sStats.defenseTriples) : 0;
+  const tripleRate = attacks > 0 ? round1((attackTriples / attacks) * 100) : 0;
+
+  let averageOffense = 0;
+  if (sStats && Number.isFinite(Number(sStats.averageOffense)) && attacks > 0) {
+    averageOffense = round2(Number(sStats.averageOffense));
+  } else if (sumDailyAttacks > 0) {
+    averageOffense = round2(sumDailyAtkTrophies / sumDailyAttacks);
+  }
+
+  let averageDefense = 0;
+  if (sStats && Number.isFinite(Number(sStats.averageDefense)) && defenses > 0) {
+    const absVal = Math.abs(round2(Number(sStats.averageDefense)));
+    averageDefense = absVal === 0 ? 0 : -absVal;
+  } else if (sumDailyDefenses > 0) {
+    const absVal = Math.abs(round2(sumDailyDefLossAbs / sumDailyDefenses));
+    averageDefense = absVal === 0 ? 0 : -absVal;
+  }
+
+  const netPerDayAvg = activeDaysCount > 0 ? round1(sumDailyNet / activeDaysCount) : 0;
+
+  // 提取当季传奇实测配兵链接（去重最多 4 条）
+  const rawShareCodes = Array.isArray(seasonData?.armyShareCodes) ? seasonData.armyShareCodes : [];
+  const seenCodes = new Set();
+  const armyLinks = [];
+  for (const rawCode of rawShareCodes) {
+    const code = String(rawCode || '').trim();
+    if (!code || seenCodes.has(code)) continue;
+    seenCodes.add(code);
+    armyLinks.push({
+      index: armyLinks.length + 1,
+      shareCode: code,
+      copyUrl: `https://link.clashofclans.com/en?action=CopyArmy&army=${encodeURIComponent(code)}`
+    });
+    if (armyLinks.length >= 4) break;
+  }
+
+  // 提取历届传奇赛季结算档案（最多 12 届）
+  const rawHistory = extractItems(historyData);
+  const pastSeasons = rawHistory
+    .filter((item) => item && typeof item === 'object')
+    .sort((a, b) => {
+      const ta = parseCoCTime(a.seasonEnd || a.seasonStart || a.season)?.getTime() || 0;
+      const tb = parseCoCTime(b.seasonEnd || b.seasonStart || b.season)?.getTime() || 0;
+      if (tb !== ta) return tb - ta;
+      return String(b.season || '').localeCompare(String(a.season || ''));
+    })
+    .slice(0, 12)
+    .map((item) => {
+      const seasonStr = String(item.season || item.seasonEnd || item.seasonStart || '');
+      const ymMatch = /(\d{4}-\d{2})/.exec(seasonStr);
+      return {
+        season: ymMatch ? ymMatch[1] : seasonStr,
+        trophies: Number(item.trophies) || 0,
+        leagueName: String(item.league?.name || item.leagueName || 'Legend League').trim(),
+        attackWins: Number(item.attackWins) || 0,
+        expLevel: Number(item.expLevel) || 0,
+        name: String(item.name || '').trim()
+      };
+    });
+
+  const playerName =
+    pastSeasons.find((p) => p.name)?.name ||
+    String(seasonData?.name || seriesData?.name || '').trim() ||
+    '';
+
+  const hasLegendData = Boolean(
+    activeDaysCount > 0 ||
+    attacks > 0 ||
+    defenses > 0 ||
+    pastSeasons.length > 0
+  );
+
+  return {
+    playerTag: normTag,
+    playerName,
+    hasLegendData,
+    seasonStart: String(seasonData?.seasonStart || ''),
+    seasonEnd: String(seasonData?.seasonEnd || ''),
+    stats: {
+      attacks,
+      defenses,
+      attackTriples,
+      defenseTriples,
+      tripleRate,
+      averageOffense,
+      averageDefense,
+      netPerDayAvg
+    },
+    activeDaysCount,
+    dailyRows,
+    chartPoints,
+    armyLinks,
+    pastSeasons
+  };
 }
