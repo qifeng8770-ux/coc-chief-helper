@@ -134,6 +134,7 @@ const state = {
   newsUpdatedAt: '',
   statsUpdatedAt: '',
   troopBalanceMap: {},
+  equipmentBalanceMap: {},
   recentStatChanges: [],
   layoutPage: 1,
 
@@ -305,6 +306,7 @@ async function loadDynamicGameStats() {
     }
     state.statsUpdatedAt = stats.updatedAt || '';
     state.troopBalanceMap = stats.troopBalanceMap && typeof stats.troopBalanceMap === 'object' ? stats.troopBalanceMap : {};
+    state.equipmentBalanceMap = stats.equipmentBalanceMap && typeof stats.equipmentBalanceMap === 'object' ? stats.equipmentBalanceMap : {};
     state.recentStatChanges = Array.isArray(stats.recentChanges) ? stats.recentChanges : [];
     if (state.activeTab === 'calculator' || state.activeTab === 'armies') {
       renderCurrentView();
@@ -756,14 +758,22 @@ function renderArmiesView() {
                     </div>
 
                     ${(() => {
-                      const affected = army.troops
-                        .filter((u) => state.troopBalanceMap[u.name])
-                        .map((u) => {
-                          const b = state.troopBalanceMap[u.name];
-                          return `<span class="bal-tag ${b.status === 'buff' ? 'bal-buff' : 'bal-nerf'}">${escapeHtml(u.name)} ${b.status === 'buff' ? '↑增强' : '↓削弱'} (${escapeHtml(b.detail)})</span>`;
-                        });
+                      const affected = [];
+                      for (const u of army.troops) {
+                        const b = state.troopBalanceMap[u.name];
+                        if (b) {
+                          affected.push(`<span class="bal-tag ${b.status === 'buff' ? 'bal-buff' : 'bal-nerf'}">${escapeHtml(u.name)} ${b.status === 'buff' ? '↑增强' : '↓削弱'} · ${escapeHtml(b.detail)}</span>`);
+                        }
+                      }
+                      const hintStr = `${army.heroesHint || ''} ${army.title || ''}`;
+                      for (const [eqName, b] of Object.entries(state.equipmentBalanceMap || {})) {
+                        const shortKey = eqName === '冰冻之箭' ? '冰箭' : eqName;
+                        if (hintStr.includes(eqName) || hintStr.includes(shortKey)) {
+                          affected.push(`<span class="bal-tag ${b.status === 'buff' ? 'bal-buff' : 'bal-nerf'}">${escapeHtml(eqName)} ${b.status === 'buff' ? '↑增强' : '↓削弱'} · ${escapeHtml(b.detail)}</span>`);
+                        }
+                      }
                       return affected.length > 0
-                        ? `<div class="balance-callout"><strong>近期数值变动：</strong>${affected.join('')}</div>`
+                        ? `<div class="balance-callout"><strong>近期版本增削：</strong>${affected.join('')}</div>`
                         : '';
                     })()}
 

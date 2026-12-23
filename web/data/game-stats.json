@@ -690,6 +690,64 @@
       "hp": 1800
     }
   },
-  "troopBalanceMap": {},
+  "troopBalanceMap": {
+    "超级雪怪": {
+      "status": "nerf",
+      "detail": "小雪怪触发阈值提高(释放延后)",
+      "date": "2026-11"
+    },
+    "雪怪": {
+      "status": "nerf",
+      "detail": "小雪怪触发阈值提高(释放延后)",
+      "date": "2026-11"
+    },
+    "戈仑石人": {
+      "status": "buff",
+      "detail": "小戈仑血量/秒伤提升",
+      "date": "2026-11"
+    },
+    "野猪骑士": {
+      "status": "buff",
+      "detail": "生命值提升",
+      "date": "2026-11"
+    },
+    "掘地矿工": {
+      "status": "buff",
+      "detail": "满级生命值提升",
+      "date": "2026-11"
+    },
+    "皮卡超人": {
+      "status": "buff",
+      "detail": "伤害提升",
+      "date": "2026-11"
+    }
+  },
+  "equipmentBalanceMap": {
+    "狂暴宝石": {
+      "status": "nerf",
+      "detail": "光环生效人口上限 260",
+      "date": "2026-11"
+    },
+    "生命宝石": {
+      "status": "nerf",
+      "detail": "光环生效人口上限 260",
+      "date": "2026-11"
+    },
+    "火焰之心": {
+      "status": "nerf",
+      "detail": "血量-8%/移除加伤/回血微降",
+      "date": "2026-11"
+    },
+    "冰霜薄片": {
+      "status": "buff",
+      "detail": "新增 +18~+84 DPS 加成",
+      "date": "2026-11"
+    },
+    "冰冻之箭": {
+      "status": "buff",
+      "detail": "全等级减速 +5%",
+      "date": "2026-11"
+    }
+  },
   "recentChanges": []
 }

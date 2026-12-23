@@ -132,12 +132,42 @@ export function buildCompactGameStats(rawStatic) {
   };
 }
 
+// TH19 赛季（2026-11 ~ 2026-12）官方已实装平衡性调整基线；后续每日自动数值 diff 会覆盖/追加最新变动
+const SEED_TROOP_BALANCE = {
+  超级雪怪: { status: 'nerf', detail: '小雪怪触发阈值提高(释放延后)', date: '2026-11' },
+  雪怪: { status: 'nerf', detail: '小雪怪触发阈值提高(释放延后)', date: '2026-11' },
+  戈仑石人: { status: 'buff', detail: '小戈仑血量/秒伤提升', date: '2026-11' },
+  野猪骑士: { status: 'buff', detail: '生命值提升', date: '2026-11' },
+  掘地矿工: { status: 'buff', detail: '满级生命值提升', date: '2026-11' },
+  皮卡超人: { status: 'buff', detail: '伤害提升', date: '2026-11' }
+};
+
+const SEED_EQUIPMENT_BALANCE = {
+  狂暴宝石: { status: 'nerf', detail: '光环生效人口上限 260', date: '2026-11' },
+  生命宝石: { status: 'nerf', detail: '光环生效人口上限 260', date: '2026-11' },
+  火焰之心: { status: 'nerf', detail: '血量-8%/移除加伤/回血微降', date: '2026-11' },
+  冰霜薄片: { status: 'buff', detail: '新增 +18~+84 DPS 加成', date: '2026-11' },
+  冰冻之箭: { status: 'buff', detail: '全等级减速 +5%', date: '2026-11' }
+};
+
 export function diffGameStats(prevStats, nextStats, today = new Date().toISOString().slice(0, 10)) {
+  const baseTroopBalance = {
+    ...SEED_TROOP_BALANCE,
+    ...(prevStats?.troopBalanceMap || {})
+  };
   if (!prevStats || typeof prevStats !== 'object') {
-    return { changes: [], troopBalanceMap: {} };
+    return {
+      changes: [],
+      troopBalanceMap: baseTroopBalance,
+      equipmentBalanceMap: { ...SEED_EQUIPMENT_BALANCE }
+    };
   }
   const changes = [];
-  const troopBalanceMap = { ...(prevStats.troopBalanceMap || {}) };
+  const troopBalanceMap = { ...baseTroopBalance };
+  const equipmentBalanceMap = {
+    ...SEED_EQUIPMENT_BALANCE,
+    ...(prevStats.equipmentBalanceMap || {})
+  };
 
   if (prevStats.maxTownHall && nextStats.maxTownHall > prevStats.maxTownHall) {
     changes.push(`最高大本更新至 TH${nextStats.maxTownHall}`);
@@ -200,7 +230,8 @@ export function diffGameStats(prevStats, nextStats, today = new Date().toISOStri
 
   return {
     changes: changes.slice(0, 15),
-    troopBalanceMap
+    troopBalanceMap,
+    equipmentBalanceMap
   };
 }
 
@@ -222,13 +253,14 @@ async function main() {
 
   const today = new Date().toISOString().slice(0, 10);
   const compact = buildCompactGameStats(raw);
-  const { changes, troopBalanceMap } = diffGameStats(prev, compact, today);
+  const { changes, troopBalanceMap, equipmentBalanceMap } = diffGameStats(prev, compact, today);
 
   const output = {
     updatedAt: today,
     source: 'assets.clashk.ing/static_data.json',
     ...compact,
     troopBalanceMap,
+    equipmentBalanceMap,
     recentChanges: changes.length > 0 ? changes : (prev?.recentChanges || [])
   };
 
