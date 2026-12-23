@@ -1135,7 +1135,28 @@ a {
   display: none;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1160px) and (min-width: 901px) {
+  /* iPad 横屏 / 紧凑桌面：收窄侧边栏，给双栏内容区留足呼吸空间 */
+  .side-rail {
+    width: 212px;
+    padding: 22px 14px;
+  }
+
+  .main-stage {
+    padding: 20px 20px 56px;
+  }
+
+  .brand-name {
+    font-size: 16px;
+  }
+
+  .grid-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (max-width: 900px) {
   .side-rail {
     display: none;
   }
@@ -1147,10 +1168,11 @@ a {
   }
 
   .main-stage {
-    padding: calc(14px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom));
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
   }
 
   .top-bar {
+    min-height: 44px;
     margin-bottom: 14px;
     gap: 10px;
     align-items: center;
@@ -1204,7 +1226,7 @@ a {
     font-size: 12px;
   }
 
-  /* 移动端核心优化：筛选胶囊单行丝滑横滑，绝不折行撑爆首屏 */
+  /* 移动端/折叠屏：筛选胶囊单行丝滑横滑，不折行撑爆首屏 */
   .chip-strip-scroll {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -1225,6 +1247,7 @@ a {
   }
 
   .grid-cards {
+    grid-template-columns: 1fr;
     gap: 16px;
   }
 
@@ -1235,6 +1258,7 @@ a {
   .layout-thumb-box {
     margin: 10px 10px 0;
     border-radius: 15px;
+    max-height: 220px;
   }
 
   .card-content {
@@ -1298,10 +1322,13 @@ a {
     gap: 16px;
   }
 
+  /* 居中悬浮拟态胶囊坞（在折叠屏与平板上优雅收束最大宽度，绝不拉成长条） */
   .bottom-dock {
     position: fixed;
     left: 12px;
     right: 12px;
+    max-width: 460px;
+    margin: 0 auto;
     bottom: calc(10px + env(safe-area-inset-bottom));
     z-index: 60;
     display: flex;
@@ -1346,5 +1373,121 @@ a {
     background: #E8EEF7;
     box-shadow: var(--shadow-in-sm);
     color: var(--gold);
+  }
+}
+
+/* 华为 Pura X 阔折叠展开 / Mate X 大折叠 / iPad 竖屏（560px–900px）：自动启用精致双栏 */
+@media (min-width: 560px) and (max-width: 900px) {
+  .main-stage {
+    padding: calc(16px + env(safe-area-inset-top)) 20px calc(94px + env(safe-area-inset-bottom));
+  }
+
+  .grid-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .layout-thumb-box {
+    max-height: 190px;
+  }
+
+  .bottom-dock {
+    max-width: 440px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+}
+
+/* 大折叠展开 & iPad 竖屏（700px–900px）：计算器与村庄规划同样开启双栏 */
+@media (min-width: 700px) and (max-width: 900px) {
+  .calc-layout {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+
+  .two-col {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* 华为 Pura X 1:1 外屏 / 超窄屏（<= 380px）：收紧顶栏防止挤压标题 */
+@media (max-width: 380px) {
+  .main-stage {
+    padding: calc(10px + env(safe-area-inset-top)) 10px calc(82px + env(safe-area-inset-bottom));
+  }
+
+  .page-heading {
+    font-size: 16px;
+  }
+
+  .page-sub {
+    display: none;
+  }
+
+  .profile-quick-btn {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+
+  #topProfileBadge {
+    max-width: 72px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .building-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .bottom-dock {
+    left: 8px;
+    right: 8px;
+    padding: 4px 5px;
+    border-radius: 18px;
+  }
+
+  .dock-btn {
+    font-size: 10px;
+    padding: 5px 1px;
+  }
+}
+
+/* 华为 Pura X 16:10 横屏 / 矮屏折叠外屏（高度 <= 520px 且宽 <= 900px）：极致压缩垂直占用 */
+@media (max-height: 520px) and (max-width: 900px) {
+  .main-stage {
+    padding-top: calc(10px + env(safe-area-inset-top));
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+
+  .top-bar {
+    margin-bottom: 10px;
+  }
+
+  .page-sub {
+    display: none;
+  }
+
+  .news-ticker {
+    padding: 7px 12px;
+    margin-bottom: 10px;
+  }
+
+  .filter-shell {
+    padding: 9px 12px;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+
+  .layout-thumb-box {
+    max-height: 155px;
+  }
+
+  .bottom-dock {
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    padding: 4px 8px;
+  }
+
+  .dock-btn {
+    flex-direction: row;
+    gap: 5px;
+    padding: 6px 8px;
   }
 }
