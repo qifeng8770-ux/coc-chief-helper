@@ -1,0 +1,284 @@
+/**
+ * 国际服游戏内「导出村庄数据 JSON」真实 TH19 解析引擎
+ * 自动解析：
+ * 1. 大本营等级（支持到 TH19）
+ * 2. 6 位英雄等级与正在躺王升级的倒计时（timer）
+ * 3. 当前全部进行中的工人/实验室升级倒计时
+ * 4. 全部 900000xx 英雄装备等级：区分「已成型（>=18级）」vs「未解锁或低于18级不可实战」
+ * 5. 缺失的本级新建/合并防御 + 明显低级的短板防御（如新建 Lv.7 防空）
+ * 6. 玩家真实的闪电/地震法术等级（自动同步给闪震计算器）
+ */
+
+import {
+  HERO_CATALOG,
+  BUILDING_NAME_MAP,
+  UNIT_NAME_MAP,
+  HERO_EQUIPMENTS,
+  ALL_EQUIPMENT_ID_MAP,
+  KEY_DEFENSES
+} from '../data/game-data.js';
+
+const TOWN_HALL_DATA_ID = 1000001;
+const LIGHTNING_SPELL_ID = 26000000;
+const EARTHQUAKE_SPELL_ID = 26000010;
+const EPIC_USABLE_MIN_LEVEL = 18; // 18~19本实战史诗装备低于18级默认视为“暂未成型”
+
+export const SAMPLE_EXPORT_JSON = JSON.stringify(
+  {
+    tag: '#DEMO_TH19',
+    timestamp: 1798016253,
+    buildings: [
+      { data: 1000001, lvl: 19 },
+      { data: 1000014, lvl: 14, timer: 873697 },
+      { data: 1000071, lvl: 12, timer: 530967 },
+      { data: 1000067, lvl: 6, timer: 554985 },
+      { data: 1000106, lvl: 5, timer: 146193 },
+      { data: 1000012, lvl: 7, cnt: 1 },
+      { data: 1000012, lvl: 16, cnt: 4 },
+      { data: 1000072, lvl: 4, cnt: 2 },
+      { data: 1000077, lvl: 5, cnt: 1 },
+      { data: 1000079, lvl: 3, cnt: 1 },
+      { data: 1000084, lvl: 3, cnt: 3 },
+      { data: 1000085, lvl: 3, cnt: 3 },
+      { data: 1000086, lvl: 2, cnt: 1 },
+      { data: 1000089, lvl: 2, cnt: 2 },
+      { data: 1000102, lvl: 2, cnt: 2 },
+      { data: 1000105, lvl: 1, cnt: 1 },
+      { data: 1000107, lvl: 1, cnt: 2 }
+    ],
+    heroes: [
+      { data: 28000000, lvl: 100, timer: 351571 },
+      { data: 28000001, lvl: 101 },
+      { data: 28000002, lvl: 85 },
+      { data: 28000004, lvl: 48 },
+      { data: 28000006, lvl: 80 },
+      { data: 28000007, lvl: 24 }
+    ],
+    spells: [
+      { data: 26000000, lvl: 9 },
+      { data: 26000010, lvl: 8 }
+    ],
+    equipment: [
+      { data: 90000010, lvl: 23 },
+      { data: 90000013, lvl: 27 },
+      { data: 90000014, lvl: 27 },
+      { data: 90000015, lvl: 1 },
+      { data: 90000019, lvl: 1 },
+      { data: 90000022, lvl: 17 },
+      { data: 90000032, lvl: 27 },
+      { data: 90000035, lvl: 17 },
+      { data: 90000039, lvl: 1 },
+      { data: 90000040, lvl: 27 },
+      { data: 90000048, lvl: 27 },
+      { data: 90000049, lvl: 27 },
+      { data: 90000050, lvl: 17 },
+      { data: 90000051, lvl: 1 },
+      { data: 90000053, lvl: 27 },
+      { data: 90000060, lvl: 27 }
+    ]
+  },
+  null,
+  2
+);
+
+export function formatSeconds(sec) {
+  const s = Math.max(0, Number(sec || 0));
+  const days = Math.floor(s / 86400);
+  const hours = Math.floor((s % 86400) / 3600);
+  if (days > 0) return `${days}天${hours}小时`;
+  const mins = Math.floor((s % 3600) / 60);
+  return hours > 0 ? `${hours}小时${mins}分` : `${mins}分钟`;
+}
+
+export function parseVillageExportJson(rawText) {
+  if (!rawText || typeof rawText !== 'string') {
+    throw new Error('请粘贴游戏内导出的村庄 JSON 文本');
+  }
+
+  let data;
+  try {
+    data = JSON.parse(rawText.trim());
+  } catch (err) {
+    throw new Error('JSON 格式无效，请确认完整复制了游戏导出的全部内容');
+  }
+
+  if (!data || typeof data !== 'object') {
+    throw new Error('未识别到有效的村庄数据结构');
+  }
+
+  const buildings = Array.isArray(data.buildings) ? data.buildings : [];
+  const heroesRaw = Array.isArray(data.heroes) ? data.heroes : [];
+  const unitsRaw = Array.isArray(data.units) ? data.units : [];
+  const spellsRaw = Array.isArray(data.spells) ? data.spells : [];
+  const equipmentRaw = Array.isArray(data.equipment)
+    ? data.equipment
+    : Array.isArray(data.hero_equipment)
+      ? data.hero_equipment
+      : [];
+
+  // 1. 大本营等级
+  const thEntry = buildings.find((b) => Number(b.data) === TOWN_HALL_DATA_ID);
+  const townHall = thEntry && Number(thEntry.lvl) ? Number(thEntry.lvl) : Number(data.townHallLevel || 19);
+
+  // 2. 6 位英雄状态与躺王识别
+  const heroes = heroesRaw
+    .filter((h) => HERO_CATALOG[Number(h.data)])
+    .map((h) => {
+      const meta = HERO_CATALOG[Number(h.data)];
+      return {
+        id: Number(h.data),
+        key: meta.key,
+        name: meta.name,
+        short: meta.short,
+        level: Number(h.lvl || 0),
+        upgrading: Number(h.timer || 0) > 0,
+        timerText: Number(h.timer || 0) > 0 ? formatSeconds(h.timer) : ''
+      };
+    });
+
+  const upgradingHeroes = heroes.filter((h) => h.upgrading);
+
+  // 3. 实时升级队列（建筑 + 英雄 + 实验室）
+  const activeUpgrades = [];
+  for (const b of buildings) {
+    if (Number(b.timer || 0) > 0) {
+      const id = Number(b.data);
+      activeUpgrades.push({
+        kind: 'building',
+        name: BUILDING_NAME_MAP[id] || `建筑 #${id}`,
+        fromLevel: Number(b.lvl || 0),
+        toLevel: Number(b.lvl || 0) + 1,
+        timerSec: Number(b.timer),
+        timerText: formatSeconds(b.timer),
+        boosted: Boolean(b.helper_timer || b.helper_recurrent)
+      });
+    }
+  }
+  for (const h of upgradingHeroes) {
+    activeUpgrades.push({
+      kind: 'hero',
+      name: h.name,
+      fromLevel: h.level,
+      toLevel: h.level + 1,
+      timerSec: Number(heroesRaw.find((x) => Number(x.data) === h.id)?.timer || 0),
+      timerText: h.timerText,
+      boosted: false
+    });
+  }
+  for (const u of unitsRaw) {
+    if (Number(u.timer || 0) > 0) {
+      const id = Number(u.data);
+      activeUpgrades.push({
+        kind: 'lab',
+        name: `实验室 · ${UNIT_NAME_MAP[id] || `兵种 #${id}`}`,
+        fromLevel: Number(u.lvl || 0),
+        toLevel: Number(u.lvl || 0) + 1,
+        timerSec: Number(u.timer),
+        timerText: formatSeconds(u.timer),
+        boosted: false
+      });
+    }
+  }
+  activeUpgrades.sort((a, b) => a.timerSec - b.timerSec);
+
+  // 4. 英雄装备精准等级分析（900000xx）
+  const equipLevelById = new Map();
+  for (const item of equipmentRaw) {
+    equipLevelById.set(Number(item.data), Number(item.lvl || 0));
+  }
+
+  const epicCatalog = HERO_EQUIPMENTS.filter((e) => e.rarity === 'epic' && e.gameId);
+  const readyEpics = [];
+  const lowLevelEpics = [];
+  const missingEquipments = [];
+
+  for (const eq of epicCatalog) {
+    const lv = equipLevelById.get(eq.gameId) || 0;
+    if (lv >= EPIC_USABLE_MIN_LEVEL) {
+      readyEpics.push({ ...eq, level: lv });
+    } else {
+      // 未解锁或低于 18 级（例如 1 级魔镜、17 级火球）纳入「未成型/不可实战」清单供配兵排雷
+      missingEquipments.push(eq.key);
+      lowLevelEpics.push({ ...eq, level: lv });
+    }
+  }
+
+  // 检测超出已知目录的新版本装备 ID（如 90000062 / 90000063）
+  const unknownNewEquipments = [];
+  for (const [id, lv] of equipLevelById.entries()) {
+    if (!ALL_EQUIPMENT_ID_MAP[id]) {
+      unknownNewEquipments.push({ id, level: lv, label: `新版本装备 #${id}` });
+    }
+  }
+
+  // 5. 缺失的新建/合并防御 + 明显落后的短板防御
+  const builtDefenseIds = new Set(
+    buildings
+      .filter((b) => Number(b.lvl || 0) > 0 || Number(b.cnt || 0) > 0)
+      .map((b) => Number(b.data))
+  );
+
+  const missingDefenses = [];
+  for (const def of KEY_DEFENSES) {
+    if (townHall >= def.minTh && !builtDefenseIds.has(def.gameId)) {
+      missingDefenses.push(def.key);
+    }
+  }
+
+  // 检查同类防御里等级差距 >= 4 级的“刚新建短板防御”（例如 4座16级防空 + 1座7级防空）
+  const groupedLevels = new Map();
+  for (const b of buildings) {
+    const id = Number(b.data);
+    if (![1000012, 1000021, 1000027, 1000067, 1000019, 1000084, 1000085, 1000089, 1000107].includes(id)) {
+      continue;
+    }
+    const list = groupedLevels.get(id) || [];
+    list.push({ lvl: Number(b.lvl || 0), cnt: Number(b.cnt || 1) });
+    groupedLevels.set(id, list);
+  }
+
+  const underleveledDefenses = [];
+  for (const [id, entries] of groupedLevels.entries()) {
+    const maxLv = Math.max(...entries.map((e) => e.lvl));
+    const minLv = Math.min(...entries.map((e) => e.lvl));
+    if (maxLv - minLv >= 2) {
+      const lowCnt = entries.filter((e) => e.lvl === minLv).reduce((acc, cur) => acc + cur.cnt, 0);
+      underleveledDefenses.push({
+        id,
+        name: BUILDING_NAME_MAP[id] || `防御 #${id}`,
+        minLevel: minLv,
+        maxLevel: maxLv,
+        count: lowCnt
+      });
+    }
+  }
+
+  // 6. 读取玩家真实闪电与地震法术等级（同步到闪震计算器）
+  const zapSpell = spellsRaw.find((s) => Number(s.data) === LIGHTNING_SPELL_ID);
+  const eqSpell = spellsRaw.find((s) => Number(s.data) === EARTHQUAKE_SPELL_ID);
+
+  // 判定发育阶段：若有核心进攻建筑(城堡/英雄大厅/军团兵营)正在升级或有缺失新防御，视为刚升本阶段
+  const upgradingCoreOffense = activeUpgrades.some((u) =>
+    ['部落城堡', '英雄大厅', '实验室', '军团兵营'].includes(u.name)
+  );
+  const suggestedStage = missingDefenses.length > 0 || upgradingCoreOffense ? 'fresh_th' : 'mid_th';
+
+  return {
+    tag: data.tag || '未标注标签',
+    townHall,
+    heroes,
+    upgradingHeroes,
+    activeUpgrades,
+    readyEpics,
+    lowLevelEpics,
+    unknownNewEquipments,
+    missingEquipments,
+    missingDefenses,
+    underleveledDefenses,
+    spellLevels: {
+      lightning: zapSpell ? Number(zapSpell.lvl) : null,
+      earthquake: eqSpell ? Number(eqSpell.lvl) : null
+    },
+    suggestedStage
+  };
+}

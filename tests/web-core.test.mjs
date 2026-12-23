@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { SAMPLE_EXPORT_JSON, parseVillageExportJson } from '../web/js/core/village-parser.js';
+import { calcEarthquakeDamage, calculatePlan } from '../web/js/core/zap-quake.js';
+import { getUpgradeAdvice } from '../web/js/core/upgrade-advisor.js';
+import { parseShareLink } from '../web/js/core/link-parser.js';
+import { extractDetailPaths, parseDetailPage } from '../scripts/sync-live-layouts.mjs';
+
+test('village-parser: accurately parses real TH19 JSON structure (900000xx equipment, 6 heroes, timers, weak defense)', () => {
+  const parsed = parseVillageExportJson(SAMPLE_EXPORT_JSON);
+  assert.equal(parsed.townHall, 19);
+  assert.equal(parsed.heroes.length, 6);
+  assert.equal(parsed.upgradingHeroes.length, 1);
+  assert.equal(parsed.upgradingHeroes[0].short, '蛮王');
+
+  // 实时施工队列应按剩余时间升序排列，且含建筑与英雄
+  assert.ok(parsed.activeUpgrades.length >= 5);
+  assert.ok(parsed.activeUpgrades[0].timerSec <= parsed.activeUpgrades[1].timerSec);
+
+  // 90000040 电靴 Lv.27 已成型，90000039 魔镜 Lv.1 与 90000022 火球 Lv.17 归入未成型排雷清单
+  assert.ok(parsed.readyEpics.some((e) => e.key === 'electro_boots' && e.level === 27));
+  assert.ok(parsed.missingEquipments.includes('magic_mirror'));
+  assert.ok(parsed.missingEquipments.includes('fireball'));
+
+  // 检测到未建 1000108 爆竹塔，以及 1 座 Lv.7 低级防空火箭短板
+  assert.ok(parsed.missingDefenses.includes('firecracker_tower'));
+  assert.ok(parsed.underleveledDefenses.some((d) => d.name === '防空火箭' && d.minLevel === 7 && d.maxLevel === 16));
+
+  // 读取真实法术等级
+  assert.equal(parsed.spellLevels.lightning, 9);
+  assert.equal(parsed.spellLevels.earthquake, 8);
+});
+
+test('village-parser: rejects malformed JSON cleanly', () => {
+  assert.throws(() => parseVillageExportJson('{broken json'), /JSON 格式无效/);
+});
+
+test('zap-quake: TH19 Spiky Tower Lv.2 (6363 HP) with Lv.14 Lightning (760) + Lv.8 EQ (29%)', () => {
+  // 6363 * 0.29 = 1845.27 -> 1845
+  assert.equal(calcEarthquakeDamage(6363, 8, 1), 1845);
+  const spikyPlan = calculatePlan({
+    buildingId: 'spiky_tower',
+    buildingLevel: 2,
+    lightningLevel: 14,
+    earthquakeLevel: 8
+  });
+  // Pure lightning: ceil(6363 / 760) = 9; 1 EQ + lightning: ceil((6363-1845)/760) = ceil(4518/760) = 6 -> 7 total (saves 2!)
+  assert.equal(spikyPlan.best.eqCount, 1);
+  assert.equal(spikyPlan.best.zapCount, 6);
+  assert.equal(spikyPlan.best.totalSpace, 7);
+  assert.equal(spikyPlan.savedSpace, 2);
+});
+
+test('upgrade-advisor: puts severely underleveled Air Defense in T0 and near-breakpoint epics in T1', () => {
+  const parsed = parseVillageExportJson(SAMPLE_EXPORT_JSON);
+  const advice = getUpgradeAdvice({
+    townHall: parsed.townHall,
+    stage: parsed.suggestedStage,
+    playstyle: 'war',
+    missingItems: parsed.missingEquipments,
+    missingDefenses: parsed.missingDefenses,
+    underleveledDefenses: parsed.underleveledDefenses,
+    lowLevelEpics: parsed.lowLevelEpics
+  });
+  assert.equal(advice.tiers.length, 3);
+  assert.match(advice.tiers[0].items[0].name, /Lv\.7 防空火箭/);
+  const t1 = advice.tiers[1].items.map((x) => x.name).join(' ');
+  assert.match(t1, /爆竹之塔/);
+  assert.match(t1, /21\/24 级质变档/);
+});
+
+test('link-parser: extracts Global TH19 layout link from chat text', () => {
+  const res = parseShareLink('群友分享TH19神阵 https://link.clashofclans.com/en?action=OpenLayout&id=TH19%3AWB%3AABC123 冲！');
+  assert.equal(res.valid, true);
+  assert.equal(res.kind, 'layout');
+  assert.equal(res.townHall, 19);
+});
+
+test('sync-live-layouts: extracts TH19 detail paths and parses real OpenLayout link + image', () => {
+  const listHtml = '<a href="/plans/th_19/war_43.html">x</a><a href="/plans/th_19/defence_22.html">y</a>';
+  const paths = extractDetailPaths(listHtml, '/plans/th_19/', 5);
+  assert.deepEqual(paths, ['/plans/th_19/war_43.html', '/plans/th_19/defence_22.html']);
+
+  const detailHtml = `
+    <img src="/pics/th19_plans/war/original/th19_war_43.jpg" />
+    <a href="https://link.clashofclans.com/en?action=OpenLayout&amp;id=TH19%3AWB%3AAAAAVwTEST">Copy</a>
+  `;
+  const parsed = parseDetailPage(detailHtml, {
+    village: 'home',
+    townHall: 19,
+    detailPath: '/plans/th_19/war_43.html'
+  });
+  assert.ok(parsed);
+  assert.equal(parsed.townHall, 19);
+  assert.equal(parsed.category, 'war');
+  assert.equal(parsed.copyUrl, 'https://link.clashofclans.com/en?action=OpenLayout&id=TH19%3AWB%3AAAAAVwTEST');
+  assert.equal(parsed.previewImage, 'https://clashofclans-layouts.com/pics/th19_plans/war/original/th19_war_43.jpg');
+  assert.ok(parsed.requiredDefenses.includes('spiky_tower'));
+});

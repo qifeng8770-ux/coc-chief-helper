@@ -1,0 +1,1286 @@
+import {
+  HERO_EQUIPMENTS,
+  KEY_DEFENSES,
+  FALLBACK_LAYOUTS,
+  GLOBAL_ARMIES
+} from './data/game-data.js';
+import {
+  SAMPLE_EXPORT_JSON,
+  parseVillageExportJson
+} from './core/village-parser.js';
+import {
+  BUILDINGS,
+  LIGHTNING_DAMAGE,
+  EARTHQUAKE_PERCENT,
+  calculatePlan
+} from './core/zap-quake.js';
+import {
+  STAGE_OPTIONS,
+  PLAYSTYLE_OPTIONS,
+  getUpgradeAdvice
+} from './core/upgrade-advisor.js';
+import { parseShareLink } from './core/link-parser.js';
+
+const STORAGE_KEY = 'coc_global_web_state_v1';
+
+const NAV_ITEMS = [
+  {
+    id: 'layouts',
+    label: '阵型库',
+    heading: '国际服阵型库',
+    sub: '点一下直达游戏导入 · 每日云端自动同步高赞新阵',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 12 15 2 8.5 12 2"/><polyline points="2 15.5 12 22 22 15.5"/></svg>'
+  },
+  {
+    id: 'armies',
+    label: '配兵库',
+    heading: '热门配兵库',
+    sub: '自动排雷你缺少的史诗装备与躺王条件 · 一键直达配兵',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>'
+  },
+  {
+    id: 'calculator',
+    label: '闪震计算',
+    heading: '闪震法术计算器',
+    sub: '精准计入地震递减机制 · 部落战前一眼算出最少法术格',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
+  },
+  {
+    id: 'village',
+    label: '我的村庄',
+    heading: '村庄现状与升级规划',
+    sub: '粘贴游戏导出 JSON 自动识别缺啥装备/防御 · 生成 T0→T2 升级顺序',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>'
+  },
+  {
+    id: 'vault',
+    label: '私藏链接',
+    heading: '私藏链接与收藏夹',
+    sub: '粘贴群聊/Reddit/B站链接秒归档 · 支持导出 JSON 备份发朋友',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+  }
+];
+
+const VILLAGE_OPTIONS = [
+  { key: 'all', label: '全部村庄' },
+  { key: 'home', label: '家乡大本' },
+  { key: 'builder', label: '夜世界' },
+  { key: 'capital', label: '部落都城' }
+];
+
+const CATEGORY_OPTIONS = [
+  { key: 'all', label: '全部场景' },
+  { key: 'cwl', label: '联赛' },
+  { key: 'war', label: '部落战' },
+  { key: 'trophy', label: '冲杯' },
+  { key: 'farming', label: '护资源' }
+];
+
+const STYLE_OPTIONS = [
+  { key: 'all', label: '全部流派' },
+  { key: 'air', label: '空军流' },
+  { key: 'ground', label: '地面流' },
+  { key: 'hybrid', label: '混合进阶' },
+  { key: 'farming', label: '打鱼刷墙' }
+];
+
+const CATEGORY_LABEL = {
+  cwl: '联赛',
+  war: '部落战',
+  trophy: '冲杯',
+  farming: '护资源',
+  funny: '整活'
+};
+
+const VILLAGE_PREFIX = {
+  home: 'TH',
+  builder: 'BH',
+  capital: 'CH'
+};
+
+const EQUIP_LABEL_MAP = Object.fromEntries(HERO_EQUIPMENTS.map((e) => [e.key, e.label]));
+const DEFENSE_LABEL_MAP = Object.fromEntries(KEY_DEFENSES.map((d) => [d.key, d.label]));
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function loadSavedState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) || {};
+  } catch (err) {
+    return {};
+  }
+}
+
+const persisted = loadSavedState();
+
+const state = {
+  activeTab: 'layouts',
+  layouts: [...FALLBACK_LAYOUTS],
+  syncMeta: { source: '内置精选', updatedAt: '待云端首次同步' },
+
+  // 阵型库筛选
+  layoutFilter: {
+    village: 'all',
+    townHall: 'all',
+    category: 'all',
+    keyword: '',
+    matchMyDefenses: false
+  },
+
+  // 配兵库筛选
+  armyFilter: {
+    townHall: 'all',
+    style: 'all',
+    showExcludeDrawer: false
+  },
+
+  // 闪震计算器状态
+  calc: {
+    buildingId: 'spiky_tower',
+    buildingLevel: 2,
+    lightningLevel: 14,
+    earthquakeLevel: 8
+  },
+
+  // 玩家个人村庄现状（持久化）
+  profile: {
+    tag: persisted.profile?.tag || '',
+    townHall: Number(persisted.profile?.townHall || 19),
+    stage: persisted.profile?.stage || 'fresh_th',
+    playstyle: persisted.profile?.playstyle || 'war',
+    missingItems: Array.isArray(persisted.profile?.missingItems)
+      ? persisted.profile.missingItems
+      : [],
+    missingDefenses: Array.isArray(persisted.profile?.missingDefenses)
+      ? persisted.profile.missingDefenses
+      : [],
+    heroes: Array.isArray(persisted.profile?.heroes) ? persisted.profile.heroes : [],
+    activeUpgrades: Array.isArray(persisted.profile?.activeUpgrades)
+      ? persisted.profile.activeUpgrades
+      : [],
+    readyEpics: Array.isArray(persisted.profile?.readyEpics) ? persisted.profile.readyEpics : [],
+    lowLevelEpics: Array.isArray(persisted.profile?.lowLevelEpics)
+      ? persisted.profile.lowLevelEpics
+      : [],
+    underleveledDefenses: Array.isArray(persisted.profile?.underleveledDefenses)
+      ? persisted.profile.underleveledDefenses
+      : []
+  },
+
+  // 收藏与私藏链接（持久化）
+  favoriteIds: Array.isArray(persisted.favoriteIds) ? persisted.favoriteIds : [],
+  customLinks: Array.isArray(persisted.customLinks) ? persisted.customLinks : [],
+
+  // 表单临时文本
+  villageJsonDraft: '',
+  vaultPasteDraft: '',
+  vaultTitleDraft: '',
+  vaultNoteDraft: ''
+};
+
+function persistState() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        profile: state.profile,
+        favoriteIds: state.favoriteIds,
+        customLinks: state.customLinks
+      })
+    );
+  } catch (err) {
+    // 忽略隐私模式存储限制
+  }
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toastEl');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.add('hidden');
+  }, 2200);
+}
+
+async function copyText(text, successMsg = '已复制到剪贴板') {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(successMsg);
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast(successMsg);
+  }
+}
+
+async function loadCloudSyncedLayouts() {
+  try {
+    const res = await fetch('./data/live-layouts.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const json = await res.json();
+    if (json && Array.isArray(json.items) && json.items.length > 0) {
+      const merged = [...json.items, ...FALLBACK_LAYOUTS];
+      const seen = new Set();
+      state.layouts = merged.filter((item) => {
+        const key = item.copyUrl || item.id;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      state.syncMeta = {
+        source: `实时阵型库 (${json.items.length}套真图)`,
+        updatedAt: json.updatedAt || ''
+      };
+      if (state.activeTab === 'layouts') {
+        renderCurrentView();
+      }
+    }
+  } catch (err) {
+    // 无云端数据时静默使用内置精选
+  }
+}
+
+function renderChrome() {
+  const desktopNav = document.getElementById('desktopNav');
+  const mobileNav = document.getElementById('mobileNav');
+  const currentNav = NAV_ITEMS.find((n) => n.id === state.activeTab) || NAV_ITEMS[0];
+
+  desktopNav.innerHTML = NAV_ITEMS.map(
+    (item) => `
+    <button type="button" class="nav-item ${item.id === state.activeTab ? 'active' : ''}" data-nav="${item.id}">
+      ${item.icon}
+      <span>${escapeHtml(item.label)}</span>
+    </button>
+  `
+  ).join('');
+
+  mobileNav.innerHTML = NAV_ITEMS.map(
+    (item) => `
+    <button type="button" class="dock-btn ${item.id === state.activeTab ? 'active' : ''}" data-nav="${item.id}">
+      ${item.icon}
+      <span>${escapeHtml(item.label)}</span>
+    </button>
+  `
+  ).join('');
+
+  document.getElementById('pageHeading').textContent = currentNav.heading;
+  document.getElementById('pageSub').textContent = currentNav.sub;
+
+  const missingEquipCount = state.profile.missingItems.length;
+  const missingDefCount = state.profile.missingDefenses.length;
+  document.getElementById('topProfileBadge').textContent =
+    `TH${state.profile.townHall} · 缺${missingEquipCount}装/${missingDefCount}防`;
+
+  const railSummary = document.getElementById('railProfileSummary');
+  if (railSummary) {
+    railSummary.innerHTML = `
+      <div class="rail-profile-title">
+        <span>当前村庄画像</span>
+        <span class="pill pill-gold">TH${state.profile.townHall}</span>
+      </div>
+      <div>已排除缺失装备/条件：<strong>${missingEquipCount}</strong> 项</div>
+      <div>未建/未合并防御：<strong>${missingDefCount}</strong> 类</div>
+      <div style="margin-top:8px;font-size:11.5px;color:var(--text-muted)">
+        数据源：${escapeHtml(state.syncMeta.source)}
+      </div>
+    `;
+  }
+}
+
+function getFilteredLayouts() {
+  const f = state.layoutFilter;
+  const kw = f.keyword.trim().toLowerCase();
+  const missingDefSet = new Set(state.profile.missingDefenses);
+
+  return state.layouts.filter((item) => {
+    if (f.village !== 'all' && item.village !== f.village) return false;
+    if (f.townHall !== 'all' && Number(item.townHall) !== Number(f.townHall)) return false;
+    if (f.category !== 'all' && item.category !== f.category) return false;
+    if (f.matchMyDefenses && missingDefSet.size > 0) {
+      const reqs = item.requiredDefenses || [];
+      if (reqs.some((d) => missingDefSet.has(d))) return false;
+    }
+    if (kw) {
+      const hay = `${item.title} ${item.author} ${(item.tags || []).join(' ')} ${item.description}`.toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+}
+
+function renderLayoutsView() {
+  const f = state.layoutFilter;
+  const thOptions =
+    f.village === 'builder' || f.village === 'capital'
+      ? ['all', 10, 9, 8, 7]
+      : ['all', 19, 18, 17, 16, 15, 14, 13, 12];
+  const list = getFilteredLayouts();
+  const favSet = new Set(state.favoriteIds);
+  const missingDefSet = new Set(state.profile.missingDefenses);
+
+  return `
+    <div class="neu-card filter-shell">
+      <div class="neu-inset search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input class="search-input" id="layoutSearchInput" placeholder="搜索流派克制或关键词（如 防火球 / 防根蔓 / 刚升本）" value="${escapeHtml(f.keyword)}" />
+      </div>
+
+      <div class="chip-strip">
+        ${VILLAGE_OPTIONS.map(
+          (v) => `<button type="button" class="chip ${f.village === v.key ? 'active-sapphire' : ''}" data-layout-village="${v.key}">${v.label}</button>`
+        ).join('')}
+      </div>
+
+      <div class="chip-strip">
+        ${thOptions
+          .map(
+            (th) => `<button type="button" class="chip ${String(f.townHall) === String(th) ? 'active-gold' : ''}" data-layout-th="${th}">${th === 'all' ? '全部等级' : th + '本'}</button>`
+          )
+          .join('')}
+      </div>
+
+      <div class="chip-strip">
+        ${CATEGORY_OPTIONS.map(
+          (c) => `<button type="button" class="chip ${f.category === c.key ? 'active-elixir' : ''}" data-layout-cat="${c.key}">${c.label}</button>`
+        ).join('')}
+        <button type="button" class="chip ${f.matchMyDefenses ? 'active-danger' : ''}" id="btnToggleDefenseMatch">
+          ${f.matchMyDefenses ? '✓ 已隐藏缺合并防御的阵型' : `按我缺的防御排雷 (${missingDefSet.size}类)`}
+        </button>
+      </div>
+    </div>
+
+    ${
+      list.length === 0
+        ? `<div class="neu-card empty-box">
+             <div class="empty-title">暂无匹配的国际服阵型</div>
+             <div>可以放宽大本等级，或前往「我的村庄」检查未建防御勾选。</div>
+           </div>`
+        : `<div class="grid-cards">
+            ${list
+              .map((item) => {
+                const isFav = favSet.has(item.id);
+                const missingHit = (item.requiredDefenses || []).filter((d) => missingDefSet.has(d));
+                return `
+                  <article class="neu-card layout-card">
+                    <div class="layout-thumb-box" data-preview-layout="${escapeHtml(item.id)}">
+                      <img class="layout-thumb" src="${escapeHtml(item.previewImage)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+                      <div class="thumb-overlay-top">
+                        <span class="glass-badge glass-badge-gold">${VILLAGE_PREFIX[item.village] || 'TH'}${item.townHall} · ${CATEGORY_LABEL[item.category] || '精选'}</span>
+                        <span class="glass-badge">${item.source === 'live' ? '真机实拍' : '精选'}</span>
+                      </div>
+                    </div>
+                    <div class="card-content">
+                      <h3 class="card-title">${escapeHtml(item.title)}</h3>
+                      <p class="card-desc">${escapeHtml(item.description)}</p>
+                      <div class="tag-list">
+                        ${
+                          missingHit.length > 0
+                            ? `<span class="pill pill-crimson">你缺少：${missingHit.map((k) => escapeHtml(DEFENSE_LABEL_MAP[k] || k)).join(' / ')}</span>`
+                            : `<span class="pill pill-emerald">当前防御可直接导入</span>`
+                        }
+                        ${(item.tags || []).slice(0, 3).map((t) => `<span class="pill pill-muted">#${escapeHtml(t)}</span>`).join('')}
+                      </div>
+                      <div class="card-actions">
+                        <a class="neu-btn neu-btn-gold primary-link" href="${escapeHtml(item.copyUrl)}" target="_blank" rel="noopener">
+                          直达游戏导入
+                        </a>
+                        <button type="button" class="neu-btn icon-btn" title="复制链接" data-copy-url="${escapeHtml(item.copyUrl)}">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        </button>
+                        <button type="button" class="neu-btn icon-btn ${isFav ? 'fav-on' : ''}" title="收藏" data-toggle-fav="${escapeHtml(item.id)}">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              })
+              .join('')}
+          </div>`
+    }
+  `;
+}
+
+function renderArmiesView() {
+  const f = state.armyFilter;
+  const missingSet = new Set(state.profile.missingItems);
+  const favSet = new Set(state.favoriteIds);
+  const thOptions = ['all', 19, 18, 17, 16, 15];
+
+  const scoped = GLOBAL_ARMIES.filter((a) => {
+    if (f.townHall !== 'all' && Number(a.townHall) !== Number(f.townHall)) return false;
+    if (f.style !== 'all' && a.style !== f.style) return false;
+    return true;
+  });
+
+  const playable = scoped.filter((a) => {
+    const reqs = [...(a.requiredEquipments || []), ...(a.requiredConditions || [])];
+    return !reqs.some((r) => missingSet.has(r));
+  });
+  const excludedCount = scoped.length - playable.length;
+
+  return `
+    <div class="neu-card filter-shell">
+      <div class="chip-strip">
+        ${thOptions
+          .map(
+            (th) => `<button type="button" class="chip ${String(f.townHall) === String(th) ? 'active-elixir' : ''}" data-army-th="${th}">${th === 'all' ? '全部大本' : 'TH' + th}</button>`
+          )
+          .join('')}
+      </div>
+
+      <div class="chip-strip">
+        ${STYLE_OPTIONS.map(
+          (s) => `<button type="button" class="chip ${f.style === s.key ? 'active-gold' : ''}" data-army-style="${s.key}">${s.label}</button>`
+        ).join('')}
+      </div>
+
+      <div class="exclude-banner" id="btnToggleExcludeDrawer">
+        <div>
+          <span class="pill pill-gold" style="margin-right:8px">缺装备排雷</span>
+          <strong style="font-size:13.5px">
+            ${
+              missingSet.size === 0
+                ? '勾选你【没有】的英雄装备或躺王状态，只看现在就能打的流派'
+                : `已排除 ${missingSet.size} 项条件（自动隐藏 ${excludedCount} 套玩不了的流派）`
+            }
+          </strong>
+        </div>
+        <span style="font-size:12.5px;font-weight:700;color:var(--gold);flex-shrink:0">
+          ${f.showExcludeDrawer ? '收起 ▲' : '展开勾选 ▼'}
+        </span>
+      </div>
+
+      ${
+        f.showExcludeDrawer
+          ? `<div class="neu-inset exclude-drawer">
+               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12.5px;color:var(--text-soft)">
+                 <span>点选你【缺少】的装备或条件（与「我的村庄」实时双向同步）：</span>
+                 ${missingSet.size > 0 ? '<button type="button" class="neu-pill-btn" id="btnClearMissingEquip" style="padding:4px 12px;font-size:12px">清空</button>' : ''}
+               </div>
+               <div class="chip-strip">
+                 ${HERO_EQUIPMENTS.map((eq) => {
+                   const active = missingSet.has(eq.key);
+                   return `<button type="button" class="chip ${active ? 'active-danger' : ''}" data-toggle-missing="${eq.key}">${active ? '✕ 缺: ' : ''}${escapeHtml(eq.label)}</button>`;
+                 }).join('')}
+               </div>
+             </div>`
+          : ''
+      }
+    </div>
+
+    ${
+      playable.length === 0
+        ? `<div class="neu-card empty-box">
+             <div class="empty-title">当前筛选条件下没有完全匹配的配兵</div>
+             <div>放宽大本等级或调整「缺装备排雷」勾选，也可以试试全本通用的隐秘哥布林/雷龙流。</div>
+           </div>`
+        : `<div class="grid-cards">
+            ${playable
+              .map((army) => {
+                const isFav = favSet.has(army.id);
+                const reqLabels = [
+                  ...(army.requiredEquipments || []),
+                  ...(army.requiredConditions || [])
+                ].map((k) => EQUIP_LABEL_MAP[k] || k);
+
+                return `
+                  <article class="neu-card army-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                      <div style="display:flex;gap:6px;flex-wrap:wrap">
+                        <span class="pill pill-gold">TH${army.townHall}</span>
+                        <span class="pill pill-elixir">上手：${escapeHtml(army.difficulty)}</span>
+                      </div>
+                      <span style="font-size:12px;font-weight:700;color:var(--text-muted)">${army.housingSpace}人口 · ${army.spellSpace}法术</span>
+                    </div>
+
+                    <div>
+                      <h3 class="card-title">${escapeHtml(army.title)}</h3>
+                      <p class="card-desc" style="-webkit-line-clamp:3">${escapeHtml(army.summary)}</p>
+                    </div>
+
+                    <div class="tag-list" style="margin-top:0">
+                      ${
+                        reqLabels.length === 0
+                          ? '<span class="pill pill-emerald">零史诗装备 · 无特殊门槛</span>'
+                          : reqLabels.map((lbl) => `<span class="pill pill-crimson">需 ${escapeHtml(lbl)}</span>`).join('')
+                      }
+                    </div>
+
+                    <div class="neu-inset unit-shelf">
+                      <div class="unit-shelf-label">部队配比</div>
+                      <div class="unit-tiles">
+                        ${army.troops.map((u) => `<div class="unit-tile"><span>${escapeHtml(u.name)}</span><span class="unit-tile-count">×${u.count}</span></div>`).join('')}
+                      </div>
+                      <div class="unit-shelf-label" style="margin-top:4px">法术 & 攻城机器</div>
+                      <div class="unit-tiles">
+                        ${army.spells.map((s) => `<div class="unit-tile spell"><span>${escapeHtml(s.name)}</span><span class="unit-tile-count">×${s.count}</span></div>`).join('')}
+                        <div class="unit-tile"><span>${escapeHtml(army.siegeMachine)}</span></div>
+                      </div>
+                    </div>
+
+                    <div class="alt-box">
+                      <strong>装备建议：</strong>${escapeHtml(army.heroesHint)}<br/>
+                      <strong>平替说明：</strong>${escapeHtml(army.alternativeTip)}
+                    </div>
+
+                    <div class="card-actions" style="padding-top:4px">
+                      <a class="neu-btn neu-btn-elixir primary-link" href="${escapeHtml(army.copyUrl)}" target="_blank" rel="noopener">
+                        一键直达游戏配兵
+                      </a>
+                      <button type="button" class="neu-btn icon-btn" title="复制链接" data-copy-url="${escapeHtml(army.copyUrl)}">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      </button>
+                      <button type="button" class="neu-btn icon-btn ${isFav ? 'fav-on' : ''}" title="收藏" data-toggle-fav="${escapeHtml(army.id)}">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      </button>
+                    </div>
+                  </article>
+                `;
+              })
+              .join('')}
+          </div>`
+    }
+  `;
+}
+
+function renderCalculatorView() {
+  const c = state.calc;
+  const building = BUILDINGS.find((b) => b.id === c.buildingId) || BUILDINGS[0];
+  const res = calculatePlan(c);
+
+  return `
+    <div class="calc-layout">
+      <div>
+        <div class="neu-card calc-result-hero">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="pill pill-sapphire">最优省空间推荐</span>
+            <span class="pill pill-muted">${escapeHtml(res.building.name)} Lv.${res.buildingLevel} · ${res.maxHp} HP</span>
+          </div>
+
+          <div class="big-formula">
+            ${
+              res.best.eqCount > 0
+                ? `<div><span class="formula-num eq">${res.best.eqCount}</span> <span class="formula-unit">瓶 ${res.earthquakeLevel}级地震</span></div><span style="font-size:26px;color:var(--text-muted);font-weight:700">+</span>`
+                : ''
+            }
+            <div><span class="formula-num zap">${res.best.zapCount}</span> <span class="formula-unit">瓶 ${res.lightningLevel}级闪电</span></div>
+          </div>
+
+          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+            <span class="pill pill-sapphire">共占 ${res.best.totalSpace} 格法术空间</span>
+            ${res.savedSpace > 0 ? `<span class="pill pill-emerald">比纯闪电省 ${res.savedSpace} 格</span>` : ''}
+            <span class="pill pill-muted">总伤害 ${res.best.totalDamage}（溢出 ${res.best.overkill}）</span>
+          </div>
+
+          <div class="neu-inset hp-meter">
+            ${res.best.eqRatioPct > 0 ? `<div class="hp-fill-eq" style="width:${res.best.eqRatioPct}%"></div>` : ''}
+            <div class="hp-fill-zap" style="width:${100 - res.best.eqRatioPct}%"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-top:8px">
+            <span>${res.best.eqDamage > 0 ? `地震伤害 ${res.best.eqDamage} (${res.best.eqRatioPct}%)` : '纯闪电直劈'}</span>
+            <span>闪电伤害 ${res.best.zapDamage}</span>
+          </div>
+
+          <div class="neu-inset" style="margin-top:16px;padding:12px 14px;font-size:12.5px;color:var(--text-soft)">
+            <strong>实战提示：</strong>${escapeHtml(res.building.tip)}
+          </div>
+        </div>
+
+        <div class="neu-card panel-card">
+          <h3 class="panel-title">全部组合方案对比</h3>
+          ${res.plans
+            .map(
+              (p, idx) => `
+              <div class="neu-card-sm plan-compare-item ${idx === 0 ? 'best' : ''}">
+                <div>
+                  <div style="font-weight:700;font-size:14px">
+                    ${escapeHtml(p.label)}
+                    ${idx === 0 ? '<span class="pill pill-sapphire" style="margin-left:6px">推荐</span>' : ''}
+                  </div>
+                  <div style="font-size:12px;color:var(--text-soft);margin-top:3px">
+                    地震 ${p.eqDamage} + 闪电 ${p.zapDamage} = ${p.totalDamage}（溢出 ${p.overkill}）
+                  </div>
+                </div>
+                <strong style="font-size:17px;color:var(--sapphire)">${p.totalSpace} 格</strong>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <div class="neu-card panel-card">
+        <div>
+          <h3 class="panel-title" style="margin-bottom:12px">1. 选择目标防守建筑</h3>
+          <div class="building-grid">
+            ${BUILDINGS.map(
+              (b) => `<button type="button" class="building-tile ${b.id === c.buildingId ? 'selected' : ''}" data-calc-building="${b.id}">${escapeHtml(b.shortName)}</button>`
+            ).join('')}
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--text-soft);margin-bottom:10px">2. 建筑等级（当前 Lv.${c.buildingLevel}）</div>
+          <div class="chip-strip">
+            ${building.levels
+              .map(
+                (lv) => `<button type="button" class="chip ${c.buildingLevel === lv.level ? 'active-gold' : ''}" data-calc-blv="${lv.level}">Lv.${lv.level}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--text-soft);margin-bottom:10px">3. 你的闪电法术等级（单瓶 ${LIGHTNING_DAMAGE[c.lightningLevel]} 伤害）</div>
+          <div class="chip-strip">
+            ${Object.keys(LIGHTNING_DAMAGE)
+              .map(
+                (lv) => `<button type="button" class="chip ${Number(lv) === c.lightningLevel ? 'active-sapphire' : ''}" data-calc-zap="${lv}">${lv}级</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--text-soft);margin-bottom:10px">4. 你的地震法术等级（首瓶 ${Math.round(EARTHQUAKE_PERCENT[c.earthquakeLevel] * 1000) / 10}% 血量）</div>
+          <div class="chip-strip">
+            ${Object.keys(EARTHQUAKE_PERCENT)
+              .map(
+                (lv) => `<button type="button" class="chip ${Number(lv) === c.earthquakeLevel ? 'active-gold' : ''}" data-calc-eq="${lv}">${lv}级</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderVillageView() {
+  const p = state.profile;
+  const missingEquipSet = new Set(p.missingItems);
+  const missingDefSet = new Set(p.missingDefenses);
+  const advice = getUpgradeAdvice({
+    townHall: p.townHall,
+    stage: p.stage,
+    playstyle: p.playstyle,
+    missingItems: p.missingItems,
+    missingDefenses: p.missingDefenses,
+    underleveledDefenses: p.underleveledDefenses,
+    lowLevelEpics: p.lowLevelEpics
+  });
+
+  return `
+    <div class="two-col">
+      <!-- 左侧：游戏内导出 JSON 自动识别 + 手动微调 -->
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="neu-card panel-card">
+          <div class="panel-head">
+            <h3 class="panel-title">一键导入游戏「村庄数据 JSON」</h3>
+            <button type="button" class="neu-pill-btn" id="btnLoadSampleJson">填入 TH19 示例</button>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-soft)">
+            在国际服游戏内：<strong>设置 → 更多设置 → 导出数据（复制 JSON）</strong>，粘到下方纯本地解析（绝不上传服务器），自动识别 19 本防御、6 位英雄躺王倒计时、43+ 件装备成型度，并同步你的真实法术等级到闪震计算器。
+          </div>
+          <textarea class="neu-inset json-textarea" id="villageJsonInput" placeholder="在此粘贴游戏内复制的 JSON 文本...">${escapeHtml(state.villageJsonDraft)}</textarea>
+          <button type="button" class="neu-btn neu-btn-sapphire" id="btnParseVillageJson">
+            自动识别并同步到全站筛选
+          </button>
+        </div>
+
+        ${
+          (p.heroes && p.heroes.length > 0) || (p.activeUpgrades && p.activeUpgrades.length > 0)
+            ? `<div class="neu-card panel-card">
+                 <div class="panel-head">
+                   <h3 class="panel-title">实时英雄与施工队列</h3>
+                   <span class="pill pill-sapphire">${p.activeUpgrades.length} 项升级中</span>
+                 </div>
+                 ${
+                   p.heroes.length > 0
+                     ? `<div class="chip-strip">
+                          ${p.heroes
+                            .map(
+                              (h) =>
+                                `<span class="pill ${h.upgrading ? 'pill-crimson' : 'pill-emerald'}">${escapeHtml(h.short)} Lv.${h.level}${h.upgrading ? ` (躺升 · 剩${escapeHtml(h.timerText)})` : ''}</span>`
+                            )
+                            .join('')}
+                        </div>`
+                     : ''
+                 }
+                 ${
+                   p.activeUpgrades.length > 0
+                     ? `<div class="neu-inset" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+                          ${p.activeUpgrades
+                            .map(
+                              (u) => `
+                              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px">
+                                <span><strong>${escapeHtml(u.name)}</strong> Lv.${u.fromLevel}→${u.toLevel}${u.boosted ? ' · 学徒加速' : ''}</span>
+                                <span class="pill pill-gold">剩 ${escapeHtml(u.timerText)}</span>
+                              </div>
+                            `
+                            )
+                            .join('')}
+                        </div>`
+                     : ''
+                 }
+                 ${
+                   p.readyEpics && p.readyEpics.length > 0
+                     ? `<div style="font-size:12px;color:var(--text-soft)">
+                          <strong>已成型史诗装备（≥18级，${p.readyEpics.length}件）：</strong>
+                          ${p.readyEpics.map((e) => `${escapeHtml(e.label)}(Lv.${e.level})`).join('、')}
+                        </div>`
+                     : ''
+                 }
+               </div>`
+            : ''
+        }
+
+        <div class="neu-card panel-card">
+          <div class="panel-head">
+            <h3 class="panel-title">我的现状手动微调</h3>
+            ${p.tag ? `<span class="pill pill-muted">${escapeHtml(p.tag)}</span>` : ''}
+          </div>
+
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--text-soft);margin-bottom:8px">当前大本等级</div>
+            <div class="chip-strip">
+              ${[19, 18, 17, 16, 15, 14, 13, 12]
+                .map((th) => `<button type="button" class="chip ${p.townHall === th ? 'active-gold' : ''}" data-profile-th="${th}">TH${th}</button>`)
+                .join('')}
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--text-soft);margin-bottom:8px">我缺少的英雄装备 / 限制条件（实时同步配兵库）</div>
+            <div class="chip-strip">
+              ${HERO_EQUIPMENTS.map((eq) => {
+                const active = missingEquipSet.has(eq.key);
+                return `<button type="button" class="chip ${active ? 'active-danger' : ''}" data-toggle-missing="${eq.key}">${active ? '✕ 缺: ' : ''}${escapeHtml(eq.label)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--text-soft);margin-bottom:8px">尚未新建 / 尚未合并的关键防御（实时同步阵型库）</div>
+            <div class="chip-strip">
+              ${KEY_DEFENSES.map((d) => {
+                const active = missingDefSet.has(d.key);
+                return `<button type="button" class="chip ${active ? 'active-danger' : ''}" data-toggle-missing-def="${d.key}">${active ? '✕ 未建: ' : ''}${escapeHtml(d.label)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：T0 -> T2 动态升级先后建议 -->
+      <div class="neu-card panel-card">
+        <h3 class="panel-title">专属升级先后建议（T0 → T2）</h3>
+
+        <div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--text-soft);margin-bottom:8px">发育阶段</div>
+          <div class="chip-strip">
+            ${STAGE_OPTIONS.map(
+              (s) => `<button type="button" class="chip ${p.stage === s.key ? 'active-gold' : ''}" data-profile-stage="${s.key}">${s.label}</button>`
+            ).join('')}
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--text-soft);margin-bottom:8px">主要玩法目标</div>
+          <div class="chip-strip">
+            ${PLAYSTYLE_OPTIONS.map(
+              (s) => `<button type="button" class="chip ${p.playstyle === s.key ? 'active-elixir' : ''}" data-profile-style="${s.key}">${s.label}</button>`
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="neu-inset" style="padding:14px 16px;font-size:13px;color:#92400E;background:#F6EFE2">
+          ${escapeHtml(advice.summary)}
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px">
+          ${advice.tiers
+            .map(
+              (tier) => `
+              <div class="neu-card-sm tier-block">
+                <div class="tier-header">
+                  <span class="tier-tag tier-${tier.tier}">${tier.tier}</span>
+                  <strong style="font-size:14px">${escapeHtml(tier.title)}</strong>
+                </div>
+                ${tier.items
+                  .map(
+                    (rec) => `
+                    <div class="rec-row">
+                      <div class="rec-name">${escapeHtml(rec.name)}</div>
+                      <div class="rec-reason">${escapeHtml(rec.reason)}</div>
+                    </div>
+                  `
+                  )
+                  .join('')}
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderVaultView() {
+  const favSet = new Set(state.favoriteIds);
+  const favLayouts = state.layouts.filter((l) => favSet.has(l.id));
+  const favArmies = GLOBAL_ARMIES.filter((a) => favSet.has(a.id));
+  const preview = state.vaultPasteDraft.trim() ? parseShareLink(state.vaultPasteDraft) : null;
+
+  return `
+    <div class="two-col">
+      <div class="neu-card panel-card">
+        <div class="panel-head">
+          <h3 class="panel-title">粘贴群聊 / Reddit / B站链接秒归档</h3>
+          <button type="button" class="neu-pill-btn" id="btnExportBackup">导出个人备份</button>
+        </div>
+
+        <textarea class="neu-inset json-textarea" id="vaultPasteInput" placeholder="直接粘贴整段群聊文本或 https://link.clashofclans.com/... 链接，自动提取网址与大本等级">${escapeHtml(state.vaultPasteDraft)}</textarea>
+
+        ${
+          preview
+            ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
+                 ${
+                   preview.valid
+                     ? `<span class="pill pill-emerald">识别成功</span>
+                        <span class="pill pill-gold">${preview.kind === 'army' ? '配兵链接' : '阵型链接'}</span>
+                        ${preview.townHall ? `<span class="pill pill-sapphire">${VILLAGE_PREFIX[preview.village] || 'TH'}${preview.townHall}</span>` : ''}`
+                     : `<span class="pill pill-crimson">${escapeHtml(preview.reason)}</span>`
+                 }
+               </div>`
+            : ''
+        }
+
+        <input class="neu-inset text-input" id="vaultTitleInput" placeholder="起个好记的名字（选填，例如：联赛防电靴16本）" value="${escapeHtml(state.vaultTitleDraft)}" />
+        <input class="neu-inset text-input" id="vaultNoteInput" placeholder="备注（选填，例如：城堡放双冰人+弓箭）" value="${escapeHtml(state.vaultNoteDraft)}" />
+        <button type="button" class="neu-btn neu-btn-gold" id="btnSaveCustomLink">保存到我的私藏链接库</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div class="neu-card panel-card">
+          <h3 class="panel-title">我的私藏链接（${state.customLinks.length}）</h3>
+          ${
+            state.customLinks.length === 0
+              ? '<div style="font-size:13px;color:var(--text-muted)">还没有保存自定义链接，在左侧粘入即可永久存在手机本地。</div>'
+              : state.customLinks
+                  .map(
+                    (c) => `
+                    <div class="neu-card-sm" style="padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+                      <div style="display:flex;justify-content:space-between;align-items:center">
+                        <div style="display:flex;gap:6px">
+                          <span class="pill pill-gold">${VILLAGE_PREFIX[c.village] || 'TH'}${c.townHall || '?'}</span>
+                          <span class="pill pill-elixir">${c.kind === 'army' ? '配兵' : '阵型'}</span>
+                        </div>
+                        <button type="button" class="neu-pill-btn" style="padding:4px 10px;font-size:12px;color:var(--crimson)" data-del-custom="${escapeHtml(c.id)}">删除</button>
+                      </div>
+                      <div style="font-weight:700">${escapeHtml(c.title)}</div>
+                      ${c.note ? `<div style="font-size:12.5px;color:var(--text-soft)">${escapeHtml(c.note)}</div>` : ''}
+                      <div style="display:flex;gap:8px;margin-top:4px">
+                        <a class="neu-btn neu-btn-gold" style="flex:1;height:38px;font-size:13px" href="${escapeHtml(c.url)}" target="_blank" rel="noopener">直达游戏导入</a>
+                        <button type="button" class="neu-btn" style="height:38px;font-size:13px" data-copy-url="${escapeHtml(c.url)}">复制</button>
+                      </div>
+                    </div>
+                  `
+                  )
+                  .join('')
+          }
+        </div>
+
+        <div class="neu-card panel-card">
+          <h3 class="panel-title">收藏的阵型与配兵（${favLayouts.length + favArmies.length}）</h3>
+          ${
+            favLayouts.length + favArmies.length === 0
+              ? '<div style="font-size:13px;color:var(--text-muted)">在阵型库或配兵库点击星标，即可在这里一键直达游戏。</div>'
+              : [...favLayouts, ...favArmies]
+                  .map(
+                    (item) => `
+                    <div class="neu-card-sm" style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px">
+                      <div style="min-width:0">
+                        <div style="font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(item.title)}</div>
+                        <div style="font-size:12px;color:var(--text-muted)">TH${item.townHall}</div>
+                      </div>
+                      <a class="neu-btn neu-btn-sapphire" style="height:36px;padding:0 14px;font-size:12.5px;flex-shrink:0" href="${escapeHtml(item.copyUrl)}" target="_blank" rel="noopener">直达游戏</a>
+                    </div>
+                  `
+                  )
+                  .join('')
+          }
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openPreviewModal(layoutId) {
+  const item = state.layouts.find((l) => l.id === layoutId);
+  if (!item) return;
+  const modal = document.getElementById('previewModal');
+  const body = document.getElementById('previewModalBody');
+
+  body.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <span class="pill pill-gold">${VILLAGE_PREFIX[item.village] || 'TH'}${item.townHall} · ${CATEGORY_LABEL[item.category] || '精选'}</span>
+      <button type="button" class="neu-pill-btn" id="btnCloseModal">关闭</button>
+    </div>
+    <img class="modal-img" src="${escapeHtml(item.previewImage)}" alt="${escapeHtml(item.title)}" />
+    <h3 style="margin:0 0 8px;font-size:18px">${escapeHtml(item.title)}</h3>
+    <p style="margin:0 0 14px;font-size:13.5px;color:var(--text-soft)">${escapeHtml(item.description)}</p>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px">来源：${escapeHtml(item.author)} · 更新：${escapeHtml(item.updatedAt || '')}</div>
+    <div style="display:flex;gap:10px">
+      <a class="neu-btn neu-btn-gold" style="flex:1" href="${escapeHtml(item.copyUrl)}" target="_blank" rel="noopener">直达游戏导入阵型</a>
+      <button type="button" class="neu-btn" data-copy-url="${escapeHtml(item.copyUrl)}">复制链接</button>
+    </div>
+  `;
+  modal.classList.remove('hidden');
+}
+
+function closePreviewModal() {
+  document.getElementById('previewModal').classList.add('hidden');
+}
+
+function renderCurrentView() {
+  renderChrome();
+  const root = document.getElementById('viewRoot');
+  switch (state.activeTab) {
+    case 'layouts':
+      root.innerHTML = renderLayoutsView();
+      break;
+    case 'armies':
+      root.innerHTML = renderArmiesView();
+      break;
+    case 'calculator':
+      root.innerHTML = renderCalculatorView();
+      break;
+    case 'village':
+      root.innerHTML = renderVillageView();
+      break;
+    case 'vault':
+      root.innerHTML = renderVaultView();
+      break;
+    default:
+      root.innerHTML = renderLayoutsView();
+  }
+}
+
+// 统一事件委托
+document.addEventListener('click', (e) => {
+  const navBtn = e.target.closest('[data-nav]');
+  if (navBtn) {
+    state.activeTab = navBtn.dataset.nav;
+    renderCurrentView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  if (e.target.closest('#btnQuickVillage')) {
+    state.activeTab = 'village';
+    renderCurrentView();
+    return;
+  }
+
+  // 阵型库筛选
+  const vBtn = e.target.closest('[data-layout-village]');
+  if (vBtn) {
+    state.layoutFilter.village = vBtn.dataset.layoutVillage;
+    state.layoutFilter.townHall = 'all';
+    renderCurrentView();
+    return;
+  }
+
+  const lthBtn = e.target.closest('[data-layout-th]');
+  if (lthBtn) {
+    state.layoutFilter.townHall = lthBtn.dataset.layoutTh;
+    renderCurrentView();
+    return;
+  }
+
+  const lcatBtn = e.target.closest('[data-layout-cat]');
+  if (lcatBtn) {
+    state.layoutFilter.category = lcatBtn.dataset.layoutCat;
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnToggleDefenseMatch')) {
+    state.layoutFilter.matchMyDefenses = !state.layoutFilter.matchMyDefenses;
+    renderCurrentView();
+    return;
+  }
+
+  const previewTarget = e.target.closest('[data-preview-layout]');
+  if (previewTarget) {
+    openPreviewModal(previewTarget.dataset.previewLayout);
+    return;
+  }
+
+  if (e.target.id === 'previewModal' || e.target.closest('#btnCloseModal')) {
+    closePreviewModal();
+    return;
+  }
+
+  // 配兵库筛选
+  const athBtn = e.target.closest('[data-army-th]');
+  if (athBtn) {
+    state.armyFilter.townHall = athBtn.dataset.armyTh;
+    renderCurrentView();
+    return;
+  }
+
+  const aStyleBtn = e.target.closest('[data-army-style]');
+  if (aStyleBtn) {
+    state.armyFilter.style = aStyleBtn.dataset.armyStyle;
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnToggleExcludeDrawer')) {
+    state.armyFilter.showExcludeDrawer = !state.armyFilter.showExcludeDrawer;
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnClearMissingEquip')) {
+    state.profile.missingItems = [];
+    persistState();
+    renderCurrentView();
+    showToast('已清空缺失装备排雷条件');
+    return;
+  }
+
+  const toggleMissing = e.target.closest('[data-toggle-missing]');
+  if (toggleMissing) {
+    const key = toggleMissing.dataset.toggleMissing;
+    const list = state.profile.missingItems;
+    state.profile.missingItems = list.includes(key)
+      ? list.filter((i) => i !== key)
+      : [...list, key];
+    persistState();
+    renderCurrentView();
+    return;
+  }
+
+  const toggleMissingDef = e.target.closest('[data-toggle-missing-def]');
+  if (toggleMissingDef) {
+    const key = toggleMissingDef.dataset.toggleMissingDef;
+    const list = state.profile.missingDefenses;
+    state.profile.missingDefenses = list.includes(key)
+      ? list.filter((i) => i !== key)
+      : [...list, key];
+    persistState();
+    renderCurrentView();
+    return;
+  }
+
+  // 闪震计算器交互
+  const calcB = e.target.closest('[data-calc-building]');
+  if (calcB) {
+    const b = BUILDINGS.find((x) => x.id === calcB.dataset.calcBuilding) || BUILDINGS[0];
+    state.calc.buildingId = b.id;
+    state.calc.buildingLevel = b.levels[b.levels.length - 1].level;
+    renderCurrentView();
+    return;
+  }
+
+  const calcBlv = e.target.closest('[data-calc-blv]');
+  if (calcBlv) {
+    state.calc.buildingLevel = Number(calcBlv.dataset.calcBlv);
+    renderCurrentView();
+    return;
+  }
+
+  const calcZap = e.target.closest('[data-calc-zap]');
+  if (calcZap) {
+    state.calc.lightningLevel = Number(calcZap.dataset.calcZap);
+    renderCurrentView();
+    return;
+  }
+
+  const calcEq = e.target.closest('[data-calc-eq]');
+  if (calcEq) {
+    state.calc.earthquakeLevel = Number(calcEq.dataset.calcEq);
+    renderCurrentView();
+    return;
+  }
+
+  // 我的村庄现状
+  const pTh = e.target.closest('[data-profile-th]');
+  if (pTh) {
+    state.profile.townHall = Number(pTh.dataset.profileTh);
+    persistState();
+    renderCurrentView();
+    return;
+  }
+
+  const pStage = e.target.closest('[data-profile-stage]');
+  if (pStage) {
+    state.profile.stage = pStage.dataset.profileStage;
+    persistState();
+    renderCurrentView();
+    return;
+  }
+
+  const pStyle = e.target.closest('[data-profile-style]');
+  if (pStyle) {
+    state.profile.playstyle = pStyle.dataset.profileStyle;
+    persistState();
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnLoadSampleJson')) {
+    state.villageJsonDraft = SAMPLE_EXPORT_JSON;
+    renderCurrentView();
+    showToast('已填入 TH19 示例导出 JSON，点击下方按钮解析');
+    return;
+  }
+
+  if (e.target.closest('#btnParseVillageJson')) {
+    try {
+      const parsed = parseVillageExportJson(state.villageJsonDraft);
+      state.profile.tag = parsed.tag;
+      state.profile.townHall = parsed.townHall;
+      state.profile.missingItems = parsed.missingEquipments;
+      state.profile.missingDefenses = parsed.missingDefenses;
+      state.profile.stage = parsed.suggestedStage;
+      state.profile.heroes = parsed.heroes;
+      state.profile.activeUpgrades = parsed.activeUpgrades;
+      state.profile.readyEpics = parsed.readyEpics;
+      state.profile.lowLevelEpics = parsed.lowLevelEpics;
+      state.profile.underleveledDefenses = parsed.underleveledDefenses;
+      if (parsed.spellLevels.lightning) state.calc.lightningLevel = parsed.spellLevels.lightning;
+      if (parsed.spellLevels.earthquake) state.calc.earthquakeLevel = parsed.spellLevels.earthquake;
+      persistState();
+      renderCurrentView();
+      showToast(
+        `TH${parsed.townHall} 识别成功：${parsed.readyEpics.length}件成型史诗 / ${parsed.activeUpgrades.length}项施工中`
+      );
+    } catch (err) {
+      showToast(err.message || 'JSON 解析失败');
+    }
+    return;
+  }
+
+  // 私藏链接与收藏
+  if (e.target.closest('#btnSaveCustomLink')) {
+    const parsed = parseShareLink(state.vaultPasteDraft);
+    if (!parsed.valid) {
+      showToast(parsed.reason || '请输入有效链接');
+      return;
+    }
+    state.customLinks.unshift({
+      id: `vault_${Date.now()}`,
+      title:
+        state.vaultTitleDraft.trim() ||
+        `${parsed.townHall ? `TH${parsed.townHall} ` : ''}${parsed.kind === 'army' ? '自存配兵' : '自存阵型'}`,
+      note: state.vaultNoteDraft.trim(),
+      url: parsed.url,
+      kind: parsed.kind,
+      village: parsed.village,
+      townHall: parsed.townHall || state.profile.townHall,
+      createdAt: new Date().toISOString().slice(0, 10)
+    });
+    state.vaultPasteDraft = '';
+    state.vaultTitleDraft = '';
+    state.vaultNoteDraft = '';
+    persistState();
+    renderCurrentView();
+    showToast('已存入私藏链接库');
+    return;
+  }
+
+  const delCustom = e.target.closest('[data-del-custom]');
+  if (delCustom) {
+    state.customLinks = state.customLinks.filter((c) => c.id !== delCustom.dataset.delCustom);
+    persistState();
+    renderCurrentView();
+    showToast('已删除');
+    return;
+  }
+
+  if (e.target.closest('#btnExportBackup')) {
+    const backup = JSON.stringify(
+      {
+        profile: state.profile,
+        favoriteIds: state.favoriteIds,
+        customLinks: state.customLinks
+      },
+      null,
+      2
+    );
+    copyText(backup, '个人配置与私藏链接 JSON 已复制，可发给自己或朋友备份');
+    return;
+  }
+
+  const copyBtn = e.target.closest('[data-copy-url]');
+  if (copyBtn) {
+    copyText(copyBtn.dataset.copyUrl, '官方链接已复制');
+    return;
+  }
+
+  const favBtn = e.target.closest('[data-toggle-fav]');
+  if (favBtn) {
+    const id = favBtn.dataset.toggleFav;
+    const exists = state.favoriteIds.includes(id);
+    state.favoriteIds = exists
+      ? state.favoriteIds.filter((x) => x !== id)
+      : [id, ...state.favoriteIds];
+    persistState();
+    renderCurrentView();
+    showToast(exists ? '已取消收藏' : '已加入私藏');
+  }
+});
+
+// 输入事件绑定
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'layoutSearchInput') {
+    state.layoutFilter.keyword = e.target.value;
+    const cursor = e.target.selectionStart;
+    renderCurrentView();
+    const input = document.getElementById('layoutSearchInput');
+    if (input) {
+      input.focus();
+      input.setSelectionRange(cursor, cursor);
+    }
+  } else if (e.target.id === 'villageJsonInput') {
+    state.villageJsonDraft = e.target.value;
+  } else if (e.target.id === 'vaultPasteInput') {
+    state.vaultPasteDraft = e.target.value;
+    const cursor = e.target.selectionStart;
+    renderCurrentView();
+    const el = document.getElementById('vaultPasteInput');
+    if (el) {
+      el.focus();
+      el.setSelectionRange(cursor, cursor);
+    }
+  } else if (e.target.id === 'vaultTitleInput') {
+    state.vaultTitleDraft = e.target.value;
+  } else if (e.target.id === 'vaultNoteInput') {
+    state.vaultNoteDraft = e.target.value;
+  }
+});
+
+renderCurrentView();
+loadCloudSyncedLayouts();

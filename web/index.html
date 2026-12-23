@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#EDF1F7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="首领助手" />
+  <title>首领助手 · 部落冲突国际服战术台</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="stylesheet" href="./styles/neumorphism.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 桌面端左侧拟态导航 / 移动端隐藏改用底部悬浮坞 -->
+    <aside class="side-rail" aria-label="主导航">
+      <div class="brand-block">
+        <div class="brand-emblem neu-disc">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">首领助手</div>
+          <div class="brand-sub">Global · 国际服战术台</div>
+        </div>
+      </div>
+
+      <nav class="rail-nav" id="desktopNav"></nav>
+
+      <div class="rail-profile neu-inset" id="railProfileSummary"></div>
+    </aside>
+
+    <!-- 主内容视口 -->
+    <main class="main-stage">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <div class="mobile-brand-dot"></div>
+          <div>
+            <h1 class="page-heading" id="pageHeading">国际服阵型库</h1>
+            <p class="page-sub" id="pageSub">点一下直达游戏导入 · 零复制折腾</p>
+          </div>
+        </div>
+        <div class="top-bar-right">
+          <button class="neu-pill-btn profile-quick-btn" id="btnQuickVillage" type="button">
+            <span class="status-dot"></span>
+            <span id="topProfileBadge">TH16 · 已同步现状</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="view-container" id="viewRoot"></section>
+    </main>
+
+    <!-- 移动端底部悬浮拟态导航坞 -->
+    <nav class="bottom-dock" id="mobileNav" aria-label="底部导航"></nav>
+  </div>
+
+  <!-- 阵型高清预览模态框 -->
+  <div class="modal-backdrop hidden" id="previewModal" role="dialog" aria-modal="true">
+    <div class="modal-panel neu-card" id="previewModalBody"></div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div class="toast hidden" id="toastEl"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

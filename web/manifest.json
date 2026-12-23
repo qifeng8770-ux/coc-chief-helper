@@ -1,0 +1,22 @@
+{
+  "name": "部落冲突首领助手 · 国际服",
+  "short_name": "首领助手",
+  "description": "国际服部落冲突阵型一键直达导入、缺装备排雷配兵、村庄现状分析与闪震计算器",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#EDF1F7",
+  "theme_color": "#EDF1F7",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
