@@ -447,6 +447,41 @@ a {
 
 /* ==================== 阵型网格卡片 ==================== */
 
+.wx-tip-banner {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #FFF7E6, #F7E9CC);
+  border: 1px solid rgba(223, 142, 20, 0.3);
+  font-size: 12.5px;
+  color: #92400E;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.result-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 0 4px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.reset-filter-btn {
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--sapphire);
+}
+
+.backup-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .grid-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));

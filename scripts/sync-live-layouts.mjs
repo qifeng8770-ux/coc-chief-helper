@@ -84,10 +84,12 @@ export function parseDetailPage(html, { village, townHall, detailPath }) {
   if (village === 'home' && townHall >= 18) requiredDefenses.push('super_wizard_tower', 'revenge_tower');
   if (village === 'home' && townHall >= 19) requiredDefenses.push('spiky_tower', 'guardian_shrine');
 
-  const tagSet = new Set([`${prefix}${townHall}`, rawType.toUpperCase(), '真机实拍']);
+  const tagSet = new Set([`${prefix}${townHall}`, '真机实拍']);
   if (category === 'war') tagSet.add('部落战');
-  if (category === 'trophy') tagSet.add('冲杯');
+  if (category === 'cwl') tagSet.add('联赛');
+  if (category === 'trophy') tagSet.add('冲杯防御');
   if (category === 'farming') tagSet.add('护资源');
+  if (category === 'funny') tagSet.add('整活阵');
 
   return {
     id: `ccl_${prefix.toLowerCase()}${townHall}_${rawType}_${seqNum}`,

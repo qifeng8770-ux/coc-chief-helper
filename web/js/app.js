@@ -175,6 +175,9 @@ const state = {
     underleveledDefenses: Array.isArray(persisted.profile?.underleveledDefenses)
       ? persisted.profile.underleveledDefenses
       : [],
+    unknownNewEquipments: Array.isArray(persisted.profile?.unknownNewEquipments)
+      ? persisted.profile.unknownNewEquipments
+      : [],
     importedAt: Number(persisted.profile?.importedAt || 0)
   },
 
@@ -187,7 +190,12 @@ const state = {
   showJsonImportBox: !(Array.isArray(persisted.profile?.heroes) && persisted.profile.heroes.length > 0),
   vaultPasteDraft: '',
   vaultTitleDraft: '',
-  vaultNoteDraft: ''
+  vaultNoteDraft: '',
+  showRestoreBox: false,
+  restoreJsonDraft: '',
+  isWeChatBrowser: /MicroMessenger/i.test(navigator.userAgent || ''),
+  dismissWxBanner: false,
+  isComposing: false
 };
 
 function getLiveRemainingSec(timerSec) {
@@ -246,19 +254,19 @@ async function loadCloudSyncedLayouts() {
     if (!res.ok) return;
     const json = await res.json();
     if (json && Array.isArray(json.items) && json.items.length > 0) {
-      const merged = [...json.items, ...FALLBACK_LAYOUTS];
+      // 有真实阵型数据时直接替换掉演示占位数据，彻底避免点到无效示例链接
       const seen = new Set();
-      state.layouts = merged.filter((item) => {
+      state.layouts = json.items.filter((item) => {
         const key = item.copyUrl || item.id;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       });
       state.syncMeta = {
-        source: `实时阵型库 (${json.items.length}套真图)`,
+        source: `实时阵型库 (${state.layouts.length}套真图)`,
         updatedAt: json.updatedAt || ''
       };
-      if (state.activeTab === 'layouts') {
+      if (state.activeTab === 'layouts' || state.activeTab === 'vault') {
         renderCurrentView();
       }
     }
@@ -335,17 +343,95 @@ function getFilteredLayouts() {
   });
 }
 
+function renderLayoutCardsBlock() {
+  const f = state.layoutFilter;
+  const list = getFilteredLayouts();
+  const favSet = new Set(state.favoriteIds);
+  const missingDefSet = new Set(state.profile.missingDefenses);
+  const hasFilter =
+    f.village !== 'all' ||
+    f.townHall !== 'all' ||
+    f.category !== 'all' ||
+    f.keyword.trim() !== '' ||
+    f.matchMyDefenses;
+
+  const metaBar = `
+    <div class="result-meta-bar">
+      <span>共 ${list.length} 套国际服阵型${state.syncMeta.updatedAt ? ` · 更新 ${escapeHtml(state.syncMeta.updatedAt)}` : ''}</span>
+      ${hasFilter ? '<button type="button" class="neu-pill-btn reset-filter-btn" id="btnResetLayoutFilters">重置筛选</button>' : ''}
+    </div>
+  `;
+
+  if (list.length === 0) {
+    return `${metaBar}<div class="neu-card empty-box">
+      <div class="empty-title">暂无匹配的国际服阵型</div>
+      <div style="margin-bottom:14px">可以放宽大本等级或清除关键词，也支持在「私藏链接」保存自己找到的神阵。</div>
+      ${hasFilter ? '<button type="button" class="neu-btn neu-btn-sapphire" id="btnResetLayoutFilters">一键重置全部筛选</button>' : ''}
+    </div>`;
+  }
+
+  return `${metaBar}<div class="grid-cards">
+    ${list
+      .map((item) => {
+        const isFav = favSet.has(item.id);
+        const missingHit = (item.requiredDefenses || []).filter((d) => missingDefSet.has(d));
+        return `
+          <article class="neu-card layout-card">
+            <div class="layout-thumb-box" data-preview-layout="${escapeHtml(item.id)}">
+              <img class="layout-thumb" src="${escapeHtml(item.previewImage)}" alt="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='./assets/layouts/war-grid.png';" />
+              <div class="thumb-overlay-top">
+                <span class="glass-badge glass-badge-gold">${VILLAGE_PREFIX[item.village] || 'TH'}${item.townHall} · ${CATEGORY_LABEL[item.category] || '精选'}</span>
+                <span class="glass-badge">${item.source === 'live' ? '真机实拍' : '精选'}</span>
+              </div>
+            </div>
+            <div class="card-content">
+              <h3 class="card-title">${escapeHtml(item.title)}</h3>
+              <p class="card-desc">${escapeHtml(item.description)}</p>
+              <div class="tag-list">
+                ${
+                  missingHit.length > 0
+                    ? `<span class="pill pill-crimson">你缺少：${missingHit.map((k) => escapeHtml(DEFENSE_LABEL_MAP[k] || k)).join(' / ')}</span>`
+                    : `<span class="pill pill-emerald">当前防御可直接导入</span>`
+                }
+                ${(item.tags || []).slice(0, 3).map((t) => `<span class="pill pill-muted">#${escapeHtml(t)}</span>`).join('')}
+              </div>
+              <div class="card-actions">
+                <a class="neu-btn neu-btn-gold primary-link" href="${escapeHtml(item.copyUrl)}" target="_blank" rel="noopener" data-direct-launch="${escapeHtml(item.copyUrl)}">
+                  直达游戏导入
+                </a>
+                <button type="button" class="neu-btn icon-btn" title="复制链接" data-copy-url="${escapeHtml(item.copyUrl)}">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+                <button type="button" class="neu-btn icon-btn ${isFav ? 'fav-on' : ''}" title="收藏" data-toggle-fav="${escapeHtml(item.id)}">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('')}
+  </div>`;
+}
+
 function renderLayoutsView() {
   const f = state.layoutFilter;
   const thOptions =
     f.village === 'builder' || f.village === 'capital'
       ? ['all', 10, 9, 8, 7]
       : ['all', 19, 18, 17, 16, 15, 14, 13, 12];
-  const list = getFilteredLayouts();
-  const favSet = new Set(state.favoriteIds);
   const missingDefSet = new Set(state.profile.missingDefenses);
 
   return `
+    ${
+      state.isWeChatBrowser && !state.dismissWxBanner
+        ? `<div class="wx-tip-banner">
+             <span>检测到微信内打开：点右上角 <strong>···</strong> 选「在默认浏览器打开」，即可一键直达游戏导入。</span>
+             <button type="button" class="neu-pill-btn" id="btnDismissWx" style="padding:3px 10px;font-size:11.5px;flex-shrink:0">知道了</button>
+           </div>`
+        : ''
+    }
+
     <div class="neu-card filter-shell">
       <div class="search-toolbar">
         <div class="neu-inset search-wrap">
@@ -375,55 +461,7 @@ function renderLayoutsView() {
       </div>
     </div>
 
-    ${
-      list.length === 0
-        ? `<div class="neu-card empty-box">
-             <div class="empty-title">暂无匹配的国际服阵型</div>
-             <div>可以放宽大本等级，或前往「我的村庄」检查未建防御勾选。</div>
-           </div>`
-        : `<div class="grid-cards">
-            ${list
-              .map((item) => {
-                const isFav = favSet.has(item.id);
-                const missingHit = (item.requiredDefenses || []).filter((d) => missingDefSet.has(d));
-                return `
-                  <article class="neu-card layout-card">
-                    <div class="layout-thumb-box" data-preview-layout="${escapeHtml(item.id)}">
-                      <img class="layout-thumb" src="${escapeHtml(item.previewImage)}" alt="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='./assets/layouts/war-grid.png';" />
-                      <div class="thumb-overlay-top">
-                        <span class="glass-badge glass-badge-gold">${VILLAGE_PREFIX[item.village] || 'TH'}${item.townHall} · ${CATEGORY_LABEL[item.category] || '精选'}</span>
-                        <span class="glass-badge">${item.source === 'live' ? '真机实拍' : '精选'}</span>
-                      </div>
-                    </div>
-                    <div class="card-content">
-                      <h3 class="card-title">${escapeHtml(item.title)}</h3>
-                      <p class="card-desc">${escapeHtml(item.description)}</p>
-                      <div class="tag-list">
-                        ${
-                          missingHit.length > 0
-                            ? `<span class="pill pill-crimson">你缺少：${missingHit.map((k) => escapeHtml(DEFENSE_LABEL_MAP[k] || k)).join(' / ')}</span>`
-                            : `<span class="pill pill-emerald">当前防御可直接导入</span>`
-                        }
-                        ${(item.tags || []).slice(0, 3).map((t) => `<span class="pill pill-muted">#${escapeHtml(t)}</span>`).join('')}
-                      </div>
-                      <div class="card-actions">
-                        <a class="neu-btn neu-btn-gold primary-link" href="${escapeHtml(item.copyUrl)}" target="_blank" rel="noopener">
-                          直达游戏导入
-                        </a>
-                        <button type="button" class="neu-btn icon-btn" title="复制链接" data-copy-url="${escapeHtml(item.copyUrl)}">
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                        </button>
-                        <button type="button" class="neu-btn icon-btn ${isFav ? 'fav-on' : ''}" title="收藏" data-toggle-fav="${escapeHtml(item.id)}">
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                `;
-              })
-              .join('')}
-          </div>`
-    }
+    <div id="layoutGridWrap">${renderLayoutCardsBlock()}</div>
   `;
 }
 
@@ -763,8 +801,24 @@ function renderVillageView() {
          ${
            p.readyEpics && p.readyEpics.length > 0
              ? `<div style="font-size:12px;color:var(--text-soft)">
-                  <strong>已成型史诗装备（≥18级，${p.readyEpics.length}件）：</strong>
+                  <strong>已成型史诗（≥18级，${p.readyEpics.length}件）：</strong>
                   ${p.readyEpics.map((e) => `${escapeHtml(e.label)}(Lv.${e.level})`).join('、')}
+                </div>`
+             : ''
+         }
+         ${
+           p.lowLevelEpics && p.lowLevelEpics.length > 0
+             ? `<div style="font-size:12px;color:var(--crimson)">
+                  <strong>待冲档 / 未成型史诗（已自动排雷）：</strong>
+                  ${p.lowLevelEpics.map((e) => `${escapeHtml(e.label)}(${e.level > 0 ? 'Lv.' + e.level : '未解锁'})`).join('、')}
+                </div>`
+             : ''
+         }
+         ${
+           p.unknownNewEquipments && p.unknownNewEquipments.length > 0
+             ? `<div style="font-size:12px;color:var(--sapphire)">
+                  <strong>检测到最新版本装备：</strong>
+                  ${p.unknownNewEquipments.map((e) => `${escapeHtml(e.label)}(Lv.${e.level})`).join('、')}
                 </div>`
              : ''
          }
@@ -869,35 +923,49 @@ function renderVillageView() {
   `;
 }
 
+function renderVaultPreviewBadges() {
+  const preview = state.vaultPasteDraft.trim() ? parseShareLink(state.vaultPasteDraft) : null;
+  if (!preview) return '';
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap">
+    ${
+      preview.valid
+        ? `<span class="pill pill-emerald">识别成功</span>
+           <span class="pill pill-gold">${preview.kind === 'army' ? '配兵链接' : '阵型链接'}</span>
+           ${preview.townHall ? `<span class="pill pill-sapphire">${VILLAGE_PREFIX[preview.village] || 'TH'}${preview.townHall}</span>` : ''}`
+        : `<span class="pill pill-crimson">${escapeHtml(preview.reason)}</span>`
+    }
+  </div>`;
+}
+
 function renderVaultView() {
   const favSet = new Set(state.favoriteIds);
   const favLayouts = state.layouts.filter((l) => favSet.has(l.id));
   const favArmies = GLOBAL_ARMIES.filter((a) => favSet.has(a.id));
-  const preview = state.vaultPasteDraft.trim() ? parseShareLink(state.vaultPasteDraft) : null;
 
   return `
     <div class="two-col">
       <div class="neu-card panel-card">
         <div class="panel-head">
           <h3 class="panel-title">粘贴群聊 / Reddit / B站链接秒归档</h3>
-          <button type="button" class="neu-pill-btn" id="btnExportBackup">导出个人备份</button>
+          <div class="backup-actions">
+            <button type="button" class="neu-pill-btn" id="btnToggleRestoreBox">${state.showRestoreBox ? '收起恢复' : '导入备份'}</button>
+            <button type="button" class="neu-pill-btn" id="btnExportBackup">导出备份</button>
+          </div>
         </div>
 
-        <textarea class="neu-inset json-textarea" id="vaultPasteInput" placeholder="直接粘贴整段群聊文本或 https://link.clashofclans.com/... 链接，自动提取网址与大本等级">${escapeHtml(state.vaultPasteDraft)}</textarea>
-
         ${
-          preview
-            ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
-                 ${
-                   preview.valid
-                     ? `<span class="pill pill-emerald">识别成功</span>
-                        <span class="pill pill-gold">${preview.kind === 'army' ? '配兵链接' : '阵型链接'}</span>
-                        ${preview.townHall ? `<span class="pill pill-sapphire">${VILLAGE_PREFIX[preview.village] || 'TH'}${preview.townHall}</span>` : ''}`
-                     : `<span class="pill pill-crimson">${escapeHtml(preview.reason)}</span>`
-                 }
+          state.showRestoreBox
+            ? `<div class="neu-inset" style="padding:12px;display:flex;flex-direction:column;gap:10px">
+                 <div style="font-size:12px;color:var(--text-soft)">粘贴之前「导出备份」复制的 JSON，一键恢复村庄现状、收藏夹和私藏链接：</div>
+                 <textarea class="neu-card-sm json-textarea" style="min-height:86px;background:#F4F7FC" id="restoreJsonInput" placeholder="粘贴个人备份 JSON...">${escapeHtml(state.restoreJsonDraft)}</textarea>
+                 <button type="button" class="neu-btn neu-btn-sapphire" id="btnApplyRestoreBackup">确认恢复备份</button>
                </div>`
             : ''
         }
+
+        <textarea class="neu-inset json-textarea" id="vaultPasteInput" placeholder="直接粘贴整段群聊文本或 https://link.clashofclans.com/... 链接，自动提取网址与大本等级">${escapeHtml(state.vaultPasteDraft)}</textarea>
+
+        <div id="vaultPreviewSlot">${renderVaultPreviewBadges()}</div>
 
         <input class="neu-inset text-input" id="vaultTitleInput" placeholder="起个好记的名字（选填，例如：联赛防电靴16本）" value="${escapeHtml(state.vaultTitleDraft)}" />
         <input class="neu-inset text-input" id="vaultNoteInput" placeholder="备注（选填，例如：城堡放双冰人+弓箭）" value="${escapeHtml(state.vaultNoteDraft)}" />
@@ -968,22 +1036,27 @@ function openPreviewModal(layoutId) {
   body.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
       <span class="pill pill-gold">${VILLAGE_PREFIX[item.village] || 'TH'}${item.townHall} · ${CATEGORY_LABEL[item.category] || '精选'}</span>
-      <button type="button" class="neu-pill-btn" id="btnCloseModal">关闭</button>
+      <div style="display:flex;gap:8px">
+        <a class="neu-pill-btn" href="${escapeHtml(item.previewImage)}" target="_blank" rel="noopener">看超清原图</a>
+        <button type="button" class="neu-pill-btn" id="btnCloseModal">关闭</button>
+      </div>
     </div>
     <img class="modal-img" src="${escapeHtml(item.previewImage)}" alt="${escapeHtml(item.title)}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='./assets/layouts/war-grid.png';" />
     <h3 style="margin:0 0 8px;font-size:18px">${escapeHtml(item.title)}</h3>
     <p style="margin:0 0 14px;font-size:13.5px;color:var(--text-soft)">${escapeHtml(item.description)}</p>
     <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px">来源：${escapeHtml(item.author)} · 更新：${escapeHtml(item.updatedAt || '')}</div>
     <div style="display:flex;gap:10px">
-      <a class="neu-btn neu-btn-gold" style="flex:1" href="${escapeHtml(item.copyUrl)}" target="_blank" rel="noopener">直达游戏导入阵型</a>
+      <a class="neu-btn neu-btn-gold" style="flex:1" href="${escapeHtml(item.copyUrl)}" target="_blank" rel="noopener" data-direct-launch="${escapeHtml(item.copyUrl)}">直达游戏导入阵型</a>
       <button type="button" class="neu-btn" data-copy-url="${escapeHtml(item.copyUrl)}">复制链接</button>
     </div>
   `;
   modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
 }
 
 function closePreviewModal() {
   document.getElementById('previewModal').classList.add('hidden');
+  document.body.style.overflow = '';
 }
 
 function renderCurrentView() {
@@ -1045,6 +1118,32 @@ document.addEventListener('click', (e) => {
   const lcatBtn = e.target.closest('[data-layout-cat]');
   if (lcatBtn) {
     state.layoutFilter.category = lcatBtn.dataset.layoutCat;
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnDismissWx')) {
+    state.dismissWxBanner = true;
+    renderCurrentView();
+    return;
+  }
+
+  const launchLink = e.target.closest('[data-direct-launch]');
+  if (launchLink && state.isWeChatBrowser) {
+    copyText(
+      launchLink.dataset.directLaunch,
+      '微信内可能拦截直跳：链接已自动复制，请在默认浏览器打开！'
+    );
+  }
+
+  if (e.target.closest('#btnResetLayoutFilters')) {
+    state.layoutFilter = {
+      village: 'all',
+      townHall: 'all',
+      category: 'all',
+      keyword: '',
+      matchMyDefenses: false
+    };
     renderCurrentView();
     return;
   }
@@ -1202,8 +1301,14 @@ document.addEventListener('click', (e) => {
       state.profile.readyEpics = parsed.readyEpics;
       state.profile.lowLevelEpics = parsed.lowLevelEpics;
       state.profile.underleveledDefenses = parsed.underleveledDefenses;
+      state.profile.unknownNewEquipments = parsed.unknownNewEquipments || [];
       state.profile.importedAt = Date.now();
       state.showJsonImportBox = false;
+      // 自动把阵型库切到玩家当前大本（若有该大本阵型）
+      if (state.layouts.some((l) => l.village === 'home' && Number(l.townHall) === parsed.townHall)) {
+        state.layoutFilter.village = 'home';
+        state.layoutFilter.townHall = parsed.townHall;
+      }
       if (parsed.spellLevels.lightning) state.calc.lightningLevel = parsed.spellLevels.lightning;
       if (parsed.spellLevels.earthquake) state.calc.earthquakeLevel = parsed.spellLevels.earthquake;
       persistState();
@@ -1254,6 +1359,32 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  if (e.target.closest('#btnToggleRestoreBox')) {
+    state.showRestoreBox = !state.showRestoreBox;
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnApplyRestoreBackup')) {
+    try {
+      const obj = JSON.parse(state.restoreJsonDraft.trim());
+      if (!obj || typeof obj !== 'object') throw new Error('无效备份格式');
+      if (obj.profile && typeof obj.profile === 'object') {
+        state.profile = { ...state.profile, ...obj.profile };
+      }
+      if (Array.isArray(obj.favoriteIds)) state.favoriteIds = obj.favoriteIds;
+      if (Array.isArray(obj.customLinks)) state.customLinks = obj.customLinks;
+      state.restoreJsonDraft = '';
+      state.showRestoreBox = false;
+      persistState();
+      renderCurrentView();
+      showToast('个人备份已成功恢复！');
+    } catch (err) {
+      showToast('备份 JSON 无效，请确认完整粘贴');
+    }
+    return;
+  }
+
   if (e.target.closest('#btnExportBackup')) {
     const backup = JSON.stringify(
       {
@@ -1287,28 +1418,46 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// 输入事件绑定
+// 键盘 ESC 关闭预览弹窗
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closePreviewModal();
+  }
+});
+
+// 中文输入法防打断 + 局部 DOM 刷新（绝不重建输入框丢焦点）
+document.addEventListener('compositionstart', () => {
+  state.isComposing = true;
+});
+
+document.addEventListener('compositionend', (e) => {
+  state.isComposing = false;
+  if (e.target && e.target.id === 'layoutSearchInput') {
+    state.layoutFilter.keyword = e.target.value;
+    const wrap = document.getElementById('layoutGridWrap');
+    if (wrap) wrap.innerHTML = renderLayoutCardsBlock();
+  } else if (e.target && e.target.id === 'vaultPasteInput') {
+    state.vaultPasteDraft = e.target.value;
+    const slot = document.getElementById('vaultPreviewSlot');
+    if (slot) slot.innerHTML = renderVaultPreviewBadges();
+  }
+});
+
 document.addEventListener('input', (e) => {
   if (e.target.id === 'layoutSearchInput') {
     state.layoutFilter.keyword = e.target.value;
-    const cursor = e.target.selectionStart;
-    renderCurrentView();
-    const input = document.getElementById('layoutSearchInput');
-    if (input) {
-      input.focus();
-      input.setSelectionRange(cursor, cursor);
-    }
+    if (state.isComposing) return;
+    const wrap = document.getElementById('layoutGridWrap');
+    if (wrap) wrap.innerHTML = renderLayoutCardsBlock();
   } else if (e.target.id === 'villageJsonInput') {
     state.villageJsonDraft = e.target.value;
+  } else if (e.target.id === 'restoreJsonInput') {
+    state.restoreJsonDraft = e.target.value;
   } else if (e.target.id === 'vaultPasteInput') {
     state.vaultPasteDraft = e.target.value;
-    const cursor = e.target.selectionStart;
-    renderCurrentView();
-    const el = document.getElementById('vaultPasteInput');
-    if (el) {
-      el.focus();
-      el.setSelectionRange(cursor, cursor);
-    }
+    if (state.isComposing) return;
+    const slot = document.getElementById('vaultPreviewSlot');
+    if (slot) slot.innerHTML = renderVaultPreviewBadges();
   } else if (e.target.id === 'vaultTitleInput') {
     state.vaultTitleDraft = e.target.value;
   } else if (e.target.id === 'vaultNoteInput') {
