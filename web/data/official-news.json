@@ -13,7 +13,8 @@
       "tone": "sapphire",
       "publishDate": "2026-12-23",
       "thumbnail": "https://i1.ytimg.com/vi/TI4zruD-tjI/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/TI4zruD-tjI"
+      "url": "https://www.youtube.com/shorts/TI4zruD-tjI",
+      "isYoutube": true
     },
     {
       "id": "yt_K9ubfsziy1E",
@@ -24,7 +25,8 @@
       "tone": "sapphire",
       "publishDate": "2026-12-15",
       "thumbnail": "https://i4.ytimg.com/vi/K9ubfsziy1E/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/K9ubfsziy1E"
+      "url": "https://www.youtube.com/shorts/K9ubfsziy1E",
+      "isYoutube": true
     },
     {
       "id": "yt_3fb-j5DSO7Q",
@@ -35,7 +37,8 @@
       "tone": "sapphire",
       "publishDate": "2026-12-14",
       "thumbnail": "https://i4.ytimg.com/vi/3fb-j5DSO7Q/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/3fb-j5DSO7Q"
+      "url": "https://www.youtube.com/shorts/3fb-j5DSO7Q",
+      "isYoutube": true
     },
     {
       "id": "yt_A1fsuzVAd9c",
@@ -46,7 +49,8 @@
       "tone": "sapphire",
       "publishDate": "2026-12-13",
       "thumbnail": "https://i2.ytimg.com/vi/A1fsuzVAd9c/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/A1fsuzVAd9c"
+      "url": "https://www.youtube.com/shorts/A1fsuzVAd9c",
+      "isYoutube": true
     },
     {
       "id": "yt_dCxpxx_Yj5M",
@@ -57,7 +61,8 @@
       "tone": "elixir",
       "publishDate": "2026-12-12",
       "thumbnail": "https://i1.ytimg.com/vi/dCxpxx_Yj5M/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/dCxpxx_Yj5M"
+      "url": "https://www.youtube.com/shorts/dCxpxx_Yj5M",
+      "isYoutube": true
     },
     {
       "id": "yt_-GXuAzjICLY",
@@ -68,7 +73,8 @@
       "tone": "sapphire",
       "publishDate": "2026-12-11",
       "thumbnail": "https://i2.ytimg.com/vi/-GXuAzjICLY/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/-GXuAzjICLY"
+      "url": "https://www.youtube.com/shorts/-GXuAzjICLY",
+      "isYoutube": true
     },
     {
       "id": "yt_jFNgXoW4ul4",
@@ -79,7 +85,8 @@
       "tone": "elixir",
       "publishDate": "2026-12-10",
       "thumbnail": "https://i3.ytimg.com/vi/jFNgXoW4ul4/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/jFNgXoW4ul4"
+      "url": "https://www.youtube.com/shorts/jFNgXoW4ul4",
+      "isYoutube": true
     },
     {
       "id": "yt_lUkN5dXWOuo",
@@ -90,7 +97,8 @@
       "tone": "elixir",
       "publishDate": "2026-12-10",
       "thumbnail": "https://i1.ytimg.com/vi/lUkN5dXWOuo/hqdefault.jpg",
-      "url": "https://www.youtube.com/shorts/lUkN5dXWOuo"
+      "url": "https://www.youtube.com/shorts/lUkN5dXWOuo",
+      "isYoutube": true
     },
     {
       "id": "5adz7nRLbdtVgBku5Bqjo",
