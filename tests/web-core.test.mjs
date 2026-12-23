@@ -6,7 +6,7 @@ import { calcEarthquakeDamage, calculatePlan } from '../web/js/core/zap-quake.js
 import { getUpgradeAdvice } from '../web/js/core/upgrade-advisor.js';
 import { parseShareLink } from '../web/js/core/link-parser.js';
 import { extractDetailPaths, parseDetailPage } from '../scripts/sync-live-layouts.mjs';
-import { classifyNewsTag, extractArticlesFromNextHtml } from '../scripts/sync-official-news.mjs';
+import { classifyNewsTag, polishCocChinese, extractArticlesFromNextHtml } from '../scripts/sync-official-news.mjs';
 import { GLOBAL_ARMIES } from '../web/js/data/game-data.js';
 
 test('village-parser: accurately parses real TH19 JSON structure (900000xx equipment, 6 heroes, timers, weak defense)', () => {
@@ -122,6 +122,8 @@ test('sync-official-news: extracts Supercell blog articles from __NEXT_DATA__ an
   assert.equal(arts[0].tag, '版本更新');
   assert.equal(arts[0].publishDate, '2026-11-20');
   assert.equal(classifyNewsTag('Balance Changes', '/balance').tag, '平衡调整');
+  assert.equal(polishCocChinese('为什么 19 号市政厅的实验室如此繁忙？'), '为什么 19本大本营的实验室如此繁忙？');
+  assert.equal(polishCocChinese('全新设备稀有度即将上线氏族战联赛'), '全新英雄装备稀有度即将上线部落对战联赛');
 });
 
 test('game-data: has >=18 curated armies spanning TH12-TH19 with valid official CopyArmy links', () => {

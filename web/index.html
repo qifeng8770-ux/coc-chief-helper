@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./styles/neumorphism.css" />
+  <link rel="stylesheet" href="./styles/neumorphism.css?v=20261223-5" />
 </head>
 <body>
   <div class="app-shell">
@@ -45,10 +45,14 @@
             <p class="page-sub" id="pageSub">点一下直达游戏导入 · 零复制折腾</p>
           </div>
         </div>
-        <div class="top-bar-right">
+        <div class="top-bar-right" style="display:flex;align-items:center;gap:8px">
+          <button class="neu-pill-btn profile-quick-btn" id="btnTopNews" type="button" title="官方公告">
+            <span class="news-dot"></span>
+            <span>公告</span>
+          </button>
           <button class="neu-pill-btn profile-quick-btn" id="btnQuickVillage" type="button">
             <span class="status-dot"></span>
-            <span id="topProfileBadge">TH16 · 已同步现状</span>
+            <span id="topProfileBadge">TH19 · 已同步</span>
           </button>
         </div>
       </header>
@@ -68,6 +72,6 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toastEl"></div>
 
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=20261223-5"></script>
 </body>
 </html>

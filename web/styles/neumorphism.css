@@ -332,6 +332,14 @@ a {
   box-shadow: 0 0 0 3px var(--emerald-tint);
 }
 
+.news-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sapphire);
+  box-shadow: 0 0 0 3px var(--sapphire-tint);
+}
+
 /* ==================== 筛选条与胶囊 ==================== */
 
 .filter-shell {
@@ -533,10 +541,68 @@ a {
   background: #1E293B;
 }
 
-.load-more-wrap {
-  margin-top: 20px;
+.news-summary {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-soft);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.news-en-sub {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pagination-bar {
+  margin-top: 22px;
+  padding: 12px 14px;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.page-nums {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
   justify-content: center;
+}
+
+.page-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 12px;
+  border: var(--border-glow);
+  background: linear-gradient(145deg, #F5F8FC, #E4EAF3);
+  box-shadow: var(--shadow-out-sm);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.page-btn.active {
+  box-shadow: var(--shadow-in-sm);
+  color: var(--gold);
+  border-color: rgba(223, 142, 20, 0.35);
+}
+
+.page-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  box-shadow: none;
 }
 
 .grid-cards {

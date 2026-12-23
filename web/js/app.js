@@ -3,26 +3,27 @@ import {
   KEY_DEFENSES,
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES
-} from './data/game-data.js';
+} from './data/game-data.js?v=20261223-5';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson
-} from './core/village-parser.js';
+} from './core/village-parser.js?v=20261223-5';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   calculatePlan
-} from './core/zap-quake.js';
+} from './core/zap-quake.js?v=20261223-5';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js';
-import { parseShareLink } from './core/link-parser.js';
+} from './core/upgrade-advisor.js?v=20261223-5';
+import { parseShareLink } from './core/link-parser.js?v=20261223-5';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
+const LAYOUTS_PER_PAGE = 12;
 
 const NAV_ITEMS = [
   {
@@ -129,7 +130,7 @@ const state = {
   syncMeta: { source: '内置精选', updatedAt: '待云端首次同步' },
   officialNews: [],
   newsUpdatedAt: '',
-  layoutVisibleLimit: 24,
+  layoutPage: 1,
 
   // 阵型库筛选
   layoutFilter: {
@@ -303,8 +304,8 @@ function openNewsModal() {
   body.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
       <div>
-        <span class="pill pill-sapphire">Supercell 官方动态</span>
-        <span style="font-size:12px;color:var(--text-muted);margin-left:8px">每日云端自动更新 ${escapeHtml(state.newsUpdatedAt)}</span>
+        <span class="pill pill-sapphire">Supercell 官方动态 · 中文译览</span>
+        <span style="font-size:12px;color:var(--text-muted);margin-left:8px">点击卡片直达英文原文 · ${escapeHtml(state.newsUpdatedAt)}</span>
       </div>
       <button type="button" class="neu-pill-btn" id="btnCloseModal">关闭</button>
     </div>
@@ -316,13 +317,16 @@ function openNewsModal() {
                .map(
                  (n) => `
                  <a class="neu-card-sm news-card" href="${escapeHtml(n.url)}" target="_blank" rel="noopener">
-                   ${n.thumbnail ? `<img class="news-thumb" src="${escapeHtml(n.thumbnail)}" alt="${escapeHtml(n.title)}" loading="lazy" referrerpolicy="no-referrer" />` : ''}
+                   ${n.thumbnail ? `<img class="news-thumb" src="${escapeHtml(n.thumbnail)}" alt="${escapeHtml(n.titleZh || n.title)}" loading="lazy" referrerpolicy="no-referrer" />` : ''}
                    <div style="min-width:0;flex:1">
                      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
                        <span class="pill pill-${escapeHtml(n.tone || 'sapphire')}">${escapeHtml(n.tag || '官方公告')}</span>
                        <span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(n.publishDate || '')}</span>
+                       <span style="font-size:11px;color:var(--sapphire);margin-left:auto">原文 ↗</span>
                      </div>
-                     <div style="font-size:13.5px;font-weight:700;line-height:1.35;color:var(--text)">${escapeHtml(n.title)}</div>
+                     <div style="font-size:14px;font-weight:750;line-height:1.35;color:var(--text)">${escapeHtml(n.titleZh || n.title)}</div>
+                     ${n.summaryZh ? `<div class="news-summary">${escapeHtml(n.summaryZh)}</div>` : ''}
+                     ${n.titleEn && n.titleEn !== n.titleZh ? `<div class="news-en-sub">${escapeHtml(n.titleEn)}</div>` : ''}
                    </div>
                  </a>
                `
@@ -403,9 +407,27 @@ function getFilteredLayouts() {
   });
 }
 
+function buildPageNumbers(current, total) {
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages = new Set([1, total, current, current - 1, current + 1]);
+  const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i < sorted.length; i += 1) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) out.push('...');
+    out.push(sorted[i]);
+  }
+  return out;
+}
+
 function renderLayoutCardsBlock() {
   const f = state.layoutFilter;
   const list = getFilteredLayouts();
+  const totalPages = Math.max(1, Math.ceil(list.length / LAYOUTS_PER_PAGE));
+  if (state.layoutPage > totalPages) state.layoutPage = totalPages;
+  if (state.layoutPage < 1) state.layoutPage = 1;
+
   const favSet = new Set(state.favoriteIds);
   const missingDefSet = new Set(state.profile.missingDefenses);
   const hasFilter =
@@ -417,7 +439,7 @@ function renderLayoutCardsBlock() {
 
   const metaBar = `
     <div class="result-meta-bar">
-      <span>共 ${list.length} 套国际服阵型${state.syncMeta.updatedAt ? ` · 更新 ${escapeHtml(state.syncMeta.updatedAt)}` : ''}</span>
+      <span>共 ${list.length} 套阵型 · 第 ${state.layoutPage}/${totalPages} 页</span>
       ${hasFilter ? '<button type="button" class="neu-pill-btn reset-filter-btn" id="btnResetLayoutFilters">重置筛选</button>' : ''}
     </div>
   `;
@@ -430,8 +452,9 @@ function renderLayoutCardsBlock() {
     </div>`;
   }
 
-  const visibleList = list.slice(0, state.layoutVisibleLimit);
-  const remainingCount = Math.max(0, list.length - visibleList.length);
+  const startIdx = (state.layoutPage - 1) * LAYOUTS_PER_PAGE;
+  const visibleList = list.slice(startIdx, startIdx + LAYOUTS_PER_PAGE);
+  const pageButtons = buildPageNumbers(state.layoutPage, totalPages);
 
   return `${metaBar}<div class="grid-cards">
     ${visibleList
@@ -475,8 +498,20 @@ function renderLayoutCardsBlock() {
       })
       .join('')}
   </div>${
-    remainingCount > 0
-      ? `<div class="load-more-wrap"><button type="button" class="neu-btn neu-btn-sapphire" id="btnLoadMoreLayouts">加载更多阵型（还有 ${remainingCount} 套）</button></div>`
+    totalPages > 1
+      ? `<div class="neu-card pagination-bar" id="layoutPagination">
+           <button type="button" class="page-btn" data-layout-page="${state.layoutPage - 1}" ${state.layoutPage <= 1 ? 'disabled' : ''}>上一页</button>
+           <div class="page-nums">
+             ${pageButtons
+               .map((p) =>
+                 p === '...'
+                   ? '<span style="color:var(--text-muted);padding:0 4px">…</span>'
+                   : `<button type="button" class="page-btn ${p === state.layoutPage ? 'active' : ''}" data-layout-page="${p}">${p}</button>`
+               )
+               .join('')}
+           </div>
+           <button type="button" class="page-btn" data-layout-page="${state.layoutPage + 1}" ${state.layoutPage >= totalPages ? 'disabled' : ''}>下一页</button>
+         </div>`
       : ''
   }`;
 }
@@ -505,7 +540,7 @@ function renderLayoutsView() {
         ? `<div class="neu-card-sm news-ticker" id="btnOpenNewsModal">
              <div class="news-ticker-left">
                <span class="pill pill-${escapeHtml(latestNews.tone || 'sapphire')}" style="flex-shrink:0">${escapeHtml(latestNews.tag || '官方动态')}</span>
-               <span class="news-ticker-title">${escapeHtml(latestNews.title)}</span>
+               <span class="news-ticker-title">${escapeHtml(latestNews.titleZh || latestNews.title)}</span>
              </div>
              <span style="font-size:12px;font-weight:700;color:var(--sapphire);flex-shrink:0">全部(${state.officialNews.length}) ›</span>
            </div>`
@@ -1179,15 +1214,17 @@ document.addEventListener('click', (e) => {
     return;
   }
 
-  if (e.target.closest('#btnOpenNewsModal')) {
+  if (e.target.closest('#btnOpenNewsModal') || e.target.closest('#btnTopNews')) {
     openNewsModal();
     return;
   }
 
-  if (e.target.closest('#btnLoadMoreLayouts')) {
-    state.layoutVisibleLimit += 24;
+  const pageBtn = e.target.closest('[data-layout-page]');
+  if (pageBtn && !pageBtn.disabled) {
+    state.layoutPage = Number(pageBtn.dataset.layoutPage);
     const wrap = document.getElementById('layoutGridWrap');
     if (wrap) wrap.innerHTML = renderLayoutCardsBlock();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
 
@@ -1196,7 +1233,7 @@ document.addEventListener('click', (e) => {
   if (vBtn) {
     state.layoutFilter.village = vBtn.dataset.layoutVillage;
     state.layoutFilter.townHall = 'all';
-    state.layoutVisibleLimit = 24;
+    state.layoutPage = 1;
     renderCurrentView();
     return;
   }
@@ -1204,7 +1241,7 @@ document.addEventListener('click', (e) => {
   const lthBtn = e.target.closest('[data-layout-th]');
   if (lthBtn) {
     state.layoutFilter.townHall = lthBtn.dataset.layoutTh;
-    state.layoutVisibleLimit = 24;
+    state.layoutPage = 1;
     renderCurrentView();
     return;
   }
@@ -1212,7 +1249,7 @@ document.addEventListener('click', (e) => {
   const lcatBtn = e.target.closest('[data-layout-cat]');
   if (lcatBtn) {
     state.layoutFilter.category = lcatBtn.dataset.layoutCat;
-    state.layoutVisibleLimit = 24;
+    state.layoutPage = 1;
     renderCurrentView();
     return;
   }
@@ -1239,6 +1276,7 @@ document.addEventListener('click', (e) => {
       keyword: '',
       matchMyDefenses: false
     };
+    state.layoutPage = 1;
     renderCurrentView();
     return;
   }
@@ -1541,6 +1579,7 @@ document.addEventListener('compositionend', (e) => {
 document.addEventListener('input', (e) => {
   if (e.target.id === 'layoutSearchInput') {
     state.layoutFilter.keyword = e.target.value;
+    state.layoutPage = 1;
     if (state.isComposing) return;
     const wrap = document.getElementById('layoutGridWrap');
     if (wrap) wrap.innerHTML = renderLayoutCardsBlock();
