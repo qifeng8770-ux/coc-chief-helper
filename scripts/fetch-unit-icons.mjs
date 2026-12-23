@@ -23,14 +23,23 @@ const WIKI_API = 'https://clashofclans.fandom.com/api.php';
 const UA = 'Mozilla/5.0';
 
 const WIKI_FILE_OVERRIDES = {
-  'P.E.K.K.A': 'File:Avatar_P.E.K.K.A.png',
+  'P.E.K.K.A': 'File:Avatar_P.E.K.K.A.png'
+};
+
+// 仅当 Wiki 确实不存在官方小队头像/信息图/页面主图时，才允许回退到基础兵种头像
+const SQUAD_FALLBACK_OVERRIDES = {
   'Barch Squad': 'File:Avatar_Barbarian.png',
+  'Giant Wizard Squad': 'File:Avatar_Giant.png',
+  'Wall Breaker Squad': 'File:Avatar_Wall_Breaker.png',
+  'Minion Squad': 'File:Avatar_Minion.png',
+  'Balloon Squad': 'File:Avatar_Balloon.png',
+  'Golem Witch Squad': 'File:Avatar_Golem.png',
+  'Hog Rider Squad': 'File:Avatar_Hog_Rider.png',
   'Miner Squad': 'File:Avatar_Miner.png',
   'Healer Squad': 'File:Avatar_Healer.png',
-  'Balloon Squad': 'File:Avatar_Balloon.png',
-  'Dragon Squad': 'File:Avatar_Dragon.png',
-  'Hog Squad': 'File:Avatar_Hog_Rider.png',
-  'Wizard Squad': 'File:Avatar_Wizard.png'
+  'P.E.K.K.A Titan Squad': 'File:Avatar_P.E.K.K.A.png',
+  'Dragons Squad': 'File:Avatar_Dragon.png',
+  'Baby Dragon Squad': 'File:Avatar_Baby_Dragon.png'
 };
 
 // 闪震计算器 11 座核心防守建筑 Wiki 图标（优先取满级/代表级清晰外观）
@@ -106,7 +115,9 @@ async function queryWikiPageThumbs(pageTitles) {
 }
 
 async function downloadBatch(entries, outDir, useSips) {
-  const allFileTitles = [...new Set(entries.flatMap((e) => [e.primary, e.fallback]))];
+  const allFileTitles = [
+    ...new Set(entries.flatMap((e) => [e.primary, e.fallback, e.tertiary].filter(Boolean)))
+  ];
   const fileUrlMap = await queryWikiImageUrls(allFileTitles);
 
   const missingNames = entries
@@ -125,7 +136,11 @@ async function downloadBatch(entries, outDir, useSips) {
         const idx = cursor;
         cursor += 1;
         const e = entries[idx];
-        const imgUrl = fileUrlMap.get(e.primary) || fileUrlMap.get(e.fallback) || pageThumbMap.get(e.name);
+        const imgUrl =
+          fileUrlMap.get(e.primary) ||
+          fileUrlMap.get(e.fallback) ||
+          pageThumbMap.get(e.name) ||
+          (e.tertiary ? fileUrlMap.get(e.tertiary) : undefined);
         if (!imgUrl) {
           missing += 1;
           continue;
@@ -179,7 +194,8 @@ async function main() {
     const under = t.name.replace(/\s+/g, '_');
     const primary = WIKI_FILE_OVERRIDES[t.name] || `File:Avatar_${under}.png`;
     const fallback = `File:${under}_info.png`;
-    unitEntries.push({ key: `u_${shortId}`, name: t.name, primary, fallback });
+    const tertiary = SQUAD_FALLBACK_OVERRIDES[t.name];
+    unitEntries.push({ key: `u_${shortId}`, name: t.name, primary, fallback, tertiary });
   }
 
   for (const s of staticJson.spells || []) {

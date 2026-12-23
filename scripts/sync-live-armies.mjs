@@ -68,16 +68,28 @@ const HERO_SHORT_NAME = {
 };
 
 const TROOP_CN = {
+  // 普通圣水兵种
   Barbarian: '野蛮人',
   Archer: '弓箭手',
-  Giant: '巨人',
   Goblin: '哥布林',
+  Giant: '巨人',
   'Wall Breaker': '炸弹人',
   Balloon: '气球兵',
   Wizard: '法师',
   Healer: '天使',
   Dragon: '飞龙',
   'P.E.K.K.A': '皮卡超人',
+  'Baby Dragon': '飞龙宝宝',
+  Miner: '掘地矿工',
+  'Electro Dragon': '雷电飞龙',
+  Yeti: '雪怪',
+  'Dragon Rider': '龙骑士',
+  'Electro Titan': '雷电泰坦',
+  'Root Rider': '根蔓骑士',
+  Thrower: '投矛手',
+  'Meteor Golem': '流星石人',
+
+  // 暗黑重油兵种
   Minion: '亡灵',
   'Hog Rider': '野猪骑士',
   Valkyrie: '瓦基丽武神',
@@ -85,44 +97,33 @@ const TROOP_CN = {
   Witch: '女巫',
   'Lava Hound': '熔岩猎犬',
   Bowler: '巨石投手',
-  'Baby Dragon': '飞龙宝宝',
-  Miner: '掘地矿工',
-  'Electro Dragon': '雷电飞龙',
-  Yeti: '雪怪',
   'Ice Golem': '冰人',
-  'Dragon Rider': '龙骑士',
-  'Electro Titan': '雷电泰坦',
-  'Apprentice Warden': '学徒守护者',
-  'Root Rider': '根蔓骑士',
-  Druid: '德鲁伊',
-  Thrower: '投矛手',
-  Furnace: '熔炉',
   Headhunter: '猎头英雄',
-  'Sneaky Goblin': '隐秘哥布林',
+  'Apprentice Warden': '学徒守护者',
+  'Ruin Witch': '遗迹女巫',
+  Druid: '德鲁伊',
+  Furnace: '熔炉',
+
+  // 超级兵种
   'Super Barbarian': '超级野蛮人',
   'Super Archer': '超级弓箭手',
   'Super Wall Breaker': '超级炸弹人',
-  'Super Witch': '超级女巫',
-  'Super Bowler': '超级巨石投手',
-  'Super Dragon': '超级飞龙',
-  'Super Yeti': '超级雪怪',
-  'Super Minion': '超级亡灵',
-  'Super Miner': '超级矿工',
-  'Super Valkyrie': '超级武神',
-  'Super Hog Rider': '超级野猪',
-  'Super Wizard': '超级法师',
   'Super Giant': '超级巨人',
+  'Sneaky Goblin': '隐秘哥布林',
+  'Super Miner': '超级矿工',
   'Rocket Balloon': '火箭气球',
   'Inferno Dragon': '地狱飞龙',
+  'Super Valkyrie': '超级武神',
+  'Super Witch': '超级女巫',
   'Ice Hound': '寒冰猎犬',
-  'Meteor Golem': '流星石人',
-  'Barch Squad': '蛮弓军团',
-  'Miner Squad': '矿工军团',
-  'Healer Squad': '天使军团',
-  'Balloon Squad': '气球军团',
-  'Dragon Squad': '飞龙军团',
-  'Hog Squad': '野猪军团',
-  'Wizard Squad': '法师军团',
+  'Super Bowler': '超级巨石投手',
+  'Super Dragon': '超级飞龙',
+  'Super Wizard': '超级法师',
+  'Super Minion': '超级亡灵',
+  'Super Hog Rider': '超级野猪',
+  'Super Yeti': '超级雪怪',
+
+  // 攻城机器
   'Wall Wrecker': '攻城战车',
   'Battle Blimp': '攻城飞艇',
   'Stone Slammer': '攻城大气球',
@@ -130,7 +131,157 @@ const TROOP_CN = {
   'Log Launcher': '攻城滚木车',
   'Flame Flinger': '烈焰战车',
   'Battle Drill': '攻城钻机',
-  'Troop Launcher': '部队发射器'
+  'Troop Launcher': '部队发射器',
+  'Sky Wagon': '天空战车',
+
+  // 19 本军团兵营 12 种小队兵种
+  'Barch Squad': '蛮弓小队',
+  'Giant Wizard Squad': '胖法小队',
+  'Wall Breaker Squad': '炸弹小队',
+  'Minion Squad': '亡灵小队',
+  'Balloon Squad': '气球小队',
+  'Golem Witch Squad': '石巫小队',
+  'Hog Rider Squad': '野猪小队',
+  'Miner Squad': '矿工小队',
+  'Healer Squad': '天使小队',
+  'P.E.K.K.A Titan Squad': '皮卡泰坦小队',
+  'Dragons Squad': '飞龙小队',
+  'Baby Dragon Squad': '龙宝小队',
+
+  // 限时活动兵种（覆盖 static_data.json 全部家乡 seasonal troops）
+  'Ice Wizard': '寒冰法师',
+  'Battle Ram': '攻城槌',
+  'Royal Ghost': '皇家幽灵',
+  'Pumpkin Barbarian': '南瓜野蛮人',
+  'Giant Skeleton': '骷髅巨人',
+  'Skeleton Barrel': '骷髅气球',
+  'M.E.C.H.A': '机甲战士',
+  'Party Wizard': '派对法师',
+  'Ram Rider': '蛮羊骑士',
+  Barcher: '蛮弓混合兵',
+  'Witch Golem': '石巫混合兵',
+  'Hog Wizard': '猪法混合兵',
+  Lavaloon: '狗球混合兵',
+  'C.O.O.K.I.E': '饼干皮卡',
+  Firecracker: '烟花炮手',
+  'Azure Dragon': '苍龙',
+  'Barbarian Kicker': '足球野蛮人',
+  'Giant Thrower': '巨型投手',
+  'Broom Witch': '扫帚女巫',
+  'Ice Minion': '寒冰亡灵',
+  'Debt Collector': '讨债哥布林',
+  'Snake Barrel': '毒蛇木桶',
+  'Giant Giant': '超级巨巨人',
+  'K.A.N.E': '凯恩机甲',
+  'The Disarmer': '缴械瓦基丽',
+  YEETer: '抛投雪怪',
+  'Elephant Rider': '象骑士',
+  'Yeti Undertaker': '掘墓雪怪',
+  'Totem Thrower': '图腾投手'
+};
+
+// 按 static_data.json 家乡兵种真实短 ID（_id - 4000000）全量映射兜底
+const TROOP_CN_BY_ID = {
+  0: '野蛮人',
+  1: '弓箭手',
+  2: '哥布林',
+  3: '巨人',
+  4: '炸弹人',
+  5: '气球兵',
+  6: '法师',
+  7: '天使',
+  8: '飞龙',
+  9: '皮卡超人',
+  10: '亡灵',
+  11: '野猪骑士',
+  12: '瓦基丽武神',
+  13: '戈仑石人',
+  15: '女巫',
+  17: '熔岩猎犬',
+  22: '巨石投手',
+  23: '飞龙宝宝',
+  24: '掘地矿工',
+  26: '超级野蛮人',
+  27: '超级弓箭手',
+  28: '超级炸弹人',
+  29: '超级巨人',
+  30: '寒冰法师',
+  45: '攻城槌',
+  47: '皇家幽灵',
+  48: '南瓜野蛮人',
+  50: '骷髅巨人',
+  51: '攻城战车',
+  52: '攻城飞艇',
+  53: '雪怪',
+  55: '隐秘哥布林',
+  56: '超级矿工',
+  57: '火箭气球',
+  58: '冰人',
+  59: '雷电飞龙',
+  61: '骷髅气球',
+  62: '攻城大气球',
+  63: '地狱飞龙',
+  64: '超级武神',
+  65: '龙骑士',
+  66: '超级女巫',
+  67: '机甲战士',
+  72: '派对法师',
+  75: '攻城训练营',
+  76: '寒冰猎犬',
+  80: '超级巨石投手',
+  81: '超级飞龙',
+  82: '猎头英雄',
+  83: '超级法师',
+  84: '超级亡灵',
+  87: '攻城滚木车',
+  91: '烈焰战车',
+  92: '攻城钻机',
+  94: '蛮羊骑士',
+  95: '雷电泰坦',
+  97: '学徒守护者',
+  98: '超级野猪',
+  101: '蛮弓混合兵',
+  102: '石巫混合兵',
+  103: '猪法混合兵',
+  104: '狗球混合兵',
+  109: '遗迹女巫',
+  110: '根蔓骑士',
+  118: '饼干皮卡',
+  119: '烟花炮手',
+  120: '苍龙',
+  121: '足球野蛮人',
+  122: '巨型投手',
+  123: '德鲁伊',
+  125: '扫帚女巫',
+  130: '寒冰亡灵',
+  132: '投矛手',
+  135: '部队发射器',
+  136: '讨债哥布林',
+  142: '毒蛇木桶',
+  147: '超级雪怪',
+  150: '熔炉',
+  156: '超级巨巨人',
+  157: '凯恩机甲',
+  158: '缴械瓦基丽',
+  159: '抛投雪怪',
+  167: '流星石人',
+  177: '流星石人',
+  185: '象骑士',
+  188: '天空战车',
+  190: '掘墓雪怪',
+  194: '图腾投手',
+  195: '蛮弓小队',
+  196: '胖法小队',
+  197: '炸弹小队',
+  198: '亡灵小队',
+  199: '气球小队',
+  200: '石巫小队',
+  201: '野猪小队',
+  202: '矿工小队',
+  203: '天使小队',
+  204: '皮卡泰坦小队',
+  205: '飞龙小队',
+  206: '龙宝小队'
 };
 
 const SPELL_CN = {
@@ -139,6 +290,7 @@ const SPELL_CN = {
   'Rage Spell': '狂暴法术',
   'Jump Spell': '弹跳法术',
   'Freeze Spell': '冰冻法术',
+  "Santa's Surprise": '圣诞奇袭',
   'Poison Spell': '毒药法术',
   'Earthquake Spell': '地震法术',
   'Haste Spell': '急速法术',
@@ -148,6 +300,7 @@ const SPELL_CN = {
   'Invisibility Spell': '隐身法术',
   'Recall Spell': '召回法术',
   'Overgrowth Spell': '根蔓覆地法术',
+  'Bag of Frostmites': '冰螨袋法术',
   'Revive Spell': '复活法术',
   'Ice Block Spell': '冰块法术',
   'Totem Spell': '图腾法术',
@@ -155,7 +308,32 @@ const SPELL_CN = {
   'Heroic Spell': '英勇法术'
 };
 
-const AIR_KEYWORDS = ['Dragon', 'Balloon', 'Lava Hound', 'Minion', 'Dragon Rider', 'Electro Dragon', 'Super Dragon', 'Super Minion'];
+// 按 static_data.json 全部法术真实短 ID（_id - 26000000）全量映射兜底
+const SPELL_CN_BY_ID = {
+  0: '闪电法术',
+  1: '治疗法术',
+  2: '狂暴法术',
+  3: '弹跳法术',
+  5: '冰冻法术',
+  6: '圣诞奇袭',
+  9: '毒药法术',
+  10: '地震法术',
+  11: '急速法术',
+  16: '镜像法术',
+  17: '骷髅法术',
+  28: '蝙蝠法术',
+  35: '隐身法术',
+  53: '召回法术',
+  70: '根蔓覆地法术',
+  73: '冰螨袋法术',
+  98: '复活法术',
+  109: '冰块法术',
+  120: '图腾法术',
+  123: '狂怒法术',
+  153: '英勇法术'
+};
+
+const AIR_KEYWORDS = ['Dragon', 'Balloon', 'Lava Hound', 'Ice Hound', 'Minion', 'Dragon Rider', 'Electro Dragon', 'Super Dragon', 'Super Minion', 'Lavaloon', 'Broom Witch'];
 
 export function decodeArmyParam(armyParam, staticLookup) {
   const { troopByShortId, spellByShortId } = staticLookup;
@@ -177,18 +355,22 @@ export function decodeArmyParam(armyParam, staticLookup) {
     const shortId = Number(m[2]);
     const meta = troopByShortId[shortId];
     const enName = meta?.name || `兵种#${shortId}`;
-    const cnName = TROOP_CN[enName] || enName;
-    const isSiege = Boolean(meta?.is_siege || /Wrecker|Blimp|Slammer|Barracks|Launcher|Flinger|Drill/i.test(enName));
+    const cnName = TROOP_CN[enName] || TROOP_CN_BY_ID[shortId] || enName;
+    const isSiege = Boolean(
+      meta?.is_siege ||
+        meta?.production_building === 'Workshop' ||
+        /Wrecker|Blimp|Slammer|Barracks|Launcher|Flinger|Drill|Wagon/i.test(enName)
+    );
     if (isSiege) {
       siegeMachines.push(cnName);
       continue;
     }
-    if (meta?.is_super || /^Super |^Sneaky /i.test(enName)) {
+    if (meta?.is_super || meta?.super_troop || /^Super |^Sneaky /i.test(enName)) {
       hasSuperTroop = true;
     }
     const space = Number(meta?.housing_space || 0) * count;
     housingSpace += space;
-    if (AIR_KEYWORDS.some((k) => enName.includes(k))) {
+    if (meta?.is_flying || AIR_KEYWORDS.some((k) => enName.includes(k))) {
       airSpace += space;
     }
     troops.push({ name: cnName, count, icon: `./assets/units/u_${shortId}.png` });
@@ -203,7 +385,7 @@ export function decodeArmyParam(armyParam, staticLookup) {
     const shortId = Number(m[2]);
     const meta = spellByShortId[shortId];
     const enName = meta?.name || `法术#${shortId}`;
-    const cnName = SPELL_CN[enName] || enName;
+    const cnName = SPELL_CN[enName] || SPELL_CN_BY_ID[shortId] || enName;
     spellSpace += Number(meta?.housing_space || 1) * count;
     spells.push({ name: cnName, count, icon: `./assets/units/s_${shortId}.png` });
   }
@@ -276,7 +458,7 @@ async function main() {
 
   const troopByShortId = {};
   for (const t of staticJson.troops || []) {
-    if (t.village === 'home' || t._id >= 4000000) {
+    if (t.village === 'home') {
       const shortId = Number(t._id) - 4000000;
       if (shortId >= 0) troopByShortId[shortId] = t;
     }

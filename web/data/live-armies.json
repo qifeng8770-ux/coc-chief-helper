@@ -34,7 +34,7 @@
           "icon": "./assets/units/u_5.png"
         },
         {
-          "name": "矿工军团",
+          "name": "矿工小队",
           "count": 2,
           "icon": "./assets/units/u_202.png"
         },
@@ -44,7 +44,7 @@
           "icon": "./assets/units/u_28.png"
         },
         {
-          "name": "蛮弓军团",
+          "name": "蛮弓小队",
           "count": 2,
           "icon": "./assets/units/u_195.png"
         },
@@ -54,7 +54,7 @@
           "icon": "./assets/units/u_55.png"
         },
         {
-          "name": "天使军团",
+          "name": "天使小队",
           "count": 1,
           "icon": "./assets/units/u_203.png"
         }
@@ -109,7 +109,9 @@
         "rocket_backpack",
         "revenge_deck"
       ],
-      "requiredConditions": [],
+      "requiredConditions": [
+        "super_troop"
+      ],
       "alternativeTip": "原教学视频由 iTzu 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
@@ -176,7 +178,7 @@
     {
       "id": "live_army_itzu_2026-12-20_3",
       "townHall": 19,
-      "style": "hybrid",
+      "style": "air",
       "difficulty": "进阶",
       "title": "这就是排名1的火球手的攻击方式！国王斯瓦格是荒谬的！",
       "summary": "iTzu 实测分享（2026-12-20）：一键导入完整兵种、法术、英雄与装备配置。",
@@ -279,7 +281,7 @@
       "alternativeTip": "原教学视频由 iTzu 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
-          "name": "Hog Rider Squad",
+          "name": "野猪小队",
           "count": 6,
           "icon": "./assets/units/u_201.png"
         },
@@ -289,7 +291,7 @@
           "icon": "./assets/units/u_1.png"
         },
         {
-          "name": "蛮弓军团",
+          "name": "蛮弓小队",
           "count": 2,
           "icon": "./assets/units/u_195.png"
         },
@@ -342,7 +344,7 @@
     {
       "id": "live_army_itzu_2026-12-17_5",
       "townHall": 19,
-      "style": "ground",
+      "style": "hybrid",
       "difficulty": "进阶",
       "title": "最简单最强的无小队策略 - 8 个治疗者和 8 个投掷者",
       "summary": "iTzu 实测分享（2026-12-17）：一键导入完整兵种、法术、英雄与装备配置。",
@@ -370,7 +372,7 @@
           "icon": "./assets/units/u_132.png"
         },
         {
-          "name": "Ruin Witch",
+          "name": "遗迹女巫",
           "count": 3,
           "icon": "./assets/units/u_109.png"
         },
@@ -475,12 +477,12 @@
           "icon": "./assets/units/u_10.png"
         },
         {
-          "name": "矿工军团",
+          "name": "矿工小队",
           "count": 2,
           "icon": "./assets/units/u_202.png"
         },
         {
-          "name": "蛮弓军团",
+          "name": "蛮弓小队",
           "count": 2,
           "icon": "./assets/units/u_195.png"
         }
@@ -536,7 +538,7 @@
       "alternativeTip": "原教学视频由 iTzu 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
-          "name": "蛮弓军团",
+          "name": "蛮弓小队",
           "count": 4,
           "icon": "./assets/units/u_195.png"
         },
@@ -546,12 +548,12 @@
           "icon": "./assets/units/u_5.png"
         },
         {
-          "name": "矿工军团",
+          "name": "矿工小队",
           "count": 2,
           "icon": "./assets/units/u_202.png"
         },
         {
-          "name": "天使军团",
+          "name": "天使小队",
           "count": 1,
           "icon": "./assets/units/u_203.png"
         },
@@ -609,7 +611,7 @@
     {
       "id": "live_army_itzu_2026-12-15_8",
       "townHall": 17,
-      "style": "hybrid",
+      "style": "air",
       "difficulty": "进阶",
       "title": "新17本大本营记录传奇2中的传奇装备",
       "summary": "iTzu 实测分享（2026-12-15）：一键导入完整兵种、法术、英雄与装备配置。",
@@ -776,7 +778,7 @@
     {
       "id": "live_army_blueprintcoc_2026-12-13_16",
       "townHall": 13,
-      "style": "ground",
+      "style": "hybrid",
       "difficulty": "进阶",
       "title": "2027 年 TH13 三大攻击策略 |部落冲突（方案 2）",
       "summary": "Blueprint CoC 实测分享（2026-12-13）：一键导入完整兵种、法术、英雄与装备配置。",
@@ -919,7 +921,7 @@
       "difficulty": "进阶",
       "title": "使用各个联赛的最佳策略轻松晋级！（方案 1）",
       "summary": "iTzu 实测分享（2026-12-11）：一键导入完整兵种、法术、英雄与装备配置。",
-      "housingSpace": 353,
+      "housingSpace": 352,
       "spellSpace": 11,
       "requiredEquipments": [
         "action_figure",
@@ -937,12 +939,12 @@
           "icon": "./assets/units/u_147.png"
         },
         {
-          "name": "Ruin Witch",
+          "name": "遗迹女巫",
           "count": 2,
           "icon": "./assets/units/u_109.png"
         },
         {
-          "name": "蛮弓军团",
+          "name": "蛮弓小队",
           "count": 2,
           "icon": "./assets/units/u_195.png"
         },
@@ -952,7 +954,7 @@
           "icon": "./assets/units/u_1.png"
         },
         {
-          "name": "天使军团",
+          "name": "天使小队",
           "count": 1,
           "icon": "./assets/units/u_203.png"
         },
@@ -999,7 +1001,7 @@
       "difficulty": "进阶",
       "title": "使用各个联赛的最佳策略轻松晋级！（方案 2）",
       "summary": "iTzu 实测分享（2026-12-11）：一键导入完整兵种、法术、英雄与装备配置。",
-      "housingSpace": 177,
+      "housingSpace": 176,
       "spellSpace": 11,
       "requiredEquipments": [
         "action_figure",
@@ -1012,22 +1014,22 @@
       "alternativeTip": "原教学视频由 iTzu 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
-          "name": "P.E.K.K.A Titan Squad",
+          "name": "皮卡泰坦小队",
           "count": 4,
           "icon": "./assets/units/u_204.png"
         },
         {
-          "name": "Ruin Witch",
+          "name": "遗迹女巫",
           "count": 2,
           "icon": "./assets/units/u_109.png"
         },
         {
-          "name": "蛮弓军团",
+          "name": "蛮弓小队",
           "count": 2,
           "icon": "./assets/units/u_195.png"
         },
         {
-          "name": "天使军团",
+          "name": "天使小队",
           "count": 1,
           "icon": "./assets/units/u_203.png"
         },
@@ -1075,7 +1077,7 @@
     {
       "id": "live_army_blueprintcoc_2026-12-07_18",
       "townHall": 16,
-      "style": "ground",
+      "style": "hybrid",
       "difficulty": "中等",
       "title": "TH16在战争中是TH19的三倍？ 2027 年最佳 TH16 战争攻击策略 |部落冲突",
       "summary": "Blueprint CoC 实测分享（2026-12-07）：一键导入完整兵种、法术、英雄与装备配置。",
@@ -1163,7 +1165,7 @@
       "difficulty": "进阶",
       "title": "19本大本营 次攻击最大化 - 小队策略！（方案 1）",
       "summary": "Judo Sloth 实测分享（2026-11-16）：一键导入完整兵种、法术、英雄与装备配置。",
-      "housingSpace": 153,
+      "housingSpace": 152,
       "spellSpace": 11,
       "requiredEquipments": [
         "revenge_deck",
@@ -1172,7 +1174,9 @@
         "spiky_ball",
         "snake_bracelet"
       ],
-      "requiredConditions": [],
+      "requiredConditions": [
+        "super_troop"
+      ],
       "alternativeTip": "原教学视频由 Judo Sloth 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
@@ -1181,7 +1185,7 @@
           "icon": "./assets/units/u_57.png"
         },
         {
-          "name": "P.E.K.K.A Titan Squad",
+          "name": "皮卡泰坦小队",
           "count": 4,
           "icon": "./assets/units/u_204.png"
         },
@@ -1201,7 +1205,7 @@
           "icon": "./assets/units/u_5.png"
         },
         {
-          "name": "Wall Breaker Squad",
+          "name": "炸弹小队",
           "count": 2,
           "icon": "./assets/units/u_197.png"
         },
@@ -1238,7 +1242,7 @@
           "icon": "./assets/units/s_2.png"
         }
       ],
-      "siegeMachine": "烈焰战车 / 攻城训练营",
+      "siegeMachine": "烈焰战车 / 天空战车",
       "heroesHint": "龙爵(雷电獠牙+复仇牌组) · 女王(巨石箭+动作人偶) · 咏王(英雄火炬+永恒书卷) · 蛮王(尖刺足球+蛇形手环)",
       "copyUrl": "https://link.clashofclans.com/en?action=CopyArmy&army=h7p17e59_60-1p11e16_48-2p7e19_4-0p4e14_32i1x135-1x64-1x147-1x5-1x87d1x35-1x5-1x2u2x82-1x12-2x1-2x5-1x203-1x206-1x10-2x197-4x57-4x204-1x91-1x188-1x75s1x53-2x35-1x9-1x153-2x2",
       "videoUrl": "https://www.youtube.com/watch?v=53BjQTHygOI",
@@ -1253,7 +1257,7 @@
       "difficulty": "进阶",
       "title": "19本大本营 次攻击最大化 - 小队策略！（方案 2）",
       "summary": "Judo Sloth 实测分享（2026-11-16）：一键导入完整兵种、法术、英雄与装备配置。",
-      "housingSpace": 353,
+      "housingSpace": 352,
       "spellSpace": 11,
       "requiredEquipments": [
         "action_figure",
@@ -1261,7 +1265,9 @@
         "rocket_backpack",
         "revenge_deck"
       ],
-      "requiredConditions": [],
+      "requiredConditions": [
+        "super_troop"
+      ],
       "alternativeTip": "原教学视频由 Judo Sloth 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
@@ -1275,7 +1281,7 @@
           "icon": "./assets/units/u_57.png"
         },
         {
-          "name": "Dragons Squad",
+          "name": "飞龙小队",
           "count": 2,
           "icon": "./assets/units/u_205.png"
         },
@@ -1327,7 +1333,7 @@
           "icon": "./assets/units/s_2.png"
         }
       ],
-      "siegeMachine": "攻城大气球 / 攻城训练营",
+      "siegeMachine": "攻城大气球 / 天空战车",
       "heroesHint": "女王(巨箭+动作人偶) · 咏王(永恒书卷+治疗书) · 闰土(追踪飞盾+火箭长矛) · 龙爵(火箭背包+复仇牌组)",
       "copyUrl": "https://link.clashofclans.com/en?action=CopyArmy&army=h1p9e17_48-2m1p16e4_34-4p10e6_13-7p4e53_60i1x62-1x81-1x63-1x5d1x2-1x5-1x120u2x205-4x57-1x63-1x17-2x10-1x1-5x8-1x62-1x188-1x75s2x70-1x98-2x5-1x10-1x2",
       "videoUrl": "https://www.youtube.com/watch?v=53BjQTHygOI",
@@ -1359,7 +1365,7 @@
       "alternativeTip": "原教学视频由 Judo Sloth 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
-          "name": "Golem Witch Squad",
+          "name": "石巫小队",
           "count": 4,
           "icon": "./assets/units/u_200.png"
         },
@@ -1374,12 +1380,12 @@
           "icon": "./assets/units/u_5.png"
         },
         {
-          "name": "天使军团",
+          "name": "天使小队",
           "count": 1,
           "icon": "./assets/units/u_203.png"
         },
         {
-          "name": "Ruin Witch",
+          "name": "遗迹女巫",
           "count": 1,
           "icon": "./assets/units/u_109.png"
         },
@@ -1426,7 +1432,7 @@
       "difficulty": "进阶",
       "title": "19本大本营 次攻击最大化 - 小队策略！（方案 4）",
       "summary": "Judo Sloth 实测分享（2026-11-16）：一键导入完整兵种、法术、英雄与装备配置。",
-      "housingSpace": 177,
+      "housingSpace": 176,
       "spellSpace": 11,
       "requiredEquipments": [
         "spiky_ball",
@@ -1436,11 +1442,13 @@
         "fireball",
         "revenge_deck"
       ],
-      "requiredConditions": [],
+      "requiredConditions": [
+        "super_troop"
+      ],
       "alternativeTip": "原教学视频由 Judo Sloth 发布，点击下方「看视频教程」可查看详细下兵节奏。",
       "troops": [
         {
-          "name": "P.E.K.K.A Titan Squad",
+          "name": "皮卡泰坦小队",
           "count": 4,
           "icon": "./assets/units/u_204.png"
         },
@@ -1465,12 +1473,12 @@
           "icon": "./assets/units/u_5.png"
         },
         {
-          "name": "Wall Breaker Squad",
+          "name": "炸弹小队",
           "count": 2,
           "icon": "./assets/units/u_197.png"
         },
         {
-          "name": "天使军团",
+          "name": "天使小队",
           "count": 1,
           "icon": "./assets/units/u_203.png"
         }
