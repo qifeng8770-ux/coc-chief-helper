@@ -1,9 +1,97 @@
 {
   "updatedAt": "2026-12-23",
-  "source": "supercell.com/en/games/clashofclans/blog",
+  "source": "Supercell 官方博客 + Clash of Clans 官方频道",
   "translated": true,
-  "count": 12,
+  "count": 16,
   "items": [
+    {
+      "id": "yt_TI4zruD-tjI",
+      "titleEn": "Take direct control of your Heroes in a special challenge campaign across multiple levels!",
+      "titleZh": "在跨多个关卡的特殊挑战活动中直接控制你的英雄！",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方视频",
+      "tone": "sapphire",
+      "publishDate": "2026-12-23",
+      "thumbnail": "https://i1.ytimg.com/vi/TI4zruD-tjI/hqdefault.jpg",
+      "url": "https://www.youtube.com/shorts/TI4zruD-tjI"
+    },
+    {
+      "id": "yt_K9ubfsziy1E",
+      "titleEn": "Frost Age Skins are available now! ❄️",
+      "titleZh": "冰霜时代皮肤现已上市！ ❄️",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方视频",
+      "tone": "sapphire",
+      "publishDate": "2026-12-15",
+      "thumbnail": "https://i4.ytimg.com/vi/K9ubfsziy1E/hqdefault.jpg",
+      "url": "https://www.youtube.com/shorts/K9ubfsziy1E"
+    },
+    {
+      "id": "yt_3fb-j5DSO7Q",
+      "titleEn": "Somebody please hide the Blizzard Axe",
+      "titleZh": "请有人把暴雪战斧头藏起来",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方视频",
+      "tone": "sapphire",
+      "publishDate": "2026-12-14",
+      "thumbnail": "https://i4.ytimg.com/vi/3fb-j5DSO7Q/hqdefault.jpg",
+      "url": "https://www.youtube.com/shorts/3fb-j5DSO7Q"
+    },
+    {
+      "id": "yt_A1fsuzVAd9c",
+      "titleEn": "The Winter Warden Skin is out now!",
+      "titleZh": "冬季守望者皮肤现已推出！",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方视频",
+      "tone": "sapphire",
+      "publishDate": "2026-12-13",
+      "thumbnail": "https://i2.ytimg.com/vi/A1fsuzVAd9c/hqdefault.jpg",
+      "url": "https://www.youtube.com/shorts/A1fsuzVAd9c"
+    },
+    {
+      "id": "yt_dCxpxx_Yj5M",
+      "titleEn": "Here's how to make the most of the Craft Event and unlock the Blizzard Axe! 🥶",
+      "titleZh": "以下是如何充分利用工坊锻造活动并解锁暴雪战斧！ 🥶",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方活动",
+      "tone": "elixir",
+      "publishDate": "2026-12-12",
+      "thumbnail": "https://i1.ytimg.com/vi/dCxpxx_Yj5M/hqdefault.jpg",
+      "url": "https://www.youtube.com/shorts/dCxpxx_Yj5M"
+    },
+    {
+      "id": "yt_-GXuAzjICLY",
+      "titleEn": "Dashing through the snow, allegedly. Not a single footprint in sight. Meet the Dark Wood Queen!",
+      "titleZh": "据说是在雪地里冲刺。看不见一个脚印。来认识一下黑木女王吧！",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方视频",
+      "tone": "sapphire",
+      "publishDate": "2026-12-11",
+      "thumbnail": "https://i2.ytimg.com/vi/-GXuAzjICLY/hqdefault.jpg",
+      "url": "https://www.youtube.com/shorts/-GXuAzjICLY"
+    },
+    {
+      "id": "yt_jFNgXoW4ul4",
+      "titleEn": "The new Craft Event is here! Watch the latest Clash On to find out how to forge the Blizzard Axe. 🥶",
+      "titleZh": "新的工坊锻造活动来了！观看最新的《冲突》，了解如何锻造暴雪战斧头。 🥶",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方活动",
+      "tone": "elixir",
+      "publishDate": "2026-12-10",
+      "thumbnail": "https://i3.ytimg.com/vi/jFNgXoW4ul4/hqdefault.jpg",
+      "url": "https://www.youtube.com/shorts/jFNgXoW4ul4"
+    },
+    {
+      "id": "yt_lUkN5dXWOuo",
+      "titleEn": "The new Craft Event is here! Gather your materials and forge your own Legendary Equipment.",
+      "titleZh": "新的工坊锻造活动来了！收集你的材料并打造你自己的传奇装备。",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方活动",
+      "tone": "elixir",
+      "publishDate": "2026-12-10",
+      "thumbnail": "https://i1.ytimg.com/vi/lUkN5dXWOuo/hqdefault.jpg",
+      "url": "https://www.youtube.com/shorts/lUkN5dXWOuo"
+    },
     {
       "id": "5adz7nRLbdtVgBku5Bqjo",
       "titleEn": "Fire Up The Forge: It’s Time For The Craft Event!",
@@ -91,50 +179,6 @@
       "publishDate": "2026-11-10",
       "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/7MrSovXmI1PTRl3INauwCc/db4be6dd8bc0b15d3dabfd096b6243fb/Heroes_-_Inbox_Thumbnail_evergreenV3_900x506.png",
       "url": "https://supercell.com/en/games/clashofclans/blog/news/troop-spotlight-super-yeti"
-    },
-    {
-      "id": "3H4uUMNbGqGwYLUpmHR1QM",
-      "titleEn": "Clash of Titans Is Hot Off The Press",
-      "titleZh": "《泰坦之战》备受媒体关注",
-      "summaryZh": "号角过后，蜂群而来。来自世界各地的建造者都在为 Hammer Jam 打卡，泰坦铸造厂正在点燃锻造炉，用攻城机器的废料锻造英雄皮肤",
-      "tag": "官方公告",
-      "tone": "sapphire",
-      "publishDate": "2026-11-01",
-      "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/7DSAI81ZDMjqefDbchnMiv/f18d85ef8ac1684ee21bee048bb0f677/HJ_inbox_900x506.png",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/clash-of-titans-is-hot-off-the-press"
-    },
-    {
-      "id": "2S9g1ee4xhHuppeeQIvNrW",
-      "titleEn": "Balance Changes Incoming: October 2026",
-      "titleZh": "余额变化即将到来：2026 年 10 月",
-      "summaryZh": "嘿，酋长，我们正在做一些平衡性的改变，让一些最强的选项重新回归正轨，并为落后的部队和装备提供一些提升。这是什么",
-      "tag": "平衡调整",
-      "tone": "crimson",
-      "publishDate": "2026-10-17",
-      "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/hbUILQfMK7pYhleJgrPiP/351d03ad62cf1ba750bd0208782552a5/20250918_-_Inbox_Thumbnail_evergreenV1_900x506.png",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/balance-changes-incoming-october-2026"
-    },
-    {
-      "id": "7b1fRktB3KssMGoyg28Aap",
-      "titleEn": "A Word on the new Home Village Screen",
-      "titleZh": "新家乡屏幕上的一句话",
-      "summaryZh": "嘿，酋长，感谢所有对新界面分享反馈的人。我们一直在阅读您的评论，我们希望解决您提出的一些问题和挫败感",
-      "tag": "官方公告",
-      "tone": "sapphire",
-      "publishDate": "2026-10-15",
-      "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/4h9t4Xbcz7yHVTTIbgo9KL/44c365dc0a10296a8777dc67a198e243/20250918_-_Inbox_Thumbnail_evergreenV5_900x506_.png",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/a-word-on-the-new-home-village-screen"
-    },
-    {
-      "id": "4ySn2sriksXwBBzUB9K30j",
-      "titleEn": "We’ve revamped the Clash of Clans User Interface",
-      "titleZh": "我们改进了《部落冲突》的用户界面",
-      "summaryZh": "嘿，酋长，《部落冲突》的用户界面正在全面重做。用户界面是指位于村庄边缘的每个按钮、栏和图标。战斗",
-      "tag": "官方公告",
-      "tone": "sapphire",
-      "publishDate": "2026-10-08",
-      "thumbnail": "https://clashofclans.inbox.supercell.com/lqe2co20rkhw/7aTH59oCjIQ0GM5soXebqL/0da794614af860873194ee9332fd0cdf/20250918_-_Inbox_Thumbnail_evergreenV2_900x506.png",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/weve-revamped-the-clash-of-clans-user-interface"
     }
   ]
 }

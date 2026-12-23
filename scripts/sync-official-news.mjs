@@ -21,6 +21,9 @@ const PAGES = [
   'https://supercell.com/en/games/clashofclans/blog/page/2/'
 ];
 
+const OFFICIAL_YT_FEED =
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UCD1Em4q90ZUK2R5HKesszJg';
+
 export function classifyNewsTag(title = '', linkUrl = '') {
   const lower = `${title} ${linkUrl}`.toLowerCase();
   if (lower.includes('release-notes') || lower.includes('patch') || lower.includes('update') || lower.includes('town hall')) {
@@ -51,6 +54,7 @@ export function polishCocChinese(text = '') {
     .replace(/点燃熔炉|启动熔炉/g, '点燃锻造炉')
     .replace(/设备稀有度/g, '英雄装备稀有度')
     .replace(/新设备/g, '新英雄装备')
+    .replace(/暴风雪斧|暴雪斧/g, '暴雪战斧')
     .replace(/全球聊天/g, '世界聊天')
     .replace(/\s+/g, ' ')
     .trim();
@@ -80,6 +84,39 @@ export function extractArticlesFromNextHtml(html) {
         url
       };
     });
+}
+
+export function extractYoutubeEntriesFromXml(xml) {
+  const entries = [];
+  const regex = /<entry>([\s\S]*?)<\/entry>/g;
+  let match;
+  while ((match = regex.exec(xml)) !== null) {
+    const block = match[1];
+    const id = block.match(/<yt:videoId>([^<]+)<\/yt:videoId>/)?.[1] || '';
+    const titleEn = (block.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '')
+      .replace(/&amp;/g, '&')
+      .replace(/&#39;/g, "'")
+      .replace(/&quot;/g, '"')
+      .trim();
+    const url = block.match(/<link rel="alternate" href="([^"]+)"/)?.[1] || '';
+    const publishDate = (block.match(/<published>([^<]+)<\/published>/)?.[1] || '').slice(0, 10);
+    const thumbnail = block.match(/<media:thumbnail url="([^"]+)"/)?.[1] || '';
+    if (!titleEn || !url) continue;
+    const meta = classifyNewsTag(titleEn, url);
+    entries.push({
+      id: `yt_${id || publishDate}`,
+      titleEn,
+      titleZh: titleEn,
+      summaryZh: '来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。',
+      tag: meta.tag === '官方公告' ? '官方视频' : meta.tag,
+      tone: meta.tone,
+      publishDate,
+      thumbnail,
+      url,
+      isYoutube: true
+    });
+  }
+  return entries;
 }
 
 async function fetchArticleLeadEn(articleUrl) {
@@ -180,26 +217,44 @@ async function main() {
     }
   }
 
+  // 2. 补充拉取《部落冲突》官方 YouTube 频道日更动态（覆盖皮肤/挑战/新装备最新实况）
+  try {
+    const ytRes = await fetch(OFFICIAL_YT_FEED, { headers: { 'User-Agent': UA } });
+    if (ytRes.ok) {
+      const xml = await ytRes.text();
+      for (const item of extractYoutubeEntriesFromXml(xml).slice(0, 8)) {
+        if (seen.has(item.url)) continue;
+        seen.add(item.url);
+        collected.push(item);
+      }
+    }
+  } catch (err) {
+    console.warn(`[skip yt feed]: ${err.message}`);
+  }
+
   collected.sort((a, b) => (b.publishDate || '').localeCompare(a.publishDate || ''));
-  const topArticles = collected.slice(0, 12);
+  const topArticles = collected.slice(0, 16);
 
   for (const art of topArticles) {
     const cached = cacheByUrl.get(art.url);
     if (cached) {
       art.titleZh = cached.titleZh;
-      art.summaryZh = cached.summaryZh || '';
+      art.summaryZh = cached.summaryZh || art.summaryZh || '';
       continue;
     }
     art.titleZh = await translateFreeToZh(art.titleEn);
-    const leadEn = await fetchArticleLeadEn(art.url);
-    if (leadEn && leadEn.toLowerCase() !== art.titleEn.toLowerCase()) {
-      art.summaryZh = await translateFreeToZh(leadEn);
+    if (!art.isYoutube) {
+      const leadEn = await fetchArticleLeadEn(art.url);
+      if (leadEn && leadEn.toLowerCase() !== art.titleEn.toLowerCase()) {
+        art.summaryZh = await translateFreeToZh(leadEn);
+      }
     }
+    delete art.isYoutube;
   }
 
   const output = {
     updatedAt: new Date().toISOString().slice(0, 10),
-    source: 'supercell.com/en/games/clashofclans/blog',
+    source: 'Supercell 官方博客 + Clash of Clans 官方频道',
     translated: true,
     count: topArticles.length,
     items: topArticles
