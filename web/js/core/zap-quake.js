@@ -86,6 +86,15 @@ export const BUILDINGS = [
     ]
   },
   {
+    id: 'firecracker_tower',
+    name: '爆竹之塔',
+    shortName: '爆竹塔',
+    tip: 'TH19 高血新防御，血量厚，1 瓶地震可大幅减少所需闪电数量',
+    levels: [
+      { level: 1, hp: 6500 }, { level: 2, hp: 6700 }
+    ]
+  },
+  {
     id: 'monolith',
     name: '巨石碑',
     shortName: '巨石碑',
@@ -116,6 +125,23 @@ export const BUILDINGS = [
     ]
   }
 ];
+
+export function applyDynamicGameStats(stats) {
+  if (!stats || typeof stats !== 'object') return;
+  if (stats.lightningDamage && typeof stats.lightningDamage === 'object') {
+    for (const [lv, dmg] of Object.entries(stats.lightningDamage)) {
+      if (Number(dmg) > 0) LIGHTNING_DAMAGE[Number(lv)] = Number(dmg);
+    }
+  }
+  if (stats.defenseLevels && typeof stats.defenseLevels === 'object') {
+    for (const building of BUILDINGS) {
+      const nextLevels = stats.defenseLevels[building.id];
+      if (Array.isArray(nextLevels) && nextLevels.length > 0) {
+        building.levels = nextLevels.map((l) => ({ level: Number(l.level), hp: Number(l.hp) }));
+      }
+    }
+  }
+}
 
 export function getEarthquakeTotalPercent(eqLevel, eqCount) {
   const base = EARTHQUAKE_PERCENT[eqLevel];

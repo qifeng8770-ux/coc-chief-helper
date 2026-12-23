@@ -1,0 +1,695 @@
+{
+  "updatedAt": "2026-12-23",
+  "source": "assets.clashk.ing/static_data.json",
+  "maxTownHall": 19,
+  "lightningDamage": {
+    "1": 150,
+    "2": 180,
+    "3": 210,
+    "4": 240,
+    "5": 270,
+    "6": 320,
+    "7": 400,
+    "8": 480,
+    "9": 560,
+    "10": 600,
+    "11": 640,
+    "12": 680,
+    "13": 720,
+    "14": 760
+  },
+  "defenseLevels": {
+    "air_defense": [
+      {
+        "level": 10,
+        "hp": 1400
+      },
+      {
+        "level": 11,
+        "hp": 1500
+      },
+      {
+        "level": 12,
+        "hp": 1650
+      },
+      {
+        "level": 13,
+        "hp": 1750
+      },
+      {
+        "level": 14,
+        "hp": 1850
+      },
+      {
+        "level": 15,
+        "hp": 1950
+      },
+      {
+        "level": 16,
+        "hp": 2050
+      },
+      {
+        "level": 17,
+        "hp": 2150
+      }
+    ],
+    "inferno": [
+      {
+        "level": 6,
+        "hp": 3000
+      },
+      {
+        "level": 7,
+        "hp": 3300
+      },
+      {
+        "level": 8,
+        "hp": 3700
+      },
+      {
+        "level": 9,
+        "hp": 4000
+      },
+      {
+        "level": 10,
+        "hp": 4400
+      },
+      {
+        "level": 11,
+        "hp": 4800
+      },
+      {
+        "level": 12,
+        "hp": 5100
+      }
+    ],
+    "scattershot": [
+      {
+        "level": 1,
+        "hp": 3600
+      },
+      {
+        "level": 2,
+        "hp": 4200
+      },
+      {
+        "level": 3,
+        "hp": 4800
+      },
+      {
+        "level": 4,
+        "hp": 5100
+      },
+      {
+        "level": 5,
+        "hp": 5410
+      },
+      {
+        "level": 6,
+        "hp": 5600
+      },
+      {
+        "level": 7,
+        "hp": 5800
+      }
+    ],
+    "firespitter": [
+      {
+        "level": 1,
+        "hp": 4500
+      },
+      {
+        "level": 2,
+        "hp": 5000
+      },
+      {
+        "level": 3,
+        "hp": 5300
+      }
+    ],
+    "super_wizard_tower": [
+      {
+        "level": 1,
+        "hp": 6000
+      },
+      {
+        "level": 2,
+        "hp": 6300
+      }
+    ],
+    "revenge_tower": [
+      {
+        "level": 1,
+        "hp": 5800
+      },
+      {
+        "level": 2,
+        "hp": 6200
+      }
+    ],
+    "spiky_tower": [
+      {
+        "level": 1,
+        "hp": 5959
+      },
+      {
+        "level": 2,
+        "hp": 6363
+      }
+    ],
+    "firecracker_tower": [
+      {
+        "level": 1,
+        "hp": 6500
+      },
+      {
+        "level": 2,
+        "hp": 6700
+      }
+    ],
+    "monolith": [
+      {
+        "level": 1,
+        "hp": 4747
+      },
+      {
+        "level": 2,
+        "hp": 5050
+      },
+      {
+        "level": 3,
+        "hp": 5353
+      },
+      {
+        "level": 4,
+        "hp": 5656
+      },
+      {
+        "level": 5,
+        "hp": 5959
+      }
+    ],
+    "xbow": [
+      {
+        "level": 8,
+        "hp": 4000
+      },
+      {
+        "level": 9,
+        "hp": 4200
+      },
+      {
+        "level": 10,
+        "hp": 4400
+      },
+      {
+        "level": 11,
+        "hp": 4600
+      },
+      {
+        "level": 12,
+        "hp": 4800
+      },
+      {
+        "level": 13,
+        "hp": 5000
+      },
+      {
+        "level": 14,
+        "hp": 5450
+      }
+    ],
+    "air_sweeper": [
+      {
+        "level": 4,
+        "hp": 900
+      },
+      {
+        "level": 5,
+        "hp": 950
+      },
+      {
+        "level": 6,
+        "hp": 1000
+      },
+      {
+        "level": 7,
+        "hp": 1050
+      }
+    ]
+  },
+  "equipmentsById": {
+    "90000000": {
+      "name": "Barbarian Puppet",
+      "hero": "Barbarian King",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000001": {
+      "name": "Rage Vial",
+      "hero": "Barbarian King",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000002": {
+      "name": "Archer Puppet",
+      "hero": "Archer Queen",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000003": {
+      "name": "Invisibility Vial",
+      "hero": "Archer Queen",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000004": {
+      "name": "Eternal Tome",
+      "hero": "Grand Warden",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000005": {
+      "name": "Life Gem",
+      "hero": "Grand Warden",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000006": {
+      "name": "Seeking Shield",
+      "hero": "Royal Champion",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000007": {
+      "name": "Royal Gem",
+      "hero": "Royal Champion",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000008": {
+      "name": "Earthquake Boots",
+      "hero": "Barbarian King",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000009": {
+      "name": "Hog Rider Puppet",
+      "hero": "Royal Champion",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000010": {
+      "name": "Giant Gauntlet",
+      "hero": "Barbarian King",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000011": {
+      "name": "Vampstache",
+      "hero": "Barbarian King",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000012": {
+      "name": "Haste Vial",
+      "hero": "Royal Champion",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000013": {
+      "name": "Rocket Spear",
+      "hero": "Royal Champion",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000014": {
+      "name": "Spiky Ball",
+      "hero": "Barbarian King",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000015": {
+      "name": "Frozen Arrow",
+      "hero": "Archer Queen",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000016": {
+      "name": "Monolith Arrow",
+      "hero": "Archer Queen",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000017": {
+      "name": "Giant Arrow",
+      "hero": "Archer Queen",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000019": {
+      "name": "Heroic Torch",
+      "hero": "Grand Warden",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000020": {
+      "name": "Healer Puppet",
+      "hero": "Archer Queen",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000022": {
+      "name": "Fireball",
+      "hero": "Grand Warden",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000024": {
+      "name": "Rage Gem",
+      "hero": "Grand Warden",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000032": {
+      "name": "Snake Bracelet",
+      "hero": "Barbarian King",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000034": {
+      "name": "Healing Tome",
+      "hero": "Grand Warden",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000035": {
+      "name": "Dark Crown",
+      "hero": "Minion Prince",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000039": {
+      "name": "Magic Mirror",
+      "hero": "Archer Queen",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000040": {
+      "name": "Electro Boots",
+      "hero": "Royal Champion",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000041": {
+      "name": "Lavaloon Puppet",
+      "hero": "Grand Warden",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000042": {
+      "name": "Henchmen Puppet",
+      "hero": "Minion Prince",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000043": {
+      "name": "Dark Orb",
+      "hero": "Minion Prince",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000044": {
+      "name": "Metal Pants",
+      "hero": "Minion Prince",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000047": {
+      "name": "Noble Iron",
+      "hero": "Minion Prince",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000048": {
+      "name": "Action Figure",
+      "hero": "Archer Queen",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000049": {
+      "name": "Meteor Staff",
+      "hero": "Minion Prince",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000050": {
+      "name": "Frost Flake",
+      "hero": "Royal Champion",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000051": {
+      "name": "Stick Horse",
+      "hero": "Barbarian King",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000052": {
+      "name": "Fire Heart",
+      "hero": "Dragon Duke",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000053": {
+      "name": "Rocket Backpack",
+      "hero": "Dragon Duke",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000056": {
+      "name": "Stun Blaster",
+      "hero": "Dragon Duke",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000057": {
+      "name": "Flame Blower",
+      "hero": "Dragon Duke",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000059": {
+      "name": "Electro Fangs",
+      "hero": "Dragon Duke",
+      "rarity": "common",
+      "maxLevel": 18
+    },
+    "90000060": {
+      "name": "Revenge Deck",
+      "hero": "Dragon Duke",
+      "rarity": "epic",
+      "maxLevel": 27
+    },
+    "90000061": {
+      "name": "Portal Pendant",
+      "hero": "Minion Prince",
+      "rarity": "epic",
+      "maxLevel": 27
+    }
+  },
+  "troopStats": {
+    "野蛮人": {
+      "maxLevel": 14,
+      "dps": 54,
+      "hp": 330
+    },
+    "弓箭手": {
+      "maxLevel": 15,
+      "dps": 49,
+      "hp": 80
+    },
+    "哥布林": {
+      "maxLevel": 11,
+      "dps": 92,
+      "hp": 186
+    },
+    "巨人": {
+      "maxLevel": 15,
+      "dps": 124,
+      "hp": 3600
+    },
+    "炸弹人": {
+      "maxLevel": 15,
+      "dps": 134,
+      "hp": 180
+    },
+    "气球兵": {
+      "maxLevel": 14,
+      "dps": 350,
+      "hp": 1600
+    },
+    "法师": {
+      "maxLevel": 15,
+      "dps": 330,
+      "hp": 350
+    },
+    "天使": {
+      "maxLevel": 12,
+      "dps": -84,
+      "hp": 2200
+    },
+    "飞龙": {
+      "maxLevel": 14,
+      "dps": 450,
+      "hp": 6300
+    },
+    "皮卡超人": {
+      "maxLevel": 14,
+      "dps": 1100,
+      "hp": 10000
+    },
+    "亡灵": {
+      "maxLevel": 15,
+      "dps": 100,
+      "hp": 150
+    },
+    "野猪骑士": {
+      "maxLevel": 16,
+      "dps": 275,
+      "hp": 2150
+    },
+    "瓦基丽武神": {
+      "maxLevel": 13,
+      "dps": 272,
+      "hp": 3400
+    },
+    "戈仑石人": {
+      "maxLevel": 16,
+      "dps": 140,
+      "hp": 11800
+    },
+    "女巫": {
+      "maxLevel": 9,
+      "dps": 300,
+      "hp": 750
+    },
+    "熔岩猎犬": {
+      "maxLevel": 9,
+      "dps": 26,
+      "hp": 11000
+    },
+    "巨石投手": {
+      "maxLevel": 11,
+      "dps": 180,
+      "hp": 1050
+    },
+    "飞龙宝宝": {
+      "maxLevel": 13,
+      "dps": 195,
+      "hp": 2500
+    },
+    "掘地矿工": {
+      "maxLevel": 13,
+      "dps": 215,
+      "hp": 2350
+    },
+    "超级野蛮人": {
+      "maxLevel": 10,
+      "dps": 290,
+      "hp": 1550
+    },
+    "超级弓箭手": {
+      "maxLevel": 11,
+      "dps": 174,
+      "hp": 765
+    },
+    "超级炸弹人": {
+      "maxLevel": 11,
+      "dps": 180,
+      "hp": 600
+    },
+    "雪怪": {
+      "maxLevel": 9,
+      "dps": 410,
+      "hp": 5300
+    },
+    "隐秘哥布林": {
+      "maxLevel": 7,
+      "dps": 200,
+      "hp": 410
+    },
+    "冰人": {
+      "maxLevel": 9,
+      "dps": 56,
+      "hp": 4350
+    },
+    "雷电飞龙": {
+      "maxLevel": 10,
+      "dps": 545,
+      "hp": 8000
+    },
+    "龙骑士": {
+      "maxLevel": 7,
+      "dps": 510,
+      "hp": 6200
+    },
+    "超级女巫": {
+      "maxLevel": 9,
+      "dps": 510,
+      "hp": 4450
+    },
+    "超级巨石投手": {
+      "maxLevel": 11,
+      "dps": 330,
+      "hp": 4000
+    },
+    "超级飞龙": {
+      "maxLevel": 12,
+      "dps": 557,
+      "hp": 8800
+    },
+    "猎头英雄": {
+      "maxLevel": 5,
+      "dps": 145,
+      "hp": 560
+    },
+    "雷电泰坦": {
+      "maxLevel": 6,
+      "dps": 300,
+      "hp": 10000
+    },
+    "学徒守护者": {
+      "maxLevel": 4,
+      "dps": 215,
+      "hp": 1950
+    },
+    "根蔓骑士": {
+      "maxLevel": 5,
+      "dps": 135,
+      "hp": 6900
+    },
+    "德鲁伊": {
+      "maxLevel": 7,
+      "dps": -125,
+      "hp": 2000
+    },
+    "投矛手": {
+      "maxLevel": 5,
+      "dps": 240,
+      "hp": 2800
+    },
+    "超级雪怪": {
+      "maxLevel": 9,
+      "dps": 560,
+      "hp": 7600
+    },
+    "熔炉": {
+      "maxLevel": 4,
+      "dps": 4,
+      "hp": 1800
+    }
+  },
+  "troopBalanceMap": {},
+  "recentChanges": []
+}

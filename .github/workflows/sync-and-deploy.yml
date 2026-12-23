@@ -11,6 +11,7 @@ on:
       - 'web/**'
       - 'scripts/sync-live-layouts.mjs'
       - 'scripts/sync-official-news.mjs'
+      - 'scripts/sync-game-stats.mjs'
 
 permissions:
   contents: write
@@ -41,13 +42,17 @@ jobs:
         continue-on-error: true
         run: node scripts/sync-official-news.mjs
 
+      - name: Sync latest game balance stats (defense HP, spell dmg, equipment IDs) in cloud
+        continue-on-error: true
+        run: node scripts/sync-game-stats.mjs
+
       - name: Commit updated data if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet web/data/live-layouts.json web/data/official-news.json; then
-            git add web/data/live-layouts.json web/data/official-news.json
-            git commit -m "chore: sync daily coc live layouts and official news"
+          if ! git diff --quiet web/data/live-layouts.json web/data/official-news.json web/data/game-stats.json; then
+            git add web/data/live-layouts.json web/data/official-news.json web/data/game-stats.json
+            git commit -m "chore: sync daily coc layouts, news and balance stats"
             git push
           fi
 

@@ -7,6 +7,7 @@ import { getUpgradeAdvice } from '../web/js/core/upgrade-advisor.js';
 import { parseShareLink } from '../web/js/core/link-parser.js';
 import { extractDetailPaths, parseDetailPage } from '../scripts/sync-live-layouts.mjs';
 import { classifyNewsTag, polishCocChinese, extractArticlesFromNextHtml } from '../scripts/sync-official-news.mjs';
+import { diffGameStats } from '../scripts/sync-game-stats.mjs';
 import { GLOBAL_ARMIES } from '../web/js/data/game-data.js';
 
 test('village-parser: accurately parses real TH19 JSON structure (900000xx equipment, 6 heroes, timers, weak defense)', () => {
@@ -131,4 +132,32 @@ test('game-data: has >=18 curated armies spanning TH12-TH19 with valid official 
   for (const army of GLOBAL_ARMIES) {
     assert.match(army.copyUrl, /^https:\/\/link\.clashofclans\.com\/en\?action=CopyArmy&army=u\d+x\d+/);
   }
+});
+
+test('sync-game-stats: detects defense HP changes and troop buff/nerf badges automatically', () => {
+  const prev = {
+    maxTownHall: 19,
+    lightningDamage: { 14: 760 },
+    defenseLevels: { air_defense: [{ level: 17, hp: 2150 }] },
+    equipmentsById: { 90000040: { name: 'Electro Boots', hero: 'Royal Champion' } },
+    troopStats: {
+      飞龙: { maxLevel: 13, dps: 390, hp: 5700 },
+      根蔓骑士: { maxLevel: 4, dps: 120, hp: 6200 }
+    },
+    troopBalanceMap: {}
+  };
+  const next = {
+    maxTownHall: 19,
+    lightningDamage: { 14: 760 },
+    defenseLevels: { air_defense: [{ level: 17, hp: 2200 }] },
+    equipmentsById: { 90000040: { name: 'Electro Boots', hero: 'Royal Champion' } },
+    troopStats: {
+      飞龙: { maxLevel: 13, dps: 415, hp: 5700 },
+      根蔓骑士: { maxLevel: 4, dps: 120, hp: 5800 }
+    }
+  };
+  const { changes, troopBalanceMap } = diffGameStats(prev, next, '2026-12-23');
+  assert.ok(changes.some((c) => c.includes('防空火箭 Lv.17 血量: 2150 → 2200')));
+  assert.equal(troopBalanceMap['飞龙'].status, 'buff');
+  assert.equal(troopBalanceMap['根蔓骑士'].status, 'nerf');
 });

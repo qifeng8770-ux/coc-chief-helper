@@ -2,25 +2,27 @@ import {
   HERO_EQUIPMENTS,
   KEY_DEFENSES,
   FALLBACK_LAYOUTS,
-  GLOBAL_ARMIES
-} from './data/game-data.js?v=20261223-5';
+  GLOBAL_ARMIES,
+  ALL_EQUIPMENT_ID_MAP
+} from './data/game-data.js?v=20261223-7';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson
-} from './core/village-parser.js?v=20261223-5';
+} from './core/village-parser.js?v=20261223-7';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
+  applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261223-5';
+} from './core/zap-quake.js?v=20261223-7';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261223-5';
-import { parseShareLink } from './core/link-parser.js?v=20261223-5';
+} from './core/upgrade-advisor.js?v=20261223-7';
+import { parseShareLink } from './core/link-parser.js?v=20261223-7';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -130,6 +132,9 @@ const state = {
   syncMeta: { source: '内置精选', updatedAt: '待云端首次同步' },
   officialNews: [],
   newsUpdatedAt: '',
+  statsUpdatedAt: '',
+  troopBalanceMap: {},
+  recentStatChanges: [],
   layoutPage: 1,
 
   // 阵型库筛选
@@ -276,6 +281,36 @@ async function loadCloudSyncedLayouts() {
     }
   } catch (err) {
     // 无云端数据时静默使用内置精选
+  }
+}
+
+async function loadDynamicGameStats() {
+  try {
+    const res = await fetch('./data/game-stats.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const stats = await res.json();
+    applyDynamicGameStats(stats);
+    // 将云端新发现的装备 ID 自动注入全局装备表
+    if (stats.equipmentsById && typeof stats.equipmentsById === 'object') {
+      for (const [idStr, meta] of Object.entries(stats.equipmentsById)) {
+        const id = Number(idStr);
+        if (!ALL_EQUIPMENT_ID_MAP[id]) {
+          ALL_EQUIPMENT_ID_MAP[id] = {
+            name: meta.name || `新装备 #${id}`,
+            hero: meta.hero || '',
+            rarity: meta.rarity || 'epic'
+          };
+        }
+      }
+    }
+    state.statsUpdatedAt = stats.updatedAt || '';
+    state.troopBalanceMap = stats.troopBalanceMap && typeof stats.troopBalanceMap === 'object' ? stats.troopBalanceMap : {};
+    state.recentStatChanges = Array.isArray(stats.recentChanges) ? stats.recentChanges : [];
+    if (state.activeTab === 'calculator' || state.activeTab === 'armies') {
+      renderCurrentView();
+    }
+  } catch (err) {
+    // 离线时使用内置数值表
   }
 }
 
@@ -703,7 +738,15 @@ function renderArmiesView() {
                     <div class="neu-inset unit-shelf">
                       <div class="unit-shelf-label">部队配比</div>
                       <div class="unit-tiles">
-                        ${army.troops.map((u) => `<div class="unit-tile"><span>${escapeHtml(u.name)}</span><span class="unit-tile-count">×${u.count}</span></div>`).join('')}
+                        ${army.troops
+                          .map((u) => {
+                            const bal = state.troopBalanceMap[u.name];
+                            const balHtml = bal
+                              ? `<span class="bal-tag ${bal.status === 'buff' ? 'bal-buff' : 'bal-nerf'}" title="${escapeHtml(bal.detail || '')}">${bal.status === 'buff' ? '↑增强' : '↓削弱'}</span>`
+                              : '';
+                            return `<div class="unit-tile"><span>${escapeHtml(u.name)}</span><span class="unit-tile-count">×${u.count}</span>${balHtml}</div>`;
+                          })
+                          .join('')}
                       </div>
                       <div class="unit-shelf-label" style="margin-top:4px">法术 & 攻城机器</div>
                       <div class="unit-tiles">
@@ -711,6 +754,18 @@ function renderArmiesView() {
                         <div class="unit-tile"><span>${escapeHtml(army.siegeMachine)}</span></div>
                       </div>
                     </div>
+
+                    ${(() => {
+                      const affected = army.troops
+                        .filter((u) => state.troopBalanceMap[u.name])
+                        .map((u) => {
+                          const b = state.troopBalanceMap[u.name];
+                          return `<span class="bal-tag ${b.status === 'buff' ? 'bal-buff' : 'bal-nerf'}">${escapeHtml(u.name)} ${b.status === 'buff' ? '↑增强' : '↓削弱'} (${escapeHtml(b.detail)})</span>`;
+                        });
+                      return affected.length > 0
+                        ? `<div class="balance-callout"><strong>近期数值变动：</strong>${affected.join('')}</div>`
+                        : '';
+                    })()}
 
                     <div class="alt-box">
                       <strong>装备建议：</strong>${escapeHtml(army.heroesHint)}<br/>
@@ -1614,5 +1669,6 @@ document.addEventListener('input', (e) => {
 });
 
 renderCurrentView();
+loadDynamicGameStats();
 loadCloudSyncedLayouts();
 loadOfficialNews();
