@@ -43,6 +43,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -181,6 +186,7 @@ a {
 /* ==================== 页面布局壳层 ==================== */
 
 .app-shell {
+  width: 100%;
   min-height: 100vh;
   display: flex;
   max-width: 1320px;
@@ -294,6 +300,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  min-height: 58px;
   margin-bottom: 24px;
 }
 
@@ -301,6 +308,12 @@ a {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.top-bar-left > div:last-child {
+  min-width: 0;
 }
 
 .mobile-brand-dot {
@@ -316,12 +329,16 @@ a {
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .page-sub {
   margin: 2px 0 0;
   font-size: 13px;
   color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .status-dot {

@@ -344,23 +344,37 @@ function renderChrome() {
   const mobileNav = document.getElementById('mobileNav');
   const currentNav = NAV_ITEMS.find((n) => n.id === state.activeTab) || NAV_ITEMS[0];
 
-  desktopNav.innerHTML = NAV_ITEMS.map(
-    (item) => `
-    <button type="button" class="nav-item ${item.id === state.activeTab ? 'active' : ''}" data-nav="${item.id}">
-      ${item.icon}
-      <span>${escapeHtml(item.label)}</span>
-    </button>
-  `
-  ).join('');
+  // 仅首次挂载导航按钮，后续切换原地更新 active 类，彻底杜绝侧栏闪烁与重排
+  if (!desktopNav.dataset.mounted) {
+    desktopNav.innerHTML = NAV_ITEMS.map(
+      (item) => `
+      <button type="button" class="nav-item" data-nav="${item.id}">
+        ${item.icon}
+        <span>${escapeHtml(item.label)}</span>
+      </button>
+    `
+    ).join('');
+    desktopNav.dataset.mounted = '1';
+  }
 
-  mobileNav.innerHTML = NAV_ITEMS.map(
-    (item) => `
-    <button type="button" class="dock-btn ${item.id === state.activeTab ? 'active' : ''}" data-nav="${item.id}">
-      ${item.icon}
-      <span>${escapeHtml(item.label)}</span>
-    </button>
-  `
-  ).join('');
+  if (!mobileNav.dataset.mounted) {
+    mobileNav.innerHTML = NAV_ITEMS.map(
+      (item) => `
+      <button type="button" class="dock-btn" data-nav="${item.id}">
+        ${item.icon}
+        <span>${escapeHtml(item.label)}</span>
+      </button>
+    `
+    ).join('');
+    mobileNav.dataset.mounted = '1';
+  }
+
+  desktopNav.querySelectorAll('[data-nav]').forEach((el) => {
+    el.classList.toggle('active', el.dataset.nav === state.activeTab);
+  });
+  mobileNav.querySelectorAll('[data-nav]').forEach((el) => {
+    el.classList.toggle('active', el.dataset.nav === state.activeTab);
+  });
 
   document.getElementById('pageHeading').textContent = currentNav.heading;
   document.getElementById('pageSub').textContent = currentNav.sub;
