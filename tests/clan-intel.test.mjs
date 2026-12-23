@@ -7,8 +7,11 @@ import {
   normalizeTag,
   encodeTag,
   parseCoCTime,
+  isCwlWar,
   fetchCurrentWarBasic,
   fetchPreviousWars,
+  fetchClanMemberJoins,
+  fetchClanRecords,
   fetchPlayerJoinLeave,
   fetchClanJoinLeave,
   fetchPlayerWarHits,
@@ -18,6 +21,7 @@ import {
   clearIntelCache,
   analyzeSpyRisk,
   aggregateClanWars,
+  buildClanWarReport,
   formatWarReportText,
   analyzePlayerWarProfile,
   calculateCwlBonus,
@@ -27,6 +31,11 @@ import {
   analyzeDonations,
   formatDonationReportText
 } from '../web/js/core/clan-intel.js';
+import {
+  SHEET_NAMES,
+  buildWarReportXlsxBytes,
+  downloadWarReportXlsx
+} from '../web/js/core/xlsx-exporter.js';
 
 function makeJsonResponse(payload, status = 200) {
   return {
@@ -574,4 +583,412 @@ test('parseDonationImportText, analyzeDonations & formatDonationReportText: hand
   assert.match(report, /纯捐大佬/);
   assert.match(report, /零捐白嫖/);
   assert.match(report, /只收不捐预警/);
+});
+
+/**
+ * 简易 ZIP (STORE) 解析器，用于在 Node 单测中逐字节验证 .xlsx 压缩包与 CRC32。
+ */
+function parseStoredZip(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const decoder = new TextDecoder('utf-8');
+  const files = new Map();
+  let offset = 0;
+
+  while (offset + 4 <= bytes.length) {
+    const sig = view.getUint32(offset, true);
+    if (sig !== 0x04034B50) break;
+    const method = view.getUint16(offset + 8, true);
+    assert.equal(method, 0, 'XLSX ZIP entry must use STORE (method 0)');
+    const compSize = view.getUint32(offset + 18, true);
+    const uncompSize = view.getUint32(offset + 22, true);
+    assert.equal(compSize, uncompSize);
+    const nameLen = view.getUint16(offset + 26, true);
+    const extraLen = view.getUint16(offset + 28, true);
+    const nameStart = offset + 30;
+    const name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLen));
+    const dataStart = nameStart + nameLen + extraLen;
+    const content = decoder.decode(bytes.subarray(dataStart, dataStart + compSize));
+    files.set(name, content);
+    offset = dataStart + compSize;
+  }
+
+  // 确认后面跟着 Central Directory 与 EOCD
+  assert.equal(view.getUint32(offset, true), 0x02014B50, 'Central Directory header missing');
+  const eocdSig = view.getUint32(bytes.length - 22, true);
+  assert.equal(eocdSig, 0x06054B50, 'EOCD record missing');
+  assert.equal(view.getUint16(bytes.length - 12, true), files.size, 'EOCD entry count mismatch');
+  return files;
+}
+
+test('isCwlWar & new ClashKing endpoints: distinguishes CWL vs regular wars, default limit=60, safe fallbacks', async () => {
+  // 1. isCwlWar 判定规则
+  assert.equal(isCwlWar({ state: 'warEnded', teamSize: 15, attacksPerMember: 2 }), false);
+  assert.equal(isCwlWar({ state: 'warEnded', teamSize: 30, tag: '#CWLTAG1' }), true); // 无 attacksPerMember 的 CWL 轮次
+  assert.equal(isCwlWar({ state: 'warEnded', teamSize: 30, warStartTime: '20261202T080000.000Z' }), true);
+  assert.equal(isCwlWar({ state: 'warEnded', teamSize: 15, attacksPerMember: 1 }), true);
+  assert.equal(isCwlWar(null), false);
+
+  // 2. 新接口与默认 limit=60 测试
+  clearIntelCache();
+  const seenUrls = [];
+  const mockFetch = async (url) => {
+    seenUrls.push(url);
+    if (url.includes('/war/%23CLAN1/previous?limit=60')) {
+      return makeJsonResponse({ items: [{ state: 'warEnded', teamSize: 15, attacksPerMember: 2 }] });
+    }
+    if (url.endsWith('/v2/clan/%23CLAN1/member-joins')) {
+      return makeJsonResponse({
+        clanTag: '#CLAN1',
+        observedAt: '2026-12-23T09:00:00Z',
+        items: [{ playerTag: '#P1', name: '队长', townHallLevel: 19, joinedAt: '2025-06-01T00:00:00Z' }]
+      });
+    }
+    if (url.endsWith('/v2/clan/%23CLAN1/records')) {
+      return makeJsonResponse({ clanPoints: 52100, warWinStreak: 18 });
+    }
+    if (url.includes('%23ERRCLAN')) {
+      return makeJsonResponse({ detail: 'boom' }, 500);
+    }
+    return makeJsonResponse(null, 404);
+  };
+
+  // 省略 limit 时默认 limit=60
+  const prevDefault = await fetchPreviousWars('#CLAN1', mockFetch);
+  assert.equal(prevDefault.items.length, 1);
+  assert.ok(seenUrls[0].includes('limit=60'));
+
+  const joins = await fetchClanMemberJoins('#CLAN1', mockFetch);
+  assert.equal(joins.clanTag, '#CLAN1');
+  assert.equal(joins.observedAt, '2026-12-23T09:00:00Z');
+  assert.equal(joins.items.length, 1);
+
+  const records = await fetchClanRecords('#CLAN1', mockFetch);
+  assert.equal(records.clanPoints, 52100);
+  assert.equal(records.warWinStreak, 18);
+
+  // 缓存命中不再重复发请求
+  await fetchClanMemberJoins('clan1', mockFetch);
+  await fetchClanRecords('clan1', mockFetch);
+  assert.equal(seenUrls.length, 3);
+
+  // 404 与 500 安全降级不抛异常
+  assert.deepEqual(await fetchClanMemberJoins('#MISS', mockFetch), { clanTag: '#MISS', items: [] });
+  assert.deepEqual(await fetchClanMemberJoins('#ERRCLAN', mockFetch), { clanTag: '#ERRCLAN', items: [] });
+  assert.equal(await fetchClanRecords('#MISS', mockFetch), null);
+  assert.equal(await fetchClanRecords('#ERRCLAN', mockFetch), null);
+});
+
+test('aggregateClanWars: CWL 1-attack accuracy, trueAvgStars=2.83 (17/18 triples), avgDefenseStars, netStarDiff & latestRounds', () => {
+  // 构造 18 场 CWL（无 attacksPerMember，带 tag 与 warStartTime）：
+  // - 7 场在 2026-12（当季），11 场在 2026-11（上季）
+  // - #ACE 出战 18 场，前 17 场全 3 星 100%，第 18 场漏 1 刀 -> expected=18, actual=17, missed=1, avgStars=3, trueAvgStars=2.83
+  //   防守：每场均被敌方打出 2 星 -> avgDefenseStars=2, netStarDiff=0.83
+  // - #FULL 出战 18 场，每场 1 刀（含 3/2/1/0 星分布），0 漏刀，且已离部
+  const cwlWars = [];
+  for (let i = 0; i < 18; i += 1) {
+    const isDec = i < 7;
+    const day = String((isDec ? 7 - i : 11 - (i - 7))).padStart(2, '0');
+    const month = isDec ? '12' : '11';
+    const warStartTime = `2026${month}${day}T080000.000Z`;
+    const endTime = `2026${month}${day}T200000.000Z`;
+
+    const aceAttacks = i === 17 ? [] : [{ stars: 3, destructionPercentage: 100 }];
+    const fullStar = i < 9 ? 3 : (i < 14 ? 2 : (i < 16 ? 1 : 0)); // 9三、5二、2一、2零
+    const fullDest = fullStar === 3 ? 100 : (fullStar === 2 ? 80 : (fullStar === 1 ? 55 : 40));
+
+    cwlWars.push({
+      tag: `#CWL_${i + 1}`,
+      state: 'warEnded',
+      teamSize: 30,
+      warStartTime,
+      endTime,
+      // 刻意省略 attacksPerMember，模拟 ClashKing 真实返回
+      clan: {
+        tag: '#OWN88',
+        name: '梦回大唐',
+        stars: 75,
+        destructionPercentage: 88.5,
+        attacks: 29,
+        members: [
+          {
+            tag: '#ACE',
+            name: '王牌主力',
+            townhallLevel: 19,
+            attacks: aceAttacks,
+            bestOpponentAttack: { stars: 2, destructionPercentage: 78 }
+          },
+          {
+            tag: '#FULL',
+            name: '前任老将',
+            townhallLevel: 18,
+            attacks: [{ stars: fullStar, destructionPercentage: fullDest }],
+            bestOpponentAttack: i % 2 === 0 ? { stars: 3, destructionPercentage: 100 } : undefined
+          }
+        ]
+      },
+      opponent: {
+        tag: `#OPP_${i + 1}`,
+        name: `联赛对手${i + 1}`,
+        stars: 70,
+        destructionPercentage: 84.0,
+        attacks: 30,
+        members: []
+      }
+    });
+  }
+
+  // 再混入 1 场普通部落战，验证 warType: 'cwl' 会彻底剔除普通战
+  const mixedWars = [
+    ...cwlWars,
+    {
+      state: 'warEnded',
+      teamSize: 15,
+      attacksPerMember: 2,
+      endTime: '20261220T120000.000Z',
+      clan: {
+        tag: '#OWN88',
+        name: '梦回大唐',
+        stars: 44,
+        destructionPercentage: 98,
+        attacks: 30,
+        members: [
+          {
+            tag: '#ACE',
+            name: '王牌主力',
+            townhallLevel: 19,
+            attacks: [{ stars: 3, destructionPercentage: 100 }, { stars: 3, destructionPercentage: 100 }],
+            bestOpponentAttack: { stars: 1, destructionPercentage: 60 }
+          }
+        ]
+      },
+      opponent: { tag: '#REGOPP', name: '普通对手', stars: 40, destructionPercentage: 90, attacks: 30, members: [] }
+    }
+  ];
+
+  const inClanSet = new Set(['#ACE']);
+  const joinedAtMap = new Map([['#ACE', '2025-01-15']]);
+
+  const cwlAgg = aggregateClanWars(mixedWars, '#OWN88', {
+    warType: 'cwl',
+    inClanSet,
+    joinedAtMap
+  });
+
+  assert.equal(cwlAgg.warCount, 18); // 普通战已剔除
+  assert.equal(cwlAgg.latestSeasonMonth, '2026-12');
+  assert.equal(cwlAgg.warCards.every((c) => c.attacksPerMember === 1 && c.isCwl === true), true);
+
+  const ace = cwlAgg.members.find((m) => m.tag === '#ACE');
+  assert.equal(ace.clanTag, '#OWN88');
+  assert.equal(ace.inClan, true);
+  assert.equal(ace.joinedAt, '2025-01-15');
+  assert.equal(ace.latestRounds, 7); // 仅 2026-12 的 7 轮
+  assert.equal(ace.warsParticipated, 18);
+  assert.equal(ace.expectedAttacks, 18);
+  assert.equal(ace.actualAttacks, 17);
+  assert.equal(ace.missedAttacks, 1);
+  assert.equal(ace.totalStars, 51);
+  assert.equal(ace.triples, 17);
+  assert.equal(ace.tripleRate, 100);
+  assert.equal(ace.avgStars, 3);
+  assert.equal(ace.trueAvgStars, 2.83); // 51 / 18 = 2.8333 -> 2.83
+  assert.equal(ace.defenseWars, 18);
+  assert.equal(ace.totalDefenseStars, 36);
+  assert.equal(ace.avgDefenseStars, 2);
+  assert.equal(ace.netStarDiff, 0.83); // 2.83 - 2.00
+  assert.equal(ace.avgDestruction, 100);
+  assert.equal(ace.note, '漏1刀');
+
+  const full = cwlAgg.members.find((m) => m.tag === '#FULL');
+  assert.equal(full.inClan, false);
+  assert.equal(full.expectedAttacks, 18);
+  assert.equal(full.actualAttacks, 18);
+  assert.equal(full.missedAttacks, 0); // 1 刀/轮，全勤记 0 漏刀！
+  assert.equal(full.triples, 9);
+  assert.equal(full.tripleRate, 50);
+  assert.equal(full.twoStars, 5);
+  assert.equal(full.twoStarRate, 27.8);
+  assert.equal(full.oneStars, 2);
+  assert.equal(full.oneStarRate, 11.1);
+  assert.equal(full.zeroStars, 2);
+  assert.equal(full.zeroStarRate, 11.1);
+  assert.equal(full.totalDefenseStars, 27); // 9 场被三星 + 9 场未被攻打(0)
+  assert.equal(full.avgDefenseStars, 1.5);
+  assert.equal(full.trueAvgStars, 2.17); // 39 / 18 = 2.1667 -> 2.17
+  assert.equal(full.netStarDiff, 0.67);
+  assert.equal(full.note, '已离部');
+});
+
+test('buildClanWarReport & buildWarReportXlsxBytes: separates regular/CWL, builds 8 valid Chinese sheets with PK header', () => {
+  const wars = [
+    // 普通部落战（2刀/场）
+    {
+      state: 'warEnded',
+      teamSize: 15,
+      attacksPerMember: 2,
+      endTime: '20261221T100000.000Z',
+      clan: {
+        tag: '#OWN88',
+        name: '梦回大唐',
+        stars: 44,
+        destructionPercentage: 97.5,
+        attacks: 29,
+        members: [
+          {
+            tag: '#P1',
+            name: '王牌<测试>&"1"',
+            townhallLevel: 19,
+            attacks: [
+              { stars: 3, destructionPercentage: 100 },
+              { stars: 3, destructionPercentage: 100 }
+            ],
+            bestOpponentAttack: { stars: 2, destructionPercentage: 82 }
+          },
+          {
+            tag: '#P2',
+            name: '离部老哥',
+            townhallLevel: 18,
+            attacks: [{ stars: 1, destructionPercentage: 62 }],
+            bestOpponentAttack: { stars: 3, destructionPercentage: 100 }
+          }
+        ]
+      },
+      opponent: { tag: '#E1', name: '常规对手', stars: 40, destructionPercentage: 91.2, attacks: 30, members: [] }
+    },
+    // CWL 联赛战（无 attacksPerMember，带 tag & warStartTime -> 1刀/轮）
+    {
+      tag: '#CWLROUND1',
+      state: 'warEnded',
+      teamSize: 30,
+      warStartTime: '20261205T080000.000Z',
+      endTime: '20261206T080000.000Z',
+      clan: {
+        tag: '#OWN88',
+        name: '梦回大唐',
+        stars: 82,
+        destructionPercentage: 92.4,
+        attacks: 30,
+        members: [
+          {
+            tag: '#P1',
+            name: '王牌<测试>&"1"',
+            townhallLevel: 19,
+            attacks: [{ stars: 3, destructionPercentage: 100 }],
+            bestOpponentAttack: { stars: 2, destructionPercentage: 85 }
+          }
+        ]
+      },
+      opponent: { tag: '#E2', name: '联赛对手', stars: 75, destructionPercentage: 86.1, attacks: 29, members: [] }
+    }
+  ];
+
+  const report = buildClanWarReport({
+    wars,
+    ownClanTag: '#OWN88',
+    memberJoins: {
+      clanTag: '#OWN88',
+      observedAt: '2026-12-23T08:00:00Z',
+      items: [
+        { playerTag: '#P1', name: '王牌<测试>&"1"', townHallLevel: 19, joinedAt: '2025-03-10T10:00:00Z' },
+        { playerTag: '#P3', name: '刚入部萌新', townHallLevel: 17, joinedAt: '2026-12-22T10:00:00Z' }
+      ]
+    },
+    records: { clanPoints: 51200, warWinStreak: 14 },
+    cwlSeasons: [
+      {
+        season: '2026-12-01',
+        warSize: 30,
+        warLeague: { name: 'Master League I' },
+        rank: 2,
+        stars: 615,
+        rounds: { won: 5, tied: 0, lost: 2 }
+      }
+    ]
+  });
+
+  assert.equal(report.clanTag, '#OWN88');
+  assert.equal(report.clanName, '梦回大唐');
+  assert.equal(report.totalFetched, 2);
+  assert.equal(report.hasLiveRoster, true);
+  assert.equal(report.currentMemberCount, 2);
+  assert.equal(report.regular.warCount, 1);
+  assert.equal(report.cwl.warCount, 1);
+  assert.equal(report.cwl.members[0].missedAttacks, 0);
+
+  // combined 含 #P1（双赛制）、#P2（仅普通战+已离部）、#P3（在部未参战）
+  assert.equal(report.combined.length, 3);
+  const p2Comb = report.combined.find((m) => m.tag === '#P2');
+  assert.equal(p2Comb.inClan, false);
+  assert.equal(p2Comb.regMissed, 1);
+  assert.equal(p2Comb.regTrueAvgStars, 0.5);
+  assert.equal(p2Comb.regNetDiff, -2.5);
+  const p3Comb = report.combined.find((m) => m.tag === '#P3');
+  assert.equal(p3Comb.inClan, true);
+  assert.equal(p3Comb.totalWars, 0);
+  assert.equal(p3Comb.overallTrueAvgStars, 0);
+
+  // 无 memberJoins 时 currentRoster 自动回退取最近一场战争成员
+  const fallbackReport = buildClanWarReport({ wars, ownClanTag: '#OWN88' });
+  assert.equal(fallbackReport.hasLiveRoster, false);
+  assert.equal(fallbackReport.currentRoster.length, 2);
+
+  // 生成 .xlsx 二进制字节流并校验 ZIP 头、8 张工作表与 XML 结构
+  const bytes = buildWarReportXlsxBytes(report);
+  assert.ok(bytes instanceof Uint8Array);
+  assert.equal(bytes[0], 0x50); // P
+  assert.equal(bytes[1], 0x4B); // K
+  assert.equal(bytes[2], 0x03);
+  assert.equal(bytes[3], 0x04);
+
+  const zipFiles = parseStoredZip(bytes);
+  assert.ok(zipFiles.has('[Content_Types].xml'));
+  assert.ok(zipFiles.has('_rels/.rels'));
+  assert.ok(zipFiles.has('xl/workbook.xml'));
+  assert.ok(zipFiles.has('xl/_rels/workbook.xml.rels'));
+  assert.ok(zipFiles.has('xl/styles.xml'));
+
+  const workbookXml = zipFiles.get('xl/workbook.xml');
+  const expectedNames = [
+    '说明',
+    '部落概览',
+    'CWL上场人员',
+    '当前成员',
+    '普通战统计',
+    '联赛战统计',
+    '综合对比',
+    '普通战上场人员'
+  ];
+  assert.deepEqual(SHEET_NAMES, expectedNames);
+
+  let lastPos = -1;
+  expectedNames.forEach((name, idx) => {
+    const sheetPath = `xl/worksheets/sheet${idx + 1}.xml`;
+    assert.ok(zipFiles.has(sheetPath), `Missing ${sheetPath}`);
+    const sheetXml = zipFiles.get(sheetPath);
+    assert.ok(sheetXml.startsWith('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'));
+    assert.ok(sheetXml.includes('<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'));
+    assert.ok(sheetXml.includes('</worksheet>'));
+    assert.doesNotMatch(sheetXml, />NaN<|>Infinity</);
+
+    const needle = `name="${name}" sheetId="${idx + 1}" r:id="rId${idx + 1}"`;
+    const pos = workbookXml.indexOf(needle);
+    assert.ok(pos > lastPos, `Sheet ${name} missing or out of order in workbook.xml`);
+    lastPos = pos;
+  });
+
+  // 确认特殊 XML 字符被安全转义，且第 5/6 表第 5 列标题准确区分
+  const sheet5 = zipFiles.get('xl/worksheets/sheet5.xml');
+  const sheet6 = zipFiles.get('xl/worksheets/sheet6.xml');
+  assert.ok(sheet5.includes('近5场上场'));
+  assert.ok(sheet6.includes('当季上场轮数'));
+  assert.ok(sheet5.includes('王牌&lt;测试&gt;&amp;&quot;1&quot;'));
+  assert.ok(sheet5.includes('真实平均星'));
+  assert.ok(sheet5.includes('攻防平均星差'));
+
+  // 空数据报表也可安全生成合法 .xlsx，且 downloadWarReportXlsx 在 Node 环境无 DOM 不抛错
+  const emptyBytes = downloadWarReportXlsx(buildClanWarReport({ wars: [] }), 'empty.xlsx');
+  assert.equal(emptyBytes[0], 0x50);
+  assert.equal(emptyBytes[1], 0x4B);
+  const emptyZip = parseStoredZip(emptyBytes);
+  assert.equal(emptyZip.size, 13); // 5 core xmls + 8 sheets
 });

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * 云端自动抓取国际服顶流攻略博主（iTzu / Judo Sloth / Blueprint CoC）最新配兵深链
- * 自动解码 Supercell CopyArmy 参数（h英雄/p战宠/e装备/u兵种/s法术），
- * 自动识别所需史诗英雄装备（无缝联动「缺装备排雷」），并翻译标题写入 web/data/live-armies.json
+ * 云端自动同步国际服全服热门大数据配兵（War Report）+ 顶流攻略博主（iTzu / Judo Sloth / Blueprint CoC）最新配兵深链
+ * 自动解码 Supercell CopyArmy 参数（h英雄/p战宠/e装备/i援军兵种/d援军法术/u兵种/s法术），
+ * 自动识别所需史诗英雄装备（无缝联动「缺装备排雷」），并汉化写入 web/data/live-armies.json
  */
 
 import fs from 'node:fs';
@@ -13,6 +13,9 @@ import { polishCocChinese } from './sync-official-news.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_FILE = path.resolve(__dirname, '../web/data/live-armies.json');
 const STATIC_DATA_URL = 'https://assets.clashk.ing/static_data.json';
+const WARREPORT_ARMIES_URL = 'https://api.warreport.app/armies';
+const WARREPORT_AUTHOR = 'War Report 大数据榜';
+const FETCH_TIMEOUT_MS = 12000;
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -24,11 +27,18 @@ const CREATOR_FEEDS = [
 
 // 装备短 ID（900000xx 的尾号 xx） -> 站内缺装备排雷 key 与中文名
 const EQUIP_SHORT_MAP = {
+  0: { name: '野蛮人人偶' },
+  1: { name: '狂暴药水瓶' },
+  2: { name: '弓箭手人偶' },
+  3: { name: '隐身药水瓶' },
   4: { name: '永恒书卷' },
   5: { name: '生命宝石' },
   6: { name: '追踪飞盾' },
+  7: { name: '皇家宝石' },
   8: { name: '地震靴' },
+  9: { name: '野猪骑士人偶' },
   10: { key: 'giant_gauntlet', name: '巨型手套' },
+  11: { name: '嗜血胡须' },
   12: { name: '急速瓶' },
   13: { key: 'rocket_spear', name: '火箭长矛' },
   14: { key: 'spiky_ball', name: '尖刺足球' },
@@ -44,8 +54,11 @@ const EQUIP_SHORT_MAP = {
   35: { key: 'dark_crown', name: '暗黑皇冠' },
   39: { key: 'magic_mirror', name: '魔镜' },
   40: { key: 'electro_boots', name: '电靴' },
+  41: { name: '熔岩气球人偶' },
+  42: { name: '跟班人偶' },
   43: { name: '暗黑宝珠' },
   44: { name: '金属裤' },
+  47: { name: '高贵铁拳' },
   48: { key: 'action_figure', name: '动作人偶' },
   49: { key: 'meteor_staff', name: '流星法杖' },
   50: { key: 'frost_flake', name: '冰霜薄片' },
@@ -55,7 +68,8 @@ const EQUIP_SHORT_MAP = {
   56: { name: '震荡冲击波' },
   57: { name: '烈焰喷射器' },
   59: { name: '雷电獠牙' },
-  60: { key: 'revenge_deck', name: '复仇牌组' }
+  60: { key: 'revenge_deck', name: '复仇牌组' },
+  61: { name: '传送吊坠' }
 };
 
 const HERO_SHORT_NAME = {
@@ -334,13 +348,155 @@ const SPELL_CN_BY_ID = {
 };
 
 const AIR_KEYWORDS = ['Dragon', 'Balloon', 'Lava Hound', 'Ice Hound', 'Minion', 'Dragon Rider', 'Electro Dragon', 'Super Dragon', 'Super Minion', 'Lavaloon', 'Broom Witch'];
+const SIEGE_SHORT_IDS = new Set([51, 52, 62, 75, 87, 91, 92, 135, 188]);
+const SQUAD_HOUSING_SPACE = {
+  195: 15,
+  196: 25,
+  197: 8,
+  198: 12,
+  199: 16,
+  200: 55,
+  201: 48,
+  202: 48,
+  203: 70,
+  204: 44,
+  205: 85,
+  206: 24
+};
+
+// War Report 常见英文流派词与复数别名 -> 地道中文流派名
+const WARREPORT_ARCHETYPE_CN = {
+  'p.e.k.k.a titan squad': '皮卡泰坦小队',
+  'pekka titan squad': '皮卡泰坦小队',
+  'balloon squad': '气球小队',
+  'dragons squad': '飞龙小队',
+  'dragon squad': '飞龙小队',
+  'baby dragon squad': '龙宝小队',
+  'barch squad': '蛮弓小队',
+  'giant wizard squad': '胖法小队',
+  'wall breaker squad': '炸弹小队',
+  'minion squad': '亡灵小队',
+  'golem witch squad': '石巫小队',
+  'hog rider squad': '野猪小队',
+  'miner squad': '矿工小队',
+  'healer squad': '天使小队',
+  dragons: '飞龙',
+  'root riders': '根蔓骑士',
+  'root rider': '根蔓骑士',
+  'electro dragons': '雷电飞龙',
+  'electro dragon': '雷电飞龙',
+  'dragon riders': '龙骑士',
+  'dragon rider': '龙骑士',
+  'rocket balloons': '火箭气球',
+  'rocket balloon': '火箭气球',
+  'super yetis': '超级雪怪',
+  'super yeti': '超级雪怪',
+  'super witches': '超级女巫',
+  'super witch': '超级女巫',
+  'super bowlers': '超级巨石投手',
+  'super bowler': '超级巨石投手',
+  'super dragons': '超级飞龙',
+  'super dragon': '超级飞龙',
+  'super miners': '超级矿工',
+  'super miner': '超级矿工',
+  'super archers': '超级弓箭手',
+  'super archer': '超级弓箭手',
+  'super wizards': '超级法师',
+  'super wizard': '超级法师',
+  'super barbarians': '超级野蛮人',
+  'super hog riders': '超级野猪',
+  'super valkyries': '超级武神',
+  'super minions': '超级亡灵',
+  'sneaky goblins': '隐秘哥布林',
+  'inferno dragons': '地狱飞龙',
+  'electro titans': '雷电泰坦',
+  'meteor golems': '流星石人',
+  'ruin witches': '遗迹女巫',
+  'ruin witch': '遗迹女巫',
+  throwers: '投矛手',
+  thrower: '投矛手',
+  healers: '天使',
+  healer: '天使推进',
+  druids: '德鲁伊',
+  furnaces: '熔炉',
+  yetis: '雪怪',
+  miners: '矿工',
+  'hog riders': '野猪骑士',
+  balloons: '气球兵',
+  witches: '女巫',
+  golems: '戈仑石人',
+  bowlers: '巨石投手',
+  valkyries: '武神',
+  lavaloon: '狗球',
+  lalo: '狗球',
+  hybrid: '矿猪混合',
+  hydra: '飞龙龙骑',
+  fireball: '火球',
+  'queen charge': '天女',
+  qc: '天女',
+  'warden walk': '天咏',
+  blizzard: '超法飞艇',
+  smash: '强推',
+  spam: '平推',
+  clone: '镜像',
+  blimp: '飞艇',
+  mass: '纯'
+};
+
+const TROOP_CN_LOWER = Object.fromEntries(
+  Object.entries(TROOP_CN).map(([en, cn]) => [en.toLowerCase(), cn])
+);
+
+function resolveTroopCnName(shortId, meta) {
+  const enName = meta?.name || '';
+  const mapped = (enName && TROOP_CN[enName]) || TROOP_CN_BY_ID[shortId] || '';
+  if (mapped && !/[A-Za-z]/.test(mapped)) return mapped;
+  return `兵种#${shortId}`;
+}
+
+function resolveSpellCnName(shortId, meta) {
+  const enName = meta?.name || '';
+  const mapped = (enName && SPELL_CN[enName]) || SPELL_CN_BY_ID[shortId] || '';
+  if (mapped && !/[A-Za-z]/.test(mapped)) return mapped;
+  return `法术#${shortId}`;
+}
+
+function isSiegeUnit(shortId, meta) {
+  const enName = meta?.name || '';
+  return Boolean(
+    SIEGE_SHORT_IDS.has(shortId) ||
+      meta?.is_siege ||
+      meta?.production_building === 'Workshop' ||
+      /Wrecker|Blimp|Slammer|Siege Barracks|Launcher|Flinger|Drill|Wagon/i.test(enName)
+  );
+}
+
+function parseUnitPairs(section) {
+  const pairs = [];
+  for (const part of String(section || '').split('-').filter(Boolean)) {
+    const m = /^(\d+)x(\d+)$/.exec(part);
+    if (!m) continue;
+    pairs.push({ count: Number(m[1]), shortId: Number(m[2]) });
+  }
+  return pairs;
+}
+
+export function extractArmyParamFromUrl(urlOrParam = '') {
+  const raw = String(urlOrParam || '').trim();
+  if (!raw) return '';
+  const m = /[?&]army=([0-9a-zA-Z_-]+)/i.exec(raw);
+  return m ? m[1] : raw;
+}
 
 export function decodeArmyParam(armyParam, staticLookup) {
-  const { troopByShortId, spellByShortId } = staticLookup;
+  const { troopByShortId = {}, spellByShortId = {} } = staticLookup || {};
+  const raw = String(armyParam || '');
 
-  const uSection = armyParam.match(/u([0-9x-]+)/i)?.[1] || '';
-  const sSection = armyParam.match(/s([0-9x-]+)/i)?.[1] || '';
-  const hSection = armyParam.match(/h([0-9a-z_-]+)/i)?.[1] || '';
+  const uSection = raw.match(/u([0-9x-]+)/i)?.[1] || '';
+  const sSection = raw.match(/s([0-9x-]+)/i)?.[1] || '';
+  const iSection = raw.match(/i([0-9x-]+)/i)?.[1] || '';
+  const dSection = raw.match(/d([0-9x-]+)/i)?.[1] || '';
+  const hSection = raw.match(/h([^idus]+)/i)?.[1] || '';
 
   const troops = [];
   const siegeMachines = [];
@@ -348,49 +504,60 @@ export function decodeArmyParam(armyParam, staticLookup) {
   let airSpace = 0;
   let hasSuperTroop = false;
 
-  for (const part of uSection.split('-').filter(Boolean)) {
-    const m = /^(\d+)x(\d+)$/.exec(part);
-    if (!m) continue;
-    const count = Number(m[1]);
-    const shortId = Number(m[2]);
+  for (const { count, shortId } of parseUnitPairs(uSection)) {
     const meta = troopByShortId[shortId];
-    const enName = meta?.name || `兵种#${shortId}`;
-    const cnName = TROOP_CN[enName] || TROOP_CN_BY_ID[shortId] || enName;
-    const isSiege = Boolean(
-      meta?.is_siege ||
-        meta?.production_building === 'Workshop' ||
-        /Wrecker|Blimp|Slammer|Barracks|Launcher|Flinger|Drill|Wagon/i.test(enName)
-    );
-    if (isSiege) {
-      siegeMachines.push(cnName);
+    const enName = meta?.name || '';
+    const cnName = resolveTroopCnName(shortId, meta);
+    if (isSiegeUnit(shortId, meta)) {
+      if (!siegeMachines.includes(cnName)) siegeMachines.push(cnName);
       continue;
     }
     if (meta?.is_super || meta?.super_troop || /^Super |^Sneaky /i.test(enName)) {
       hasSuperTroop = true;
     }
-    const space = Number(meta?.housing_space || 0) * count;
+    const unitSpace = Number(meta?.housing_space || SQUAD_HOUSING_SPACE[shortId] || 0);
+    const space = unitSpace * count;
     housingSpace += space;
-    if (meta?.is_flying || AIR_KEYWORDS.some((k) => enName.includes(k))) {
+    if (meta?.is_flying || (enName && AIR_KEYWORDS.some((k) => enName.includes(k)))) {
       airSpace += space;
     }
-    troops.push({ name: cnName, count, icon: `./assets/units/u_${shortId}.png` });
+    troops.push({ name: cnName, count, icon: `./assets/units/u_${shortId}.png`, _space: space });
   }
 
   const spells = [];
   let spellSpace = 0;
-  for (const part of sSection.split('-').filter(Boolean)) {
-    const m = /^(\d+)x(\d+)$/.exec(part);
-    if (!m) continue;
-    const count = Number(m[1]);
-    const shortId = Number(m[2]);
+  for (const { count, shortId } of parseUnitPairs(sSection)) {
     const meta = spellByShortId[shortId];
-    const enName = meta?.name || `法术#${shortId}`;
-    const cnName = SPELL_CN[enName] || SPELL_CN_BY_ID[shortId] || enName;
+    const cnName = resolveSpellCnName(shortId, meta);
     spellSpace += Number(meta?.housing_space || 1) * count;
     spells.push({ name: cnName, count, icon: `./assets/units/s_${shortId}.png` });
   }
 
-  // 解析英雄与装备（如 h4p10e40_50-1p9e39_48）
+  // 解析部落城堡援军兵种/攻城（i...）与援军法术（d...）
+  const ccTroops = [];
+  const ccSiegeMachines = [];
+  for (const { count, shortId } of parseUnitPairs(iSection)) {
+    const meta = troopByShortId[shortId];
+    const cnName = resolveTroopCnName(shortId, meta);
+    if (isSiegeUnit(shortId, meta) && !ccSiegeMachines.includes(cnName)) {
+      ccSiegeMachines.push(cnName);
+    }
+    ccTroops.push({ name: cnName, count, icon: `./assets/units/u_${shortId}.png` });
+  }
+
+  const ccSpells = [];
+  for (const { count, shortId } of parseUnitPairs(dSection)) {
+    const meta = spellByShortId[shortId];
+    const cnName = resolveSpellCnName(shortId, meta);
+    ccSpells.push({ name: cnName, count, icon: `./assets/units/s_${shortId}.png` });
+  }
+
+  const ccTroopText = ccTroops.map((t) => `${t.name}×${t.count}`).join('、');
+  const ccSpellText = ccSpells.map((s) => `${s.name}×${s.count}`).join('、');
+  const ccParts = [ccTroopText, ccSpellText].filter(Boolean);
+  const ccNote = ccParts.length > 0 ? `援军建议：${ccParts.join(' / ')}` : '';
+
+  // 解析英雄与装备（如 h4p10e40_50-1p9e39_48 或 h2m1p16e4_5）
   const requiredEquipments = new Set();
   const heroHints = [];
   for (const seg of hSection.split('-').filter(Boolean)) {
@@ -421,13 +588,17 @@ export function decodeArmyParam(armyParam, staticLookup) {
     style = 'hybrid';
   }
 
-  // 按数量/重要度保留前 6 项主要兵种展示，完整链接导入时游戏会导入全部兵种
-  troops.sort((a, b) => b.count - a.count);
+  // 按总人口占比优先、数量次之排序，保留前 7 项核心主力兵种展示
+  troops.sort((a, b) => b._space - a._space || b.count - a.count);
+  const effectiveSieges = siegeMachines.length > 0 ? siegeMachines : ccSiegeMachines;
 
   return {
-    troops: troops.slice(0, 7),
+    troops: troops.slice(0, 7).map(({ name, count, icon }) => ({ name, count, icon })),
     spells: spells.slice(0, 5),
-    siegeMachine: siegeMachines.slice(0, 2).join(' / ') || '自选攻城机器',
+    ccTroops,
+    ccSpells,
+    ccNote,
+    siegeMachine: effectiveSieges.slice(0, 2).join(' / ') || '自选攻城机器',
     housingSpace: housingSpace || 340,
     spellSpace: spellSpace || 11,
     style,
@@ -437,22 +608,310 @@ export function decodeArmyParam(armyParam, staticLookup) {
   };
 }
 
+export function decodeCopyArmyUrl(urlOrParam, staticLookup) {
+  return decodeArmyParam(extractArmyParamFromUrl(urlOrParam), staticLookup);
+}
+
+export function buildArmyCoreSignature(armyParam, staticLookup) {
+  const { troopByShortId = {} } = staticLookup || {};
+  const raw = extractArmyParamFromUrl(armyParam);
+  const uSection = raw.match(/u([0-9x-]+)/i)?.[1] || '';
+  const sSection = raw.match(/s([0-9x-]+)/i)?.[1] || '';
+
+  const uPairs = parseUnitPairs(uSection)
+    .filter(({ shortId }) => !isSiegeUnit(shortId, troopByShortId[shortId]))
+    .sort((a, b) => a.shortId - b.shortId || a.count - b.count)
+    .map(({ shortId, count }) => `${count}x${shortId}`);
+
+  const sPairs = parseUnitPairs(sSection)
+    .sort((a, b) => a.shortId - b.shortId || a.count - b.count)
+    .map(({ shortId, count }) => `${count}x${shortId}`);
+
+  return `u:${uPairs.join('-')}|s:${sPairs.join('-')}`;
+}
+
+function translateArchetypeSegment(segment) {
+  const cleaned = String(segment || '').trim();
+  if (!cleaned) return '';
+  if (!/[A-Za-z]/.test(cleaned)) return cleaned;
+
+  const lower = cleaned.toLowerCase();
+  if (WARREPORT_ARCHETYPE_CN[lower]) return WARREPORT_ARCHETYPE_CN[lower];
+  if (TROOP_CN_LOWER[lower]) return TROOP_CN_LOWER[lower];
+
+  // 处理 "Mass xxx" 前缀
+  if (/^mass\s+/i.test(cleaned)) {
+    const rest = translateArchetypeSegment(cleaned.replace(/^mass\s+/i, ''));
+    if (rest) return `纯${rest}`;
+  }
+
+  // 处理英文复数形式（ies -> y / es / s）
+  const singularCandidates = [];
+  if (lower.endsWith('ies')) singularCandidates.push(`${lower.slice(0, -3)}y`);
+  if (lower.endsWith('es')) singularCandidates.push(lower.slice(0, -2));
+  if (lower.endsWith('s')) singularCandidates.push(lower.slice(0, -1));
+  for (const cand of singularCandidates) {
+    if (WARREPORT_ARCHETYPE_CN[cand]) return WARREPORT_ARCHETYPE_CN[cand];
+    if (TROOP_CN_LOWER[cand]) return TROOP_CN_LOWER[cand];
+  }
+
+  // 词组拆分替换（按键长降序避免局部错配）
+  const allEntries = Object.entries({ ...TROOP_CN_LOWER, ...WARREPORT_ARCHETYPE_CN }).sort(
+    (a, b) => b[0].length - a[0].length
+  );
+  let replaced = cleaned;
+  for (const [enKey, cnVal] of allEntries) {
+    const escaped = enKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?<![A-Za-z])${escaped}(?![A-Za-z])`, 'gi');
+    replaced = replaced.replace(re, cnVal);
+  }
+  replaced = replaced.replace(/\s+/g, '');
+  if (replaced && !/[A-Za-z]/.test(replaced)) return replaced;
+
+  return '';
+}
+
+export function translateWarReportName(nameEn, decoded) {
+  const parts = String(nameEn || '')
+    .split(/\s*(?:&|\+|\/|,)\s*/)
+    .map((seg) => translateArchetypeSegment(seg))
+    .filter(Boolean);
+
+  let base = '';
+  if (parts.length === 1) {
+    base = parts[0];
+  } else if (parts.length >= 2) {
+    // 若单段是通用「天使推进」，在组合名里简写为「天使」（如「天使投矛手」）
+    base = parts.map((p) => (p === '天使推进' ? '天使' : p)).join('');
+  }
+
+  if (!base || /[A-Za-z]/.test(base)) {
+    const coreNames = (decoded?.troops || [])
+      .slice(0, 2)
+      .map((t) => t.name)
+      .filter((n) => n && !/[A-Za-z]/.test(n));
+    base = coreNames.join('') || '高胜率主流';
+  }
+
+  if (!/(流|推进|平推|混合|强推)$/.test(base)) {
+    base = `${base}流`;
+  }
+  return base;
+}
+
+export function formatWarReportTitle(entry, townHall, decoded) {
+  const archetypeZh = translateWarReportName(entry?.name, decoded);
+  const statBits = [];
+  if (Number.isFinite(Number(entry?.percentage))) {
+    statBits.push(`${Number(entry.percentage).toFixed(1)}%登场`);
+  }
+  if (Number.isFinite(Number(entry?.averageStars))) {
+    statBits.push(`均${Number(entry.averageStars).toFixed(2)}★`);
+  }
+  const suffix = statBits.length > 0 ? `（${statBits.join(' · ')}）` : '';
+  return `TH${townHall} 全服热门 · ${archetypeZh}${suffix}`;
+}
+
+function polishArmyTitle(title) {
+  return polishCocChinese(String(title || ''))
+    .replace(/\bQC\s*Hybrid\b/gi, '天女矿猪混合')
+    .replace(/\bQC\b/gi, '天女')
+    .replace(/\bHybrid\b/gi, '矿猪混合')
+    .replace(/治疗者/g, '天使')
+    .replace(/投掷者/g, '投矛手')
+    .trim();
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, {
+      ...options,
+      headers: { 'User-Agent': UA, ...(options.headers || {}) },
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchWarReportArmies(staticLookup, options = {}) {
+  const timeoutMs = options.timeoutMs || FETCH_TIMEOUT_MS;
+  const today = options.today || new Date().toISOString().slice(0, 10);
+  const defaultTownHall = options.defaultTownHall || 19;
+
+  try {
+    const res = await fetchWithTimeout(WARREPORT_ARMIES_URL, {}, timeoutMs);
+    if (!res.ok) {
+      console.warn(`[skip warreport] HTTP ${res.status}`);
+      return [];
+    }
+    const rawList = await res.json();
+    if (!Array.isArray(rawList)) {
+      console.warn('[skip warreport] unexpected non-array payload');
+      return [];
+    }
+
+    const items = [];
+    for (let idx = 0; idx < rawList.length; idx += 1) {
+      const entry = rawList[idx];
+      if (!entry || (!entry.armyShareCode && !entry.armyLink)) continue;
+
+      const copyUrl =
+        entry.armyLink ||
+        `https://link.clashofclans.com/en?action=CopyArmy&army=${entry.armyShareCode}`;
+      const armyParam = entry.armyShareCode || extractArmyParamFromUrl(copyUrl);
+      const decoded = decodeArmyParam(armyParam, staticLookup);
+      if (decoded.troops.length === 0) continue;
+
+      const townHall = defaultTownHall;
+      const useCount = Number.isFinite(Number(entry.useCount)) ? Math.round(Number(entry.useCount)) : 0;
+      const percentage = Number.isFinite(Number(entry.percentage))
+        ? Number(Number(entry.percentage).toFixed(2))
+        : 0;
+      const averageStars = Number.isFinite(Number(entry.averageStars))
+        ? Number(Number(entry.averageStars).toFixed(2))
+        : 0;
+      const averageDestruction = Number.isFinite(Number(entry.averageDestruction))
+        ? Number(Number(entry.averageDestruction).toFixed(2))
+        : 0;
+
+      const slug =
+        String(entry.name || `army_${idx + 1}`)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '') || `army_${idx + 1}`;
+
+      const ccSentence = decoded.ccNote ? ` ${decoded.ccNote}。` : '';
+
+      items.push({
+        id: `live_army_warreport_${slug}_${idx + 1}`,
+        townHall,
+        style: decoded.style,
+        difficulty: decoded.requiredEquipments.length >= 3 ? '进阶' : '中等',
+        title: formatWarReportTitle(entry, townHall, decoded),
+        summary: `War Report 全服实战大数据（${useCount}场样本 · 登场率${percentage.toFixed(1)}% · 均${averageStars.toFixed(2)}★ · 摧毁${averageDestruction.toFixed(1)}%），一键导入完整兵种、法术、英雄与援军。${ccSentence}`,
+        ccNote: decoded.ccNote,
+        housingSpace: decoded.housingSpace,
+        spellSpace: decoded.spellSpace,
+        requiredEquipments: decoded.requiredEquipments,
+        requiredConditions: decoded.requiredConditions,
+        alternativeTip:
+          '数据来源 War Report（warreport.app）每日传奇杯/全服高分段实测统计，点击下方按钮即可直达游戏导入完整配兵与援军。',
+        troops: decoded.troops,
+        spells: decoded.spells,
+        siegeMachine: decoded.siegeMachine,
+        heroesHint: decoded.heroesHint,
+        copyUrl,
+        videoUrl: '',
+        creator: WARREPORT_AUTHOR,
+        author: WARREPORT_AUTHOR,
+        publishDate: today,
+        source: 'live',
+        sourceUrl: 'https://warreport.app',
+        stats: {
+          useCount,
+          percentage,
+          averageStars,
+          averageDestruction
+        },
+        _coreSignature: buildArmyCoreSignature(armyParam, staticLookup)
+      });
+    }
+
+    return items;
+  } catch (err) {
+    console.warn(`[skip warreport] ${err?.name === 'AbortError' ? 'timeout' : err.message}`);
+    return [];
+  }
+}
+
 async function translateTitleToZh(titleEn) {
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=${encodeURIComponent(titleEn)}`;
-    const res = await fetch(url, { headers: { 'User-Agent': UA } });
+    const res = await fetchWithTimeout(url, {}, 8000);
     if (!res.ok) return titleEn;
     const data = await res.json();
     const out = Array.isArray(data?.[0]) ? data[0].map((s) => s?.[0] || '').join('') : '';
-    return out ? polishCocChinese(out) : titleEn;
+    return out ? polishArmyTitle(out) : titleEn;
   } catch (err) {
     return titleEn;
   }
 }
 
+async function fetchCreatorFeedArmies(creator, staticLookup, oldMap) {
+  const results = [];
+  try {
+    const res = await fetchWithTimeout(
+      `https://www.youtube.com/feeds/videos.xml?channel_id=${creator.channelId}`,
+      {},
+      FETCH_TIMEOUT_MS
+    );
+    if (!res.ok) return results;
+    const xml = (await res.text()).replace(/&amp;/g, '&');
+    const entries = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)];
+
+    for (const m of entries) {
+      const block = m[1];
+      const titleEn = (block.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '').trim();
+      const videoUrl = block.match(/<link rel="alternate" href="([^"]+)"/)?.[1] || '';
+      const publishDate = (block.match(/<published>([^<]+)<\/published>/)?.[1] || '').slice(0, 10);
+      const armyLinks = [
+        ...block.matchAll(/https?:\/\/link\.clashofclans\.com\/[^\s<>"']+CopyArmy&army=([0-9a-zA-Z_-]+)/gi)
+      ];
+
+      const thMatch = /\bTH\s*(\d{1,2})\b|Town\s*Hall\s*(\d{1,2})/i.exec(titleEn);
+      const townHall = thMatch ? Number(thMatch[1] || thMatch[2]) : 19;
+
+      for (let idx = 0; idx < armyLinks.length; idx += 1) {
+        const fullUrl = armyLinks[idx][0];
+        const armyParam = armyLinks[idx][1];
+
+        const decoded = decodeArmyParam(armyParam, staticLookup);
+        if (decoded.troops.length === 0) continue;
+
+        const cached = oldMap.get(fullUrl);
+        const titleZhBase = cached?.title ? polishArmyTitle(cached.title) : await translateTitleToZh(titleEn);
+        const suffix = armyLinks.length > 1 && !cached ? `（方案 ${idx + 1}）` : '';
+        const ccSentence = decoded.ccNote ? ` ${decoded.ccNote}。` : '';
+
+        results.push({
+          id: `live_army_${creator.name.toLowerCase().replace(/\s+/g, '')}_${publishDate}_${results.length + 1}`,
+          townHall,
+          style: decoded.style,
+          difficulty: decoded.requiredEquipments.length >= 3 ? '进阶' : '中等',
+          title: `${titleZhBase}${suffix}`,
+          summary: `${creator.name} 实测分享（${publishDate}）：一键导入完整兵种、法术、英雄与装备配置。${ccSentence}`,
+          ccNote: decoded.ccNote,
+          housingSpace: decoded.housingSpace,
+          spellSpace: decoded.spellSpace,
+          requiredEquipments: decoded.requiredEquipments,
+          requiredConditions: decoded.requiredConditions,
+          alternativeTip: `原教学视频由 ${creator.name} 发布，点击下方「看视频教程」可查看详细下兵节奏。`,
+          troops: decoded.troops,
+          spells: decoded.spells,
+          siegeMachine: decoded.siegeMachine,
+          heroesHint: decoded.heroesHint,
+          copyUrl: fullUrl,
+          videoUrl,
+          creator: creator.name,
+          author: creator.name,
+          publishDate,
+          source: 'live',
+          _coreSignature: buildArmyCoreSignature(armyParam, staticLookup)
+        });
+      }
+    }
+  } catch (err) {
+    console.warn(`[skip creator] ${creator.name}: ${err?.name === 'AbortError' ? 'timeout' : err.message}`);
+  }
+  return results;
+}
+
 async function main() {
   // 1. 拉取 static_data.json 建立全兵种/法术短 ID 字典
-  const staticRes = await fetch(STATIC_DATA_URL, { headers: { 'User-Agent': UA } });
+  const staticRes = await fetchWithTimeout(STATIC_DATA_URL, {}, 20000);
   if (!staticRes.ok) throw new Error(`HTTP ${staticRes.status} static_data.json`);
   const staticJson = await staticRes.json();
 
@@ -471,94 +930,90 @@ async function main() {
   const staticLookup = { troopByShortId, spellByShortId };
 
   // 读取已有翻译缓存避免重复翻译
-  let oldMap = new Map();
+  const oldMap = new Map();
   if (fs.existsSync(OUT_FILE)) {
     try {
       const prev = JSON.parse(fs.readFileSync(OUT_FILE, 'utf8'));
-      for (const item of prev.items || []) oldMap.set(item.copyUrl, item);
+      for (const item of prev.items || []) {
+        if (item.author !== WARREPORT_AUTHOR && item.creator !== WARREPORT_AUTHOR) {
+          oldMap.set(item.copyUrl, item);
+        }
+      }
     } catch (err) {
       // 忽略缓存错误
     }
   }
 
-  const collected = [];
-  const seenCopyUrls = new Set();
+  const today = new Date().toISOString().slice(0, 10);
 
-  for (const creator of CREATOR_FEEDS) {
-    try {
-      const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${creator.channelId}`, {
-        headers: { 'User-Agent': UA }
-      });
-      if (!res.ok) continue;
-      const xml = (await res.text()).replace(/&amp;/g, '&');
-      const entries = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)];
+  // 2. 并行拉取 War Report 全服大数据榜 + 3 个 YouTube 职业频道源（互不阻塞，单源失败优雅降级）
+  const [warReportItems, ...creatorBatches] = await Promise.all([
+    fetchWarReportArmies(staticLookup, { today, defaultTownHall: 19 }),
+    ...CREATOR_FEEDS.map((creator) => fetchCreatorFeedArmies(creator, staticLookup, oldMap))
+  ]);
 
-      for (const m of entries) {
-        const block = m[1];
-        const titleEn = (block.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '').trim();
-        const videoUrl = block.match(/<link rel="alternate" href="([^"]+)"/)?.[1] || '';
-        const publishDate = (block.match(/<published>([^<]+)<\/published>/)?.[1] || '').slice(0, 10);
-        const armyLinks = [
-          ...block.matchAll(/https?:\/\/link\.clashofclans\.com\/[^\s<>"']+CopyArmy&army=([0-9a-zA-Z_-]+)/gi)
-        ];
+  const youtubeItems = creatorBatches
+    .flat()
+    .sort((a, b) => (b.publishDate || '').localeCompare(a.publishDate || ''));
 
-        const thMatch = /\bTH\s*(\d{1,2})\b|Town\s*Hall\s*(\d{1,2})/i.exec(titleEn);
-        const townHall = thMatch ? Number(thMatch[1] || thMatch[2]) : 19;
+  // 3. 按 copyUrl 与核心兵种/法术签名去重合并：优先保留 War Report 统计数据，并融合匹配的职业视频链接
+  const merged = [];
+  const byUrl = new Map();
+  const bySignature = new Map();
 
-        for (let idx = 0; idx < armyLinks.length; idx += 1) {
-          const fullUrl = armyLinks[idx][0];
-          const armyParam = armyLinks[idx][1];
-          if (seenCopyUrls.has(fullUrl)) continue;
-          seenCopyUrls.add(fullUrl);
-
-          const decoded = decodeArmyParam(armyParam, staticLookup);
-          if (decoded.troops.length === 0) continue;
-
-          const cached = oldMap.get(fullUrl);
-          const titleZhBase = cached?.title || (await translateTitleToZh(titleEn));
-          const suffix = armyLinks.length > 1 && !cached ? `（方案 ${idx + 1}）` : '';
-
-          collected.push({
-            id: `live_army_${creator.name.toLowerCase().replace(/\s+/g, '')}_${publishDate}_${collected.length + 1}`,
-            townHall,
-            style: decoded.style,
-            difficulty: decoded.requiredEquipments.length >= 3 ? '进阶' : '中等',
-            title: `${titleZhBase}${suffix}`,
-            summary: `${creator.name} 实测分享（${publishDate}）：一键导入完整兵种、法术、英雄与装备配置。`,
-            housingSpace: decoded.housingSpace,
-            spellSpace: decoded.spellSpace,
-            requiredEquipments: decoded.requiredEquipments,
-            requiredConditions: decoded.requiredConditions,
-            alternativeTip: `原教学视频由 ${creator.name} 发布，点击下方「看视频教程」可查看详细下兵节奏。`,
-            troops: decoded.troops,
-            spells: decoded.spells,
-            siegeMachine: decoded.siegeMachine,
-            heroesHint: decoded.heroesHint,
-            copyUrl: fullUrl,
-            videoUrl,
-            creator: creator.name,
-            publishDate,
-            source: 'live'
-          });
-        }
-      }
-    } catch (err) {
-      console.warn(`[skip creator] ${creator.name}: ${err.message}`);
-    }
+  for (const item of warReportItems) {
+    const urlKey = item.copyUrl;
+    const sigKey = item._coreSignature;
+    if (byUrl.has(urlKey) || (sigKey && bySignature.has(sigKey))) continue;
+    byUrl.set(urlKey, item);
+    if (sigKey) bySignature.set(sigKey, item);
+    merged.push(item);
   }
 
-  collected.sort((a, b) => (b.publishDate || '').localeCompare(a.publishDate || ''));
+  for (const item of youtubeItems) {
+    const urlKey = item.copyUrl;
+    const sigKey = item._coreSignature;
+    const existing = byUrl.get(urlKey) || (sigKey ? bySignature.get(sigKey) : null);
+    if (existing) {
+      // 若与 War Report 榜内配兵核心一致，把职业博主的实战视频合并挂载上去
+      if (!existing.videoUrl && item.videoUrl) {
+        existing.videoUrl = item.videoUrl;
+        existing.alternativeTip = `${existing.alternativeTip} 已自动关联 ${item.creator} 实战教学视频，点击下方链接即可查看打法节奏。`;
+      }
+      continue;
+    }
+    byUrl.set(urlKey, item);
+    if (sigKey) bySignature.set(sigKey, item);
+    merged.push(item);
+  }
+
+  // 清理内部临时字段，并统一编号
+  const finalItems = merged.slice(0, 36).map((item, idx) => {
+    const { _coreSignature, ...clean } = item;
+    if (!clean.id.startsWith('live_army_warreport_')) {
+      clean.id = `live_army_${clean.creator.toLowerCase().replace(/\s+/g, '')}_${clean.publishDate}_${idx + 1}`;
+    }
+    return clean;
+  });
+
+  const warReportCount = finalItems.filter((x) => x.author === WARREPORT_AUTHOR).length;
+  const ytCount = finalItems.length - warReportCount;
 
   const output = {
-    updatedAt: new Date().toISOString().slice(0, 10),
-    source: 'iTzu / Judo Sloth / Blueprint CoC 官方实测配兵',
-    count: collected.length,
-    items: collected.slice(0, 24)
+    updatedAt: today,
+    source:
+      warReportCount > 0
+        ? 'War Report 全服大数据榜 + iTzu / Judo Sloth / Blueprint CoC 实测配兵'
+        : 'iTzu / Judo Sloth / Blueprint CoC 官方实测配兵',
+    count: finalItems.length,
+    items: finalItems
   };
 
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
   fs.writeFileSync(OUT_FILE, `${JSON.stringify(output, null, 2)}\n`, 'utf8');
-  console.log(`Synced ${output.items.length} real pro CopyArmy compositions -> ${OUT_FILE}`);
+  console.log(
+    `Synced ${output.items.length} live armies (War Report: ${warReportCount}, YouTube Pro: ${ytCount}) -> ${OUT_FILE}`
+  );
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

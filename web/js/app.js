@@ -4,26 +4,26 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261223-16';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261223-16';
+} from './data/game-data.js?v=20261223-17';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261223-17';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson
-} from './core/village-parser.js?v=20261223-16';
+} from './core/village-parser.js?v=20261223-17';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261223-16';
+} from './core/zap-quake.js?v=20261223-17';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261223-16';
-import { parseShareLink } from './core/link-parser.js?v=20261223-16';
+} from './core/upgrade-advisor.js?v=20261223-17';
+import { parseShareLink } from './core/link-parser.js?v=20261223-17';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -35,10 +35,11 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261223-16';
+} from './core/coc-calculators.js?v=20261223-17';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
+  isCwlWar,
   fetchCurrentWarBasic,
   fetchPreviousWars,
   fetchPlayerJoinLeave,
@@ -47,8 +48,11 @@ import {
   fetchCwlSeasons,
   fetchCwlGroup,
   fetchClanDonationsSummary,
+  fetchClanMemberJoins,
+  fetchClanRecords,
   analyzeSpyRisk,
   aggregateClanWars,
+  buildClanWarReport,
   formatWarReportText,
   analyzePlayerWarProfile,
   calculateCwlBonus,
@@ -57,7 +61,8 @@ import {
   parseDonationImportText,
   analyzeDonations,
   formatDonationReportText
-} from './core/clan-intel.js?v=20261223-16';
+} from './core/clan-intel.js?v=20261223-17';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261223-17';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -342,8 +347,17 @@ const state = {
     warLoading: false,
     warError: '',
     warRawList: [],
+    warReport: null,
     warSummary: null,
-    warMemberSort: 'tripleRate', // 'tripleRate' | 'avgStars' | 'missedAttacks'
+    warMode: 'regular', // 'regular' | 'cwl' | 'combined'
+    warViewMode: 'table', // 'table' | 'card'
+    warOnlyInClan: false,
+    warShowAllCards: false,
+    warSortKey: 'trueAvgStars',
+    warSortDir: 'desc',
+    warCombinedSortKey: 'overallTrueAvgStars',
+    warCombinedSortDir: 'desc',
+    warMemberSort: 'trueAvgStars',
     cwlSeasons: [],
     cwlGroup: null,
     cwlBonusCount: 6,
@@ -1011,12 +1025,25 @@ function renderArmiesView() {
                   }
                 }
 
+                const statParts = [];
+                if (army.stats && Number.isFinite(Number(army.stats.percentage))) {
+                  statParts.push(`登场 ${Number(army.stats.percentage).toFixed(1)}%`);
+                }
+                if (army.stats && Number.isFinite(Number(army.stats.averageStars))) {
+                  statParts.push(`${Number(army.stats.averageStars).toFixed(2)}★`);
+                }
+                const statBadgeHtml =
+                  statParts.length > 0
+                    ? `<span class="pill pill-warreport">${escapeHtml(statParts.join(' · '))}</span>`
+                    : '';
+
                 return `
                   <article class="neu-card army-card">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
                       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                         <span class="pill pill-gold">TH${army.townHall}</span>
-                        ${army.source === 'live' ? `<span class="pill pill-sapphire">${escapeHtml(army.creator || '大神实测')}</span>` : `<span class="pill pill-elixir">${escapeHtml(army.difficulty)}</span>`}
+                        ${army.source === 'live' ? `<span class="pill pill-sapphire">${escapeHtml(army.creator || army.author || '大神实测')}</span>` : `<span class="pill pill-elixir">${escapeHtml(army.difficulty)}</span>`}
+                        ${statBadgeHtml}
                         ${
                           reqLabels.length === 0
                             ? '<span class="pill pill-emerald">零史诗</span>'
@@ -1103,6 +1130,7 @@ function renderArmiesView() {
                         }
                         ${reqLabels.length > 0 ? `<div><strong>所需条件：</strong>${reqLabels.map(escapeHtml).join('、')}</div>` : ''}
                         <div><strong>英雄装备：</strong>${escapeHtml(army.heroesHint)}</div>
+                        ${army.ccNote ? `<div><strong>援军建议：</strong>${escapeHtml(String(army.ccNote).replace(/^援军建议[：:]\s*/, ''))}</div>` : ''}
                         <div><strong>平替说明：</strong>${escapeHtml(army.alternativeTip)}</div>
                         ${army.videoUrl ? `<div><a href="${escapeHtml(army.videoUrl)}" target="_blank" rel="noopener" style="color:var(--sapphire);font-weight:700">观看 ${escapeHtml(army.creator || '大神')} 原教学视频 ↗</a></div>` : ''}
                       </div>
@@ -2007,158 +2035,563 @@ function renderClanSpySubtab() {
   `;
 }
 
+function getActiveWarReportSummary() {
+  const report = state.intel.warReport;
+  if (!report) return state.intel.warSummary;
+  if (state.intel.warMode === 'cwl') return report.cwl;
+  if (state.intel.warMode === 'regular') return report.regular;
+  return report.regular.warCount > 0 ? report.regular : report.cwl;
+}
+
+function extractMaxWinStreak(records) {
+  if (!records || typeof records !== 'object') return 0;
+  const raw =
+    records.warWinStreak?.value ??
+    records.warWinStreak?.count ??
+    records.warWinStreak ??
+    records.maxWarWinStreak ??
+    0;
+  const num = Number(raw);
+  return Number.isFinite(num) && num > 0 ? num : 0;
+}
+
+function formatSignedDiff(val) {
+  const num = Number(val) || 0;
+  if (num > 0) return { text: `+${num.toFixed(2)}`, cls: 'val-pos' };
+  if (num < 0) return { text: num.toFixed(2), cls: 'val-neg' };
+  return { text: '0.00', cls: 'val-muted' };
+}
+
+function formatFixed2(val) {
+  const num = Number(val) || 0;
+  return num.toFixed(2);
+}
+
+function sortWarRows(rows, sortKey, sortDir, isCombined = false) {
+  const dir = sortDir === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    if (sortKey === 'name') {
+      const cmp = String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN');
+      if (cmp !== 0) return cmp * dir;
+    } else if (sortKey === 'inClan') {
+      const av = a.inClan ? 1 : 0;
+      const bv = b.inClan ? 1 : 0;
+      if (av !== bv) return (av - bv) * dir;
+    } else {
+      const av = Number(a[sortKey]) || 0;
+      const bv = Number(b[sortKey]) || 0;
+      if (av !== bv) return (av - bv) * dir;
+    }
+    // 次级稳定排序
+    if (isCombined) {
+      if ((b.overallTrueAvgStars || 0) !== (a.overallTrueAvgStars || 0)) {
+        return (b.overallTrueAvgStars || 0) - (a.overallTrueAvgStars || 0);
+      }
+      return (b.totalWars || 0) - (a.totalWars || 0);
+    }
+    if ((b.trueAvgStars || 0) !== (a.trueAvgStars || 0)) {
+      return (b.trueAvgStars || 0) - (a.trueAvgStars || 0);
+    }
+    if ((b.tripleRate || 0) !== (a.tripleRate || 0)) {
+      return (b.tripleRate || 0) - (a.tripleRate || 0);
+    }
+    return (b.actualAttacks || 0) - (a.actualAttacks || 0);
+  });
+}
+
+function renderSortableTh(label, key, currentKey, currentDir, extraClass = '') {
+  const isSorted = currentKey === key;
+  const arrow = isSorted ? `<span class="sort-arrow">${currentDir === 'asc' ? '▴' : '▾'}</span>` : '';
+  const cls = [extraClass, isSorted ? 'is-sorted' : ''].filter(Boolean).join(' ');
+  return `<th class="${cls}" data-table-sort="${escapeHtml(key)}" title="点击按「${escapeHtml(label)}」排序">${escapeHtml(label)}${arrow}</th>`;
+}
+
+function renderWarBucketTable(members, { isCwl, hasLiveRoster, sortKey, sortDir }) {
+  const recentColLabel = isCwl ? '当季轮' : '近5场';
+  return `
+    <div class="pro-table-wrap">
+      <table class="pro-data-table" aria-label="${isCwl ? 'CWL联赛战' : '普通部落战'}成员攻防总表">
+        <thead>
+          <tr>
+            ${renderSortableTh('# / 玩家', 'name', sortKey, sortDir, 'col-sticky')}
+            ${renderSortableTh(recentColLabel, 'latestRounds', sortKey, sortDir)}
+            ${renderSortableTh('参战', 'warsParticipated', sortKey, sortDir)}
+            ${renderSortableTh('进攻/应出', 'actualAttacks', sortKey, sortDir)}
+            ${renderSortableTh('漏刀', 'missedAttacks', sortKey, sortDir)}
+            ${renderSortableTh('三星(率)', 'tripleRate', sortKey, sortDir)}
+            ${renderSortableTh('二星(率)', 'twoStarRate', sortKey, sortDir)}
+            ${renderSortableTh('一星(率)', 'oneStarRate', sortKey, sortDir)}
+            ${renderSortableTh('零星(率)', 'zeroStarRate', sortKey, sortDir)}
+            ${renderSortableTh('平均星', 'avgStars', sortKey, sortDir)}
+            ${renderSortableTh('真实均星', 'trueAvgStars', sortKey, sortDir)}
+            ${renderSortableTh('防守均星', 'avgDefenseStars', sortKey, sortDir)}
+            ${renderSortableTh('攻防星差', 'netStarDiff', sortKey, sortDir)}
+            ${renderSortableTh('平均摧毁', 'avgDestruction', sortKey, sortDir)}
+          </tr>
+        </thead>
+        <tbody>
+          ${members
+            .map((m, idx) => {
+              const diff = formatSignedDiff(m.netStarDiff);
+              const isElite = (Number(m.trueAvgStars) || 0) >= 2.7 && (Number(m.actualAttacks) || 0) > 0;
+              const leftBadge =
+                hasLiveRoster && m.inClan === false
+                  ? '<span class="tbl-mini-tag left-clan">离部</span>'
+                  : '';
+              return `
+                <tr>
+                  <td class="col-sticky">
+                    <div class="tbl-player-cell">
+                      <span class="tbl-rank ${idx < 3 ? 'top3' : ''}">${idx + 1}</span>
+                      <div class="tbl-player-meta">
+                        <span class="tbl-player-name" title="${escapeHtml(m.name)} (${escapeHtml(m.tag || '')})">${escapeHtml(m.name)}</span>
+                        <span class="tbl-player-sub">
+                          ${m.th ? `<span class="tbl-mini-tag">TH${m.th}</span>` : ''}
+                          ${leftBadge}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>${Number(m.latestRounds || 0)}</td>
+                  <td>${Number(m.warsParticipated || 0)}</td>
+                  <td>${Number(m.actualAttacks || 0)}/${Number(m.expectedAttacks || 0)}</td>
+                  <td>${m.missedAttacks > 0 ? `<span class="tbl-miss-badge">${m.missedAttacks}</span>` : '<span class="val-muted">0</span>'}</td>
+                  <td><span class="${(Number(m.tripleRate) || 0) >= 60 ? 'val-pos' : ''}">${Number(m.triples || 0)} (${Number(m.tripleRate || 0)}%)</span></td>
+                  <td>${Number(m.twoStars || 0)} (${Number(m.twoStarRate || 0)}%)</td>
+                  <td>${Number(m.oneStars || 0)} (${Number(m.oneStarRate || 0)}%)</td>
+                  <td>${Number(m.zeroStars || 0)} (${Number(m.zeroStarRate || 0)}%)</td>
+                  <td class="val-strong">${formatFixed2(m.avgStars)}</td>
+                  <td><span class="${isElite ? 'val-elite' : 'val-strong'}">${formatFixed2(m.trueAvgStars)}</span></td>
+                  <td>${formatFixed2(m.avgDefenseStars)}</td>
+                  <td class="${diff.cls}">${diff.text}</td>
+                  <td>${Number(m.avgDestruction || 0)}%</td>
+                </tr>
+              `;
+            })
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderCombinedTable(rows, { hasLiveRoster, sortKey, sortDir }) {
+  return `
+    <div class="pro-table-wrap">
+      <table class="pro-data-table" aria-label="普通战与CWL联赛综合对比大表">
+        <thead>
+          <tr>
+            ${renderSortableTh('# / 玩家', 'name', sortKey, sortDir, 'col-sticky')}
+            ${renderSortableTh('大本', 'th', sortKey, sortDir, 'col-center')}
+            ${renderSortableTh('状态', 'inClan', sortKey, sortDir, 'col-center')}
+            ${renderSortableTh('普通战(场)', 'regWars', sortKey, sortDir)}
+            ${renderSortableTh('普通三星率', 'regTripleRate', sortKey, sortDir)}
+            ${renderSortableTh('普通真实星', 'regTrueAvgStars', sortKey, sortDir)}
+            ${renderSortableTh('普通星差', 'regNetDiff', sortKey, sortDir)}
+            ${renderSortableTh('联赛(轮)', 'cwlWars', sortKey, sortDir)}
+            ${renderSortableTh('当季上场', 'cwlLatestRounds', sortKey, sortDir)}
+            ${renderSortableTh('联赛三星率', 'cwlTripleRate', sortKey, sortDir)}
+            ${renderSortableTh('联赛真实星', 'cwlTrueAvgStars', sortKey, sortDir)}
+            ${renderSortableTh('联赛星差', 'cwlNetDiff', sortKey, sortDir)}
+            ${renderSortableTh('综合真实星', 'overallTrueAvgStars', sortKey, sortDir)}
+            ${renderSortableTh('综合星差', 'overallNetDiff', sortKey, sortDir)}
+          </tr>
+        </thead>
+        <tbody>
+          ${rows
+            .map((m, idx) => {
+              const regDiff = formatSignedDiff(m.regNetDiff);
+              const cwlDiff = formatSignedDiff(m.cwlNetDiff);
+              const allDiff = formatSignedDiff(m.overallNetDiff);
+              const regElite = (Number(m.regTrueAvgStars) || 0) >= 2.7 && (Number(m.regWars) || 0) > 0;
+              const cwlElite = (Number(m.cwlTrueAvgStars) || 0) >= 2.7 && (Number(m.cwlWars) || 0) > 0;
+              const allElite = (Number(m.overallTrueAvgStars) || 0) >= 2.7 && (Number(m.totalWars) || 0) > 0;
+              const statusHtml = hasLiveRoster
+                ? m.inClan
+                  ? '<span class="tbl-mini-tag in-clan">在部</span>'
+                  : '<span class="tbl-mini-tag left-clan">离部</span>'
+                : '<span class="val-muted">-</span>';
+              return `
+                <tr>
+                  <td class="col-sticky">
+                    <div class="tbl-player-cell">
+                      <span class="tbl-rank ${idx < 3 ? 'top3' : ''}">${idx + 1}</span>
+                      <span class="tbl-player-name" title="${escapeHtml(m.name)} (${escapeHtml(m.tag || '')})">${escapeHtml(m.name)}</span>
+                    </div>
+                  </td>
+                  <td class="col-center">${m.th ? `<span class="tbl-mini-tag">TH${m.th}</span>` : '-'}</td>
+                  <td class="col-center">${statusHtml}</td>
+                  <td>${m.regWars > 0 ? `${m.regWars}场` : '<span class="val-muted">0</span>'}</td>
+                  <td>${m.regWars > 0 ? `${Number(m.regTripleRate || 0)}%` : '<span class="val-muted">-</span>'}</td>
+                  <td>${m.regWars > 0 ? `<span class="${regElite ? 'val-elite' : 'val-strong'}">${formatFixed2(m.regTrueAvgStars)}</span>` : '<span class="val-muted">-</span>'}</td>
+                  <td class="${m.regWars > 0 ? regDiff.cls : 'val-muted'}">${m.regWars > 0 ? regDiff.text : '-'}</td>
+                  <td>${m.cwlWars > 0 ? `${m.cwlWars}轮` : '<span class="val-muted">0</span>'}</td>
+                  <td>${m.cwlLatestRounds > 0 ? `${m.cwlLatestRounds}轮` : '<span class="val-muted">0</span>'}</td>
+                  <td>${m.cwlWars > 0 ? `${Number(m.cwlTripleRate || 0)}%` : '<span class="val-muted">-</span>'}</td>
+                  <td>${m.cwlWars > 0 ? `<span class="${cwlElite ? 'val-elite' : 'val-strong'}">${formatFixed2(m.cwlTrueAvgStars)}</span>` : '<span class="val-muted">-</span>'}</td>
+                  <td class="${m.cwlWars > 0 ? cwlDiff.cls : 'val-muted'}">${m.cwlWars > 0 ? cwlDiff.text : '-'}</td>
+                  <td>${m.totalWars > 0 ? `<span class="${allElite ? 'val-elite' : 'val-strong'}">${formatFixed2(m.overallTrueAvgStars)}</span>` : '<span class="val-muted">-</span>'}</td>
+                  <td class="${m.totalWars > 0 ? allDiff.cls : 'val-muted'}">${m.totalWars > 0 ? allDiff.text : '-'}</td>
+                </tr>
+              `;
+            })
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderWarBucketCards(members, { isCwl, hasLiveRoster }) {
+  return `
+    <div class="member-list">
+      ${members
+        .map((m, idx) => {
+          const diff = formatSignedDiff(m.netStarDiff);
+          return `
+            <div class="neu-card-sm member-card-pro">
+              <div class="member-card-top">
+                <div class="member-name-group">
+                  <span class="tbl-rank ${idx < 3 ? 'top3' : ''}">${idx + 1}</span>
+                  <strong class="member-name">${escapeHtml(m.name)}</strong>
+                  ${m.th ? `<span class="pill pill-muted">TH${m.th}</span>` : ''}
+                  ${hasLiveRoster && m.inClan === false ? '<span class="tbl-mini-tag left-clan">离部</span>' : ''}
+                </div>
+                <div class="member-miss-cell">
+                  ${m.missedAttacks > 0 ? `<span class="pill pill-crimson">漏 ${m.missedAttacks} 刀</span>` : '<span class="pill pill-emerald">满勤</span>'}
+                </div>
+              </div>
+              <div class="member-card-metrics">
+                <div class="member-card-metric">
+                  <span class="member-card-metric-k">真实均星</span>
+                  <span class="member-card-metric-v" style="color:${m.trueAvgStars >= 2.7 ? '#047857' : 'var(--sapphire)'}">${formatFixed2(m.trueAvgStars)}★</span>
+                </div>
+                <div class="member-card-metric">
+                  <span class="member-card-metric-k">攻防星差</span>
+                  <span class="member-card-metric-v ${diff.cls}">${diff.text}</span>
+                </div>
+                <div class="member-card-metric">
+                  <span class="member-card-metric-k">三星率</span>
+                  <span class="member-card-metric-v" style="color:${m.tripleRate >= 60 ? '#059669' : 'var(--text)'}">${m.tripleRate}% (${m.triples})</span>
+                </div>
+                <div class="member-card-metric">
+                  <span class="member-card-metric-k">${isCwl ? '联赛出刀' : '出刀/防守'}</span>
+                  <span class="member-card-metric-v" style="color:var(--text-soft)">${m.actualAttacks}/${m.expectedAttacks} · 防${formatFixed2(m.avgDefenseStars)}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+}
+
+function renderCombinedCards(rows, { hasLiveRoster }) {
+  return `
+    <div class="member-list">
+      ${rows
+        .map((m, idx) => {
+          const allDiff = formatSignedDiff(m.overallNetDiff);
+          const regDiff = formatSignedDiff(m.regNetDiff);
+          const cwlDiff = formatSignedDiff(m.cwlNetDiff);
+          return `
+            <div class="neu-card-sm member-card-pro">
+              <div class="member-card-top">
+                <div class="member-name-group">
+                  <span class="tbl-rank ${idx < 3 ? 'top3' : ''}">${idx + 1}</span>
+                  <strong class="member-name">${escapeHtml(m.name)}</strong>
+                  ${m.th ? `<span class="pill pill-muted">TH${m.th}</span>` : ''}
+                  ${hasLiveRoster ? (m.inClan ? '<span class="tbl-mini-tag in-clan">在部</span>' : '<span class="tbl-mini-tag left-clan">离部</span>') : ''}
+                </div>
+                <span class="pill ${m.overallNetDiff >= 0 ? 'pill-emerald' : 'pill-crimson'}">综合星差 ${allDiff.text}</span>
+              </div>
+              <div class="member-card-metrics">
+                <div class="member-card-metric">
+                  <span class="member-card-metric-k">普通战 (${m.regWars}场)</span>
+                  <span class="member-card-metric-v">${m.regWars > 0 ? `${formatFixed2(m.regTrueAvgStars)}★` : '-'}</span>
+                </div>
+                <div class="member-card-metric">
+                  <span class="member-card-metric-k">普通星差</span>
+                  <span class="member-card-metric-v ${m.regWars > 0 ? regDiff.cls : 'val-muted'}">${m.regWars > 0 ? regDiff.text : '-'}</span>
+                </div>
+                <div class="member-card-metric">
+                  <span class="member-card-metric-k">联赛 (${m.cwlWars}轮)</span>
+                  <span class="member-card-metric-v">${m.cwlWars > 0 ? `${formatFixed2(m.cwlTrueAvgStars)}★` : '-'}</span>
+                </div>
+                <div class="member-card-metric">
+                  <span class="member-card-metric-k">联赛星差</span>
+                  <span class="member-card-metric-v ${m.cwlWars > 0 ? cwlDiff.cls : 'val-muted'}">${m.cwlWars > 0 ? cwlDiff.text : '-'}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+}
+
 function renderClanWarSubtab() {
   const it = state.intel;
-  const summary = it.warSummary;
-  const cwl = summary || it.cwlSeasons.length > 0 || it.cwlGroup
-    ? calculateCwlBonus(it.cwlSeasons, it.cwlGroup, it.cwlBonusCount)
-    : null;
+  const report = it.warReport;
+  const hasReport = Boolean(report && (report.totalFetched > 0 || report.combined.length > 0));
+  const cwl =
+    hasReport || it.cwlSeasons.length > 0 || it.cwlGroup
+      ? calculateCwlBonus(it.cwlSeasons, it.cwlGroup, it.cwlBonusCount)
+      : null;
 
-  const sortedMembers = summary
-    ? [...summary.members].sort((a, b) => {
-        if (it.warMemberSort === 'avgStars') {
-          if (b.avgStars !== a.avgStars) return b.avgStars - a.avgStars;
-          return b.tripleRate - a.tripleRate;
+  let reportBodyHtml = '';
+  if (it.warLoading) {
+    reportBodyHtml =
+      '<div class="neu-card loading-box"><span class="spinner"></span><span>正在拉取近 60 场普通战/CWL 联赛、在部成员与连胜纪录...</span></div>';
+  } else if (hasReport) {
+    const mode = it.warMode;
+    const isCombined = mode === 'combined';
+    const isCwl = mode === 'cwl';
+    const activeBucket = isCwl ? report.cwl : report.regular;
+    const maxStreak = extractMaxWinStreak(report.records);
+
+    const rawRows = isCombined ? report.combined : activeBucket.members;
+    const filteredRows =
+      report.hasLiveRoster && it.warOnlyInClan
+        ? rawRows.filter((m) => m.inClan !== false)
+        : rawRows;
+    const activeSortKey = isCombined ? it.warCombinedSortKey : it.warSortKey;
+    const activeSortDir = isCombined ? it.warCombinedSortDir : it.warSortDir;
+    const sortedRows = sortWarRows(filteredRows, activeSortKey, activeSortDir, isCombined);
+
+    const missedPeople = activeBucket.members.filter((m) => m.missedAttacks > 0).length;
+    const totalMissed = activeBucket.members.reduce((acc, m) => acc + (Number(m.missedAttacks) || 0), 0);
+    const dualActiveCount = report.combined.filter((m) => m.regWars > 0 && m.cwlWars > 0).length;
+
+    const kpiHtml = isCombined
+      ? `
+        <div class="stat-grid-4">
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">综合统计人数</span>
+            <span class="stat-tile-val" style="color:var(--sapphire)">${report.combined.length} 人</span>
+            <span class="stat-tile-sub">${report.hasLiveRoster ? `在部 ${report.currentMemberCount} 人` : '双赛制去重'}</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">普通部落战</span>
+            <span class="stat-tile-val" style="color:var(--gold)">${report.regular.warCount} 场</span>
+            <span class="stat-tile-sub">胜率 ${report.regular.winRate}%</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">CWL 联赛战</span>
+            <span class="stat-tile-val" style="color:var(--elixir)">${report.cwl.warCount} 轮</span>
+            <span class="stat-tile-sub">胜率 ${report.cwl.winRate}%</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">双线参战主力</span>
+            <span class="stat-tile-val" style="color:var(--emerald)">${dualActiveCount} 人</span>
+            <span class="stat-tile-sub">普通+联赛均有出战</span>
+          </div>
+        </div>
+      `
+      : `
+        <div class="stat-grid-4">
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">胜 / 负 / 平</span>
+            <span class="stat-tile-val" style="color:var(--emerald)">${activeBucket.wins}/${activeBucket.losses}/${activeBucket.ties}</span>
+            <span class="stat-tile-sub">胜率 ${activeBucket.winRate}%</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">当前连胜</span>
+            <span class="stat-tile-val" style="color:var(--gold)">${activeBucket.streak} ${isCwl ? '轮' : '场'}</span>
+            <span class="stat-tile-sub">${!isCwl && maxStreak > 0 ? `历史最高 ${maxStreak} 连胜` : `共 ${activeBucket.warCount} ${isCwl ? '轮' : '场'}样本`}</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">场均星 / 摧毁</span>
+            <span class="stat-tile-val" style="color:var(--sapphire)">${activeBucket.avgStars}★</span>
+            <span class="stat-tile-sub">摧毁 ${activeBucket.avgDestruction}%</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">参战人数</span>
+            <span class="stat-tile-val">${activeBucket.members.length} 人</span>
+            <span class="stat-tile-sub" style="color:${missedPeople > 0 ? 'var(--crimson)' : 'var(--emerald)'}">${missedPeople > 0 ? `漏刀 ${missedPeople} 人(${totalMissed}刀)` : '全员满勤 0 漏刀'}</span>
+          </div>
+        </div>
+      `;
+
+    const modeTitle = isCombined ? '综合双赛制对比' : isCwl ? 'CWL 联赛攻防榜' : '普通部落战攻防榜';
+    const warCards = !isCombined ? activeBucket.warCards || [] : [];
+    const visibleWarCards = it.warShowAllCards ? warCards : warCards.slice(0, 6);
+
+    const cardQuickSortHtml =
+      it.warViewMode === 'card'
+        ? isCombined
+          ? `<div class="chip-grid-3">
+               <button type="button" class="chip ${activeSortKey === 'overallTrueAvgStars' ? 'active-gold' : ''}" data-war-sort="overallTrueAvgStars">综合真实星</button>
+               <button type="button" class="chip ${activeSortKey === 'overallNetDiff' ? 'active-sapphire' : ''}" data-war-sort="overallNetDiff">综合星差</button>
+               <button type="button" class="chip ${activeSortKey === 'totalWars' ? 'active-elixir' : ''}" data-war-sort="totalWars">总参战场次</button>
+             </div>`
+          : `<div class="chip-grid-4">
+               <button type="button" class="chip ${activeSortKey === 'trueAvgStars' ? 'active-gold' : ''}" data-war-sort="trueAvgStars">真实均星</button>
+               <button type="button" class="chip ${activeSortKey === 'netStarDiff' ? 'active-sapphire' : ''}" data-war-sort="netStarDiff">攻防星差</button>
+               <button type="button" class="chip ${activeSortKey === 'tripleRate' ? 'active-elixir' : ''}" data-war-sort="tripleRate">三星率</button>
+               <button type="button" class="chip ${activeSortKey === 'missedAttacks' ? 'active-danger' : ''}" data-war-sort="missedAttacks">漏刀数</button>
+             </div>`
+        : '';
+
+    reportBodyHtml = `
+      <div class="neu-card panel-card">
+        <div class="panel-head">
+          <div style="min-width:0">
+            <h3 class="panel-title">${escapeHtml(report.clanName || report.clanTag)}</h3>
+            <div style="font-size:12px;color:var(--text-muted)">
+              ${escapeHtml(report.clanTag)} · 共采 ${report.totalFetched} 场（普通 ${report.regular.warCount} 场 / 联赛 ${report.cwl.warCount} 轮）
+            </div>
+          </div>
+          ${report.hasLiveRoster ? `<span class="pill pill-emerald">在部 ${report.currentMemberCount} 人</span>` : ''}
+        </div>
+
+        <div class="neu-inset seg-switch war-mode-seg" role="tablist" aria-label="赛制切分">
+          <button type="button" class="seg-btn ${mode === 'regular' ? 'active-gold' : ''}" data-war-mode="regular">
+            <span>普通部落战</span>
+            <span class="seg-sub">${report.regular.warCount}场 · 2刀制</span>
+          </button>
+          <button type="button" class="seg-btn ${mode === 'cwl' ? 'active-elixir' : ''}" data-war-mode="cwl">
+            <span>CWL 联赛战</span>
+            <span class="seg-sub">${report.cwl.warCount}轮 · 1刀制</span>
+          </button>
+          <button type="button" class="seg-btn ${mode === 'combined' ? 'active' : ''}" data-war-mode="combined">
+            <span>综合对比</span>
+            <span class="seg-sub">${report.combined.length}人同屏</span>
+          </button>
+        </div>
+
+        ${kpiHtml}
+
+        <div class="action-stack">
+          <button type="button" class="neu-btn neu-btn-emerald btn-full" id="btnExportWarXlsx">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>导出 8 表 Excel (.xlsx)</span>
+          </button>
+          <div class="btn-grid-2">
+            <button type="button" class="neu-pill-btn" id="btnCopyMissedReport" style="color:var(--crimson)">复制漏刀催刀榜</button>
+            <button type="button" class="neu-pill-btn" id="btnCopyMvpReport" style="color:var(--emerald)">复制三星红榜</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="neu-card panel-card">
+        <div class="table-toolbar">
+          <div class="table-toolbar-left">
+            <h3 class="panel-title">${modeTitle}</h3>
+            <span class="pill pill-muted">${sortedRows.length} 人</span>
+            ${
+              report.hasLiveRoster
+                ? `<button type="button" class="in-clan-toggle ${it.warOnlyInClan ? 'active' : ''}" id="btnToggleOnlyInClan">${it.warOnlyInClan ? '✓ 仅看在部成员' : '仅看在部成员'}</button>`
+                : ''
+            }
+          </div>
+          <div class="table-toolbar-right">
+            <div class="neu-inset seg-switch seg-grid-2 view-mode-seg" role="tablist" aria-label="视图切换">
+              <button type="button" class="seg-btn ${it.warViewMode === 'table' ? 'active' : ''}" data-war-view="table">大表格</button>
+              <button type="button" class="seg-btn ${it.warViewMode === 'card' ? 'active-gold' : ''}" data-war-view="card">卡片</button>
+            </div>
+          </div>
+        </div>
+
+        ${
+          it.warViewMode === 'table'
+            ? `<div class="table-scroll-hint">
+                 <span>左右滑动看 14 列 · 点表头可排序</span>
+                 <span>首列已冻结</span>
+               </div>`
+            : cardQuickSortHtml
         }
-        if (it.warMemberSort === 'missedAttacks') {
-          if (b.missedAttacks !== a.missedAttacks) return b.missedAttacks - a.missedAttacks;
-          return a.actualAttacks - b.actualAttacks;
+
+        ${
+          sortedRows.length === 0
+            ? `<div class="empty-box" style="padding:28px 16px">
+                 <div class="empty-title">当前赛制暂无成员记录</div>
+                 <div>${it.warOnlyInClan ? '可关闭「仅看在部成员」查看全部历史参战人员，或切换其他赛制标签。' : '该部落近期样本中暂无此赛制记录，可切换到其他赛制标签查看。'}</div>
+               </div>`
+            : it.warViewMode === 'table'
+              ? isCombined
+                ? renderCombinedTable(sortedRows, {
+                    hasLiveRoster: report.hasLiveRoster,
+                    sortKey: activeSortKey,
+                    sortDir: activeSortDir
+                  })
+                : renderWarBucketTable(sortedRows, {
+                    isCwl,
+                    hasLiveRoster: report.hasLiveRoster,
+                    sortKey: activeSortKey,
+                    sortDir: activeSortDir
+                  })
+              : isCombined
+                ? renderCombinedCards(sortedRows, { hasLiveRoster: report.hasLiveRoster })
+                : renderWarBucketCards(sortedRows, { isCwl, hasLiveRoster: report.hasLiveRoster })
         }
-        if (b.tripleRate !== a.tripleRate) return b.tripleRate - a.tripleRate;
-        return a.missedAttacks - b.missedAttacks;
-      })
-    : [];
+      </div>
+
+      ${
+        !isCombined && warCards.length > 0
+          ? `<div class="neu-card panel-card">
+               <div class="panel-head">
+                 <h3 class="panel-title">近期${isCwl ? ' CWL 联赛' : '普通部落战'}对阵记录</h3>
+                 <span class="pill pill-muted">共 ${warCards.length} ${isCwl ? '轮' : '场'}</span>
+               </div>
+               <div class="war-cards-grid">
+                 ${visibleWarCards
+                   .map(
+                     (w) => `
+                     <div class="neu-card-sm war-history-card ${w.result}">
+                       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                         <span class="pill ${w.result === 'win' ? 'pill-emerald' : w.result === 'loss' ? 'pill-crimson' : 'pill-gold'}">${escapeHtml(w.resultLabel)} · ${w.teamSize}v${w.teamSize}</span>
+                         <span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(w.dateText)}</span>
+                       </div>
+                       <div style="font-size:13.5px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                         vs ${escapeHtml(w.opponentName)}
+                       </div>
+                       <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-soft)">
+                         <strong>${w.ownStars}★ (${w.ownDestruction}%)</strong>
+                         <span>:</span>
+                         <span>${w.opponentStars}★ (${w.opponentDestruction}%)</span>
+                       </div>
+                     </div>
+                   `
+                   )
+                   .join('')}
+               </div>
+               ${
+                 warCards.length > 6
+                   ? `<div class="war-cards-toggle-row">
+                        <button type="button" class="neu-pill-btn" id="btnToggleAllWarCards">
+                          ${it.warShowAllCards ? '收起至前 6 场 ▴' : `展开全部 ${warCards.length} ${isCwl ? '轮' : '场'} ▾`}
+                        </button>
+                      </div>`
+                   : ''
+               }
+             </div>`
+          : ''
+      }
+    `;
+  } else {
+    reportBodyHtml =
+      '<div class="neu-card empty-box" style="padding:36px 20px"><div class="empty-title">输入部落标签，一键生成普通战 / CWL 联赛双表专业战报</div><div>自动切分 2 刀普通战与 1 刀联赛轮次，提供 14 列冻结首列大表格与一键导出 8 工作表标准 Excel (.xlsx)。</div></div>';
+  }
 
   return `
     <div class="intel-stack">
       <div class="neu-card panel-card">
         <div class="panel-head">
-          <h3 class="panel-title">部落战近 8 场复盘 & CWL 联赛</h3>
+          <h3 class="panel-title">部落战 & CWL 联赛专业报表</h3>
         </div>
         <div class="input-row-stack">
           <input class="neu-inset text-input" id="warClanTagInput" placeholder="输入自家或对手部落标签，例如 #2RUUUJ8JJ" value="${escapeHtml(it.warSearchTag || state.clanTag)}" />
           <button type="button" class="neu-btn neu-btn-gold" id="btnFetchClanWar" ${it.warLoading ? 'disabled' : ''}>
-            ${it.warLoading ? '拉取中...' : '拉取近 8 场战绩 & CWL'}
+            ${it.warLoading ? '拉取中...' : '拉取战绩 & 联赛报表'}
           </button>
         </div>
         ${it.warError ? `<div class="error-banner">${escapeHtml(it.warError)}</div>` : ''}
       </div>
 
-      ${
-        it.warLoading
-          ? '<div class="neu-card loading-box"><span class="spinner"></span><span>正在拉取部落战历史与 CWL 联赛数据...</span></div>'
-          : summary && summary.warCount > 0
-            ? `
-              <div class="neu-card panel-card">
-                <div class="panel-head">
-                  <div style="min-width:0">
-                    <h3 class="panel-title">${escapeHtml(summary.clanName || summary.clanTag)}</h3>
-                    <div style="font-size:12px;color:var(--text-muted)">${escapeHtml(summary.clanTag)} · 近 ${summary.warCount} 场统计</div>
-                  </div>
-                </div>
-                <div class="btn-grid-2">
-                  <button type="button" class="neu-pill-btn" id="btnCopyMissedReport" style="color:var(--crimson)">复制漏刀催刀榜</button>
-                  <button type="button" class="neu-pill-btn" id="btnCopyMvpReport" style="color:var(--emerald)">复制三星红榜</button>
-                </div>
-
-                <div class="stat-grid-4">
-                  <div class="neu-card-sm stat-tile">
-                    <span class="stat-tile-label">胜 / 负 / 平</span>
-                    <span class="stat-tile-val" style="color:var(--emerald)">${summary.wins}/${summary.losses}/${summary.ties}</span>
-                    <span class="stat-tile-sub">胜率 ${summary.winRate}%</span>
-                  </div>
-                  <div class="neu-card-sm stat-tile">
-                    <span class="stat-tile-label">当前连胜</span>
-                    <span class="stat-tile-val" style="color:var(--gold)">${summary.streak} 场</span>
-                    <span class="stat-tile-sub">共 ${summary.warCount} 场战绩</span>
-                  </div>
-                  <div class="neu-card-sm stat-tile">
-                    <span class="stat-tile-label">场均星数</span>
-                    <span class="stat-tile-val" style="color:var(--sapphire)">${summary.avgStars}</span>
-                    <span class="stat-tile-sub">场均摧毁 ${summary.avgDestruction}%</span>
-                  </div>
-                  <div class="neu-card-sm stat-tile">
-                    <span class="stat-tile-label">上榜参战成员</span>
-                    <span class="stat-tile-val">${summary.members.length} 人</span>
-                    <span class="stat-tile-sub">漏刀 ${summary.members.filter((m) => m.missedAttacks > 0).length} 人</span>
-                  </div>
-                </div>
-
-                <div class="war-cards-grid">
-                  ${summary.warCards
-                    .map(
-                      (w) => `
-                      <div class="neu-card-sm war-history-card ${w.result}">
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                          <span class="pill ${w.result === 'win' ? 'pill-emerald' : w.result === 'loss' ? 'pill-crimson' : 'pill-gold'}">${escapeHtml(w.resultLabel)} · ${w.teamSize}v${w.teamSize}</span>
-                          <span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(w.dateText)}</span>
-                        </div>
-                        <div style="font-size:13.5px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-                          vs ${escapeHtml(w.opponentName)}
-                        </div>
-                        <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-soft)">
-                          <strong>${w.ownStars}★ (${w.ownDestruction}%)</strong>
-                          <span>:</span>
-                          <span>${w.opponentStars}★ (${w.opponentDestruction}%)</span>
-                        </div>
-                      </div>
-                    `
-                    )
-                    .join('')}
-                </div>
-              </div>
-
-              <div class="neu-card panel-card">
-                <div class="panel-head">
-                  <h3 class="panel-title">全员三星率 & 漏刀红黑榜</h3>
-                </div>
-                <div class="chip-grid-3">
-                  <button type="button" class="chip ${it.warMemberSort === 'tripleRate' ? 'active-gold' : ''}" data-war-sort="tripleRate">按三星率</button>
-                  <button type="button" class="chip ${it.warMemberSort === 'avgStars' ? 'active-sapphire' : ''}" data-war-sort="avgStars">按场均星</button>
-                  <button type="button" class="chip ${it.warMemberSort === 'missedAttacks' ? 'active-danger' : ''}" data-war-sort="missedAttacks">按漏刀数</button>
-                </div>
-
-                <div class="member-list">
-                  <div class="member-row member-row-head">
-                    <span>成员</span>
-                    <span class="member-cell-num">三星率</span>
-                    <span class="member-cell-num">场均星</span>
-                    <span class="member-cell-num">出刀/应出</span>
-                    <span class="member-cell-num">状态</span>
-                  </div>
-                  ${sortedMembers
-                    .map(
-                      (m) => `
-                      <div class="neu-card-sm member-row">
-                        <div class="member-head-line">
-                          <div class="member-name-group">
-                            <strong class="member-name">${escapeHtml(m.name)}</strong>
-                            ${m.th ? `<span class="pill pill-muted">TH${m.th}</span>` : ''}
-                          </div>
-                          <div class="member-miss-cell">
-                            ${m.missedAttacks > 0 ? `<span class="pill pill-crimson">漏 ${m.missedAttacks} 刀</span>` : '<span class="pill pill-emerald">满勤</span>'}
-                          </div>
-                        </div>
-                        <div class="member-stats-strip">
-                          <div class="member-stat-cell" style="color:${m.tripleRate >= 60 ? 'var(--emerald)' : 'var(--text)'}">
-                            三星 ${m.tripleRate}%
-                          </div>
-                          <div class="member-stat-cell" style="color:var(--sapphire)">
-                            场均 ${m.avgStars}★
-                          </div>
-                          <div class="member-stat-cell" style="color:var(--text-soft)">
-                            出刀 ${m.actualAttacks}/${m.expectedAttacks}
-                          </div>
-                        </div>
-                      </div>
-                    `
-                    )
-                    .join('')}
-                </div>
-              </div>
-            `
-            : '<div class="neu-card empty-box" style="padding:36px 20px"><div class="empty-title">输入部落标签，一键分析近期部落战与 CWL 表现</div><div>支持复盘自家漏刀/三星红榜，也支持赛前侦察对手火力。</div></div>'
-      }
+      ${reportBodyHtml}
 
       ${
         cwl
@@ -2201,8 +2634,10 @@ function renderClanWarSubtab() {
                ${
                  cwl.seasonsSummary.length > 0
                    ? `<div class="war-cards-grid">
-                        ${cwl.seasonsSummary.slice(0, 6).map(
-                          (s) => `
+                        ${cwl.seasonsSummary
+                          .slice(0, 6)
+                          .map(
+                            (s) => `
                           <div class="neu-card-sm war-history-card">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                               <strong>${escapeHtml(s.season || '未知赛季')}</strong>
@@ -2216,7 +2651,8 @@ function renderClanWarSubtab() {
                             </div>
                           </div>
                         `
-                        ).join('')}
+                          )
+                          .join('')}
                       </div>`
                    : '<div style="font-size:12.5px;color:var(--text-muted)">暂无历史 CWL 赛季数据。</div>'
                }
@@ -2671,7 +3107,7 @@ function renderClanView() {
       ).join('')}
     </div>
     ${content}
-    <div class="intel-footer-note">实时战绩与历史轨迹数据由 ClashKing API 提供</div>
+    <div class="intel-footer-note">实时战绩与轨迹数据由 ClashKing API &amp; War Report 提供</div>
   `;
 }
 
@@ -3234,10 +3670,12 @@ async function handleFetchClanWar() {
   renderCurrentView();
 
   try {
-    const [warsRes, seasonsRes, groupRes] = await Promise.allSettled([
-      fetchPreviousWars(tag, 8),
+    const [warsRes, seasonsRes, groupRes, joinsRes, recordsRes] = await Promise.allSettled([
+      fetchPreviousWars(tag, 60),
       fetchCwlSeasons(tag),
-      fetchCwlGroup(tag)
+      fetchCwlGroup(tag),
+      fetchClanMemberJoins(tag),
+      fetchClanRecords(tag)
     ]);
 
     if (warsRes.status === 'rejected' && seasonsRes.status === 'rejected') {
@@ -3247,16 +3685,36 @@ async function handleFetchClanWar() {
     const wars = warsRes.status === 'fulfilled' ? warsRes.value?.items || [] : [];
     const seasons = seasonsRes.status === 'fulfilled' ? seasonsRes.value?.items || [] : [];
     const group = groupRes.status === 'fulfilled' ? groupRes.value : null;
+    const memberJoins = joinsRes.status === 'fulfilled' ? joinsRes.value : { clanTag: tag, items: [] };
+    const records = recordsRes.status === 'fulfilled' ? recordsRes.value : null;
+
+    const report = buildClanWarReport({
+      wars,
+      ownClanTag: tag,
+      memberJoins,
+      records,
+      cwlSeasons: seasons
+    });
 
     state.intel.warRawList = wars;
-    state.intel.warSummary = aggregateClanWars(wars, tag);
+    state.intel.warReport = report;
     state.intel.cwlSeasons = seasons;
     state.intel.cwlGroup = group;
+    state.intel.warShowAllCards = false;
+    state.intel.warMode =
+      report.regular.warCount === 0 && report.cwl.warCount > 0 ? 'cwl' : 'regular';
+    state.intel.warSummary =
+      state.intel.warMode === 'cwl' ? report.cwl : report.regular;
+    if (!report.hasLiveRoster) {
+      state.intel.warOnlyInClan = false;
+    }
 
     if (wars.length === 0 && seasons.length === 0) {
       state.intel.warError = '未查询到公开的部落战或联赛记录（请确认部落标签正确且日志已公开）';
     } else {
-      showToast(`已拉取 ${wars.length} 场部落战与 ${seasons.length} 届 CWL 数据`);
+      showToast(
+        `已生成报表：普通战 ${report.regular.warCount} 场 · CWL 联赛 ${report.cwl.warCount} 轮`
+      );
     }
   } catch (err) {
     state.intel.warError = err.message || '拉取部落战数据失败';
@@ -3298,14 +3756,14 @@ async function getLatestWarForClan() {
   if (!tag) {
     throw new Error('请先在「查间谍」或「部落战」输入自家部落标签');
   }
-  if (
-    state.intel.warRawList.length > 0 &&
-    normalizeTag(state.intel.warSummary?.clanTag) === tag
-  ) {
-    return { war: state.intel.warRawList[0], tag };
+  const cachedTag = normalizeTag(state.intel.warReport?.clanTag || state.intel.warSummary?.clanTag);
+  if (state.intel.warRawList.length > 0 && cachedTag === tag) {
+    const regularWar = state.intel.warRawList.find((w) => !isCwlWar(w));
+    return { war: regularWar || state.intel.warRawList[0], tag };
   }
-  const prev = await fetchPreviousWars(tag, 1);
-  const war = prev?.items?.[0];
+  const prev = await fetchPreviousWars(tag, 5);
+  const items = prev?.items || [];
+  const war = items.find((w) => !isCwlWar(w)) || items[0];
   if (!war) {
     throw new Error(`未查询到 ${tag} 的最近一场部落战成员名单`);
   }
@@ -3767,10 +4225,91 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const warModeBtn = e.target.closest('[data-war-mode]');
+  if (warModeBtn) {
+    const nextMode = warModeBtn.dataset.warMode;
+    if (nextMode === 'regular' || nextMode === 'cwl' || nextMode === 'combined') {
+      state.intel.warMode = nextMode;
+      state.intel.warShowAllCards = false;
+      state.intel.warSummary = getActiveWarReportSummary();
+      renderCurrentView();
+    }
+    return;
+  }
+
+  const warViewBtn = e.target.closest('[data-war-view]');
+  if (warViewBtn) {
+    state.intel.warViewMode = warViewBtn.dataset.warView === 'card' ? 'card' : 'table';
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnToggleOnlyInClan')) {
+    state.intel.warOnlyInClan = !state.intel.warOnlyInClan;
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnToggleAllWarCards')) {
+    state.intel.warShowAllCards = !state.intel.warShowAllCards;
+    renderCurrentView();
+    return;
+  }
+
+  const tableSortTh = e.target.closest('[data-table-sort]');
+  if (tableSortTh) {
+    const key = tableSortTh.dataset.tableSort;
+    if (state.intel.warMode === 'combined') {
+      if (state.intel.warCombinedSortKey === key) {
+        state.intel.warCombinedSortDir = state.intel.warCombinedSortDir === 'desc' ? 'asc' : 'desc';
+      } else {
+        state.intel.warCombinedSortKey = key;
+        state.intel.warCombinedSortDir = key === 'name' ? 'asc' : 'desc';
+      }
+    } else {
+      if (state.intel.warSortKey === key) {
+        state.intel.warSortDir = state.intel.warSortDir === 'desc' ? 'asc' : 'desc';
+      } else {
+        state.intel.warSortKey = key;
+        state.intel.warSortDir = key === 'name' ? 'asc' : 'desc';
+      }
+    }
+    renderCurrentView();
+    return;
+  }
+
   const warSortBtn = e.target.closest('[data-war-sort]');
   if (warSortBtn) {
-    state.intel.warMemberSort = warSortBtn.dataset.warSort;
+    const key = warSortBtn.dataset.warSort;
+    if (state.intel.warMode === 'combined') {
+      state.intel.warCombinedSortKey = key;
+      state.intel.warCombinedSortDir = 'desc';
+    } else {
+      state.intel.warSortKey = key;
+      state.intel.warSortDir = 'desc';
+      state.intel.warMemberSort = key;
+    }
     renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnExportWarXlsx')) {
+    const report = state.intel.warReport;
+    if (!report) {
+      showToast('请先拉取部落战绩与联赛报表');
+      return;
+    }
+    try {
+      const safeName = String(report.clanName || report.clanTag || 'clan')
+        .trim()
+        .replace(/[\\/:*?"<>|\s]+/g, '_');
+      const today = new Date().toISOString().slice(0, 10);
+      const filename = `部落战报_${safeName}_${today}.xlsx`;
+      downloadWarReportXlsx(report, filename);
+      showToast(`已导出 8 表 Excel：${filename}`);
+    } catch (err) {
+      showToast(err.message || '导出 Excel 失败');
+    }
     return;
   }
 
@@ -3782,12 +4321,14 @@ document.addEventListener('click', (e) => {
   }
 
   if (e.target.closest('#btnCopyMissedReport')) {
-    copyText(formatWarReportText(state.intel.warSummary, 'missed'), '漏刀催刀榜文案已复制，可直接发群！');
+    const targetSummary = getActiveWarReportSummary();
+    copyText(formatWarReportText(targetSummary, 'missed'), '漏刀催刀榜文案已复制，可直接发群！');
     return;
   }
 
   if (e.target.closest('#btnCopyMvpReport')) {
-    copyText(formatWarReportText(state.intel.warSummary, 'mvp'), '三星红榜文案已复制，可直接发群！');
+    const targetSummary = getActiveWarReportSummary();
+    copyText(formatWarReportText(targetSummary, 'mvp'), '三星红榜文案已复制，可直接发群！');
     return;
   }
 
