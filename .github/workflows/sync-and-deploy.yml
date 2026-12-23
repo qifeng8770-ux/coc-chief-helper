@@ -2,7 +2,7 @@ name: Sync Global Layouts, News & Deploy Pages
 
 on:
   schedule:
-    # 每天北京时间 08:00（UTC 00:00）在 GitHub 云端自动同步阵型与官方公告，不占个人 Mac
+    # 每天北京时间 08:00（UTC 00:00）在 GitHub 云端自动同步阵型、大神配兵、官方公告与游戏数值
     - cron: '0 0 * * *'
   workflow_dispatch:
   push:
@@ -13,6 +13,7 @@ on:
       - 'scripts/sync-live-armies.mjs'
       - 'scripts/sync-official-news.mjs'
       - 'scripts/sync-game-stats.mjs'
+      - '.github/workflows/sync-and-deploy.yml'
 
 permissions:
   contents: write
@@ -21,14 +22,17 @@ permissions:
 
 concurrency:
   group: 'pages'
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   sync-data:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -47,7 +51,7 @@ jobs:
         continue-on-error: true
         run: node scripts/sync-official-news.mjs
 
-      - name: Sync latest game balance stats (defense HP, spell dmg, equipment IDs) in cloud
+      - name: Sync latest game balance stats in cloud
         continue-on-error: true
         run: node scripts/sync-game-stats.mjs
 
@@ -63,13 +67,16 @@ jobs:
 
   deploy-pages:
     needs: sync-data
+    if: always() && (needs.sync-data.result == 'success' || needs.sync-data.result == 'skipped')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout latest
+      - name: Checkout latest main
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
