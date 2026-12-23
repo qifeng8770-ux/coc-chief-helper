@@ -6,6 +6,7 @@ import {
 } from './data/game-data.js';
 import {
   SAMPLE_EXPORT_JSON,
+  formatSeconds,
   parseVillageExportJson
 } from './core/village-parser.js';
 import {
@@ -173,19 +174,29 @@ const state = {
       : [],
     underleveledDefenses: Array.isArray(persisted.profile?.underleveledDefenses)
       ? persisted.profile.underleveledDefenses
-      : []
+      : [],
+    importedAt: Number(persisted.profile?.importedAt || 0)
   },
 
   // 收藏与私藏链接（持久化）
   favoriteIds: Array.isArray(persisted.favoriteIds) ? persisted.favoriteIds : [],
   customLinks: Array.isArray(persisted.customLinks) ? persisted.customLinks : [],
 
-  // 表单临时文本
+  // 表单与面板临时状态
   villageJsonDraft: '',
+  showJsonImportBox: !(Array.isArray(persisted.profile?.heroes) && persisted.profile.heroes.length > 0),
   vaultPasteDraft: '',
   vaultTitleDraft: '',
   vaultNoteDraft: ''
 };
+
+function getLiveRemainingSec(timerSec) {
+  const base = Number(timerSec || 0);
+  if (base <= 0) return 0;
+  if (!state.profile.importedAt) return base;
+  const elapsed = Math.floor((Date.now() - state.profile.importedAt) / 1000);
+  return Math.max(0, base - Math.max(0, elapsed));
+}
 
 function persistState() {
   try {
@@ -336,18 +347,17 @@ function renderLayoutsView() {
 
   return `
     <div class="neu-card filter-shell">
-      <div class="neu-inset search-wrap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-        <input class="search-input" id="layoutSearchInput" placeholder="搜索流派克制或关键词（如 防火球 / 防根蔓 / 刚升本）" value="${escapeHtml(f.keyword)}" />
+      <div class="search-toolbar">
+        <div class="neu-inset search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input class="search-input" id="layoutSearchInput" placeholder="搜大本、流派克制（如 防电靴 / 冲杯）" value="${escapeHtml(f.keyword)}" />
+        </div>
+        <button type="button" class="neu-pill-btn filter-toggle-btn ${f.matchMyDefenses ? 'active-danger' : ''}" id="btnToggleDefenseMatch">
+          ${f.matchMyDefenses ? '✓ 仅看能抄' : `排雷(${missingDefSet.size})`}
+        </button>
       </div>
 
-      <div class="chip-strip">
-        ${VILLAGE_OPTIONS.map(
-          (v) => `<button type="button" class="chip ${f.village === v.key ? 'active-sapphire' : ''}" data-layout-village="${v.key}">${v.label}</button>`
-        ).join('')}
-      </div>
-
-      <div class="chip-strip">
+      <div class="chip-strip-scroll">
         ${thOptions
           .map(
             (th) => `<button type="button" class="chip ${String(f.townHall) === String(th) ? 'active-gold' : ''}" data-layout-th="${th}">${th === 'all' ? '全部等级' : th + '本'}</button>`
@@ -355,13 +365,13 @@ function renderLayoutsView() {
           .join('')}
       </div>
 
-      <div class="chip-strip">
+      <div class="chip-strip-scroll">
         ${CATEGORY_OPTIONS.map(
           (c) => `<button type="button" class="chip ${f.category === c.key ? 'active-elixir' : ''}" data-layout-cat="${c.key}">${c.label}</button>`
         ).join('')}
-        <button type="button" class="chip ${f.matchMyDefenses ? 'active-danger' : ''}" id="btnToggleDefenseMatch">
-          ${f.matchMyDefenses ? '✓ 已隐藏缺合并防御的阵型' : `按我缺的防御排雷 (${missingDefSet.size}类)`}
-        </button>
+        ${VILLAGE_OPTIONS.filter((v) => v.key !== 'all').map(
+          (v) => `<button type="button" class="chip ${f.village === v.key ? 'active-sapphire' : ''}" data-layout-village="${f.village === v.key ? 'all' : v.key}">${v.label}</button>`
+        ).join('')}
       </div>
     </div>
 
@@ -379,7 +389,7 @@ function renderLayoutsView() {
                 return `
                   <article class="neu-card layout-card">
                     <div class="layout-thumb-box" data-preview-layout="${escapeHtml(item.id)}">
-                      <img class="layout-thumb" src="${escapeHtml(item.previewImage)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+                      <img class="layout-thumb" src="${escapeHtml(item.previewImage)}" alt="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='./assets/layouts/war-grid.png';" />
                       <div class="thumb-overlay-top">
                         <span class="glass-badge glass-badge-gold">${VILLAGE_PREFIX[item.village] || 'TH'}${item.townHall} · ${CATEGORY_LABEL[item.category] || '精选'}</span>
                         <span class="glass-badge">${item.source === 'live' ? '真机实拍' : '精选'}</span>
@@ -437,7 +447,7 @@ function renderArmiesView() {
 
   return `
     <div class="neu-card filter-shell">
-      <div class="chip-strip">
+      <div class="chip-strip-scroll">
         ${thOptions
           .map(
             (th) => `<button type="button" class="chip ${String(f.townHall) === String(th) ? 'active-elixir' : ''}" data-army-th="${th}">${th === 'all' ? '全部大本' : 'TH' + th}</button>`
@@ -445,7 +455,7 @@ function renderArmiesView() {
           .join('')}
       </div>
 
-      <div class="chip-strip">
+      <div class="chip-strip-scroll">
         ${STYLE_OPTIONS.map(
           (s) => `<button type="button" class="chip ${f.style === s.key ? 'active-gold' : ''}" data-army-style="${s.key}">${s.label}</button>`
         ).join('')}
@@ -638,7 +648,7 @@ function renderCalculatorView() {
 
         <div>
           <div style="font-size:13px;font-weight:700;color:var(--text-soft);margin-bottom:10px">2. 建筑等级（当前 Lv.${c.buildingLevel}）</div>
-          <div class="chip-strip">
+          <div class="chip-strip-scroll">
             ${building.levels
               .map(
                 (lv) => `<button type="button" class="chip ${c.buildingLevel === lv.level ? 'active-gold' : ''}" data-calc-blv="${lv.level}">Lv.${lv.level}</button>`
@@ -649,7 +659,7 @@ function renderCalculatorView() {
 
         <div>
           <div style="font-size:13px;font-weight:700;color:var(--text-soft);margin-bottom:10px">3. 你的闪电法术等级（单瓶 ${LIGHTNING_DAMAGE[c.lightningLevel]} 伤害）</div>
-          <div class="chip-strip">
+          <div class="chip-strip-scroll">
             ${Object.keys(LIGHTNING_DAMAGE)
               .map(
                 (lv) => `<button type="button" class="chip ${Number(lv) === c.lightningLevel ? 'active-sapphire' : ''}" data-calc-zap="${lv}">${lv}级</button>`
@@ -660,7 +670,7 @@ function renderCalculatorView() {
 
         <div>
           <div style="font-size:13px;font-weight:700;color:var(--text-soft);margin-bottom:10px">4. 你的地震法术等级（首瓶 ${Math.round(EARTHQUAKE_PERCENT[c.earthquakeLevel] * 1000) / 10}% 血量）</div>
-          <div class="chip-strip">
+          <div class="chip-strip-scroll">
             ${Object.keys(EARTHQUAKE_PERCENT)
               .map(
                 (lv) => `<button type="button" class="chip ${Number(lv) === c.earthquakeLevel ? 'active-gold' : ''}" data-calc-eq="${lv}">${lv}级</button>`
@@ -687,70 +697,85 @@ function renderVillageView() {
     lowLevelEpics: p.lowLevelEpics
   });
 
+  const hasImported = (p.heroes && p.heroes.length > 0) || (p.activeUpgrades && p.activeUpgrades.length > 0);
+  const liveUpgrades = (p.activeUpgrades || []).map((u) => {
+    const rem = getLiveRemainingSec(u.timerSec);
+    return { ...u, liveRem: rem, liveText: rem > 0 ? `剩 ${formatSeconds(rem)}` : '已完成 ✓' };
+  });
+
+  const importCardHtml = `
+    <div class="neu-card panel-card">
+      <div class="panel-head">
+        <h3 class="panel-title">一键导入游戏「村庄数据 JSON」</h3>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="neu-pill-btn" id="btnLoadSampleJson">填入 TH19 示例</button>
+          ${hasImported ? `<button type="button" class="neu-pill-btn" id="btnToggleJsonImport">${state.showJsonImportBox ? '收起' : '更新 JSON'}</button>` : ''}
+        </div>
+      </div>
+      ${
+        state.showJsonImportBox || !hasImported
+          ? `<div style="font-size:12.5px;color:var(--text-soft)">
+               在国际服游戏内：<strong>设置 → 更多设置 → 导出数据（复制 JSON）</strong>，粘到下方纯本地解析，自动识别 19 本防御、6 位英雄躺王倒计时、43+ 件装备成型度，并同步你的真实法术等级到闪震计算器。
+             </div>
+             <textarea class="neu-inset json-textarea" id="villageJsonInput" placeholder="在此粘贴游戏内复制的 JSON 文本...">${escapeHtml(state.villageJsonDraft)}</textarea>
+             <button type="button" class="neu-btn neu-btn-sapphire" id="btnParseVillageJson">
+               自动识别并同步到全站筛选
+             </button>`
+          : `<div style="font-size:12.5px;color:var(--text-soft)">已同步 <strong>${escapeHtml(p.tag || 'TH' + p.townHall)}</strong>，升完新建筑后随时点右上角「更新 JSON」刷新倒计时。</div>`
+      }
+    </div>
+  `;
+
+  const liveQueueCardHtml = hasImported
+    ? `<div class="neu-card panel-card">
+         <div class="panel-head">
+           <h3 class="panel-title">实时英雄与施工队列</h3>
+           <span class="pill pill-sapphire">${liveUpgrades.filter((u) => u.liveRem > 0).length} 项施工中</span>
+         </div>
+         ${
+           p.heroes.length > 0
+             ? `<div class="chip-strip-scroll">
+                  ${p.heroes
+                    .map(
+                      (h) =>
+                        `<span class="pill ${h.upgrading ? 'pill-crimson' : 'pill-emerald'}" style="flex-shrink:0">${escapeHtml(h.short)} Lv.${h.level}${h.upgrading ? ' · 躺升中' : ''}</span>`
+                    )
+                    .join('')}
+                </div>`
+             : ''
+         }
+         ${
+           liveUpgrades.length > 0
+             ? `<div class="neu-inset" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+                  ${liveUpgrades
+                    .map(
+                      (u) => `
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px">
+                        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>${escapeHtml(u.name)}</strong> Lv.${u.fromLevel}→${u.toLevel}${u.boosted ? ' · 学徒加速' : ''}</span>
+                        <span class="pill ${u.liveRem > 0 ? 'pill-gold' : 'pill-emerald'}" style="flex-shrink:0">${escapeHtml(u.liveText)}</span>
+                      </div>
+                    `
+                    )
+                    .join('')}
+                </div>`
+             : ''
+         }
+         ${
+           p.readyEpics && p.readyEpics.length > 0
+             ? `<div style="font-size:12px;color:var(--text-soft)">
+                  <strong>已成型史诗装备（≥18级，${p.readyEpics.length}件）：</strong>
+                  ${p.readyEpics.map((e) => `${escapeHtml(e.label)}(Lv.${e.level})`).join('、')}
+                </div>`
+             : ''
+         }
+       </div>`
+    : '';
+
   return `
     <div class="two-col">
-      <!-- 左侧：游戏内导出 JSON 自动识别 + 手动微调 -->
-      <div style="display:flex;flex-direction:column;gap:20px">
-        <div class="neu-card panel-card">
-          <div class="panel-head">
-            <h3 class="panel-title">一键导入游戏「村庄数据 JSON」</h3>
-            <button type="button" class="neu-pill-btn" id="btnLoadSampleJson">填入 TH19 示例</button>
-          </div>
-          <div style="font-size:12.5px;color:var(--text-soft)">
-            在国际服游戏内：<strong>设置 → 更多设置 → 导出数据（复制 JSON）</strong>，粘到下方纯本地解析（绝不上传服务器），自动识别 19 本防御、6 位英雄躺王倒计时、43+ 件装备成型度，并同步你的真实法术等级到闪震计算器。
-          </div>
-          <textarea class="neu-inset json-textarea" id="villageJsonInput" placeholder="在此粘贴游戏内复制的 JSON 文本...">${escapeHtml(state.villageJsonDraft)}</textarea>
-          <button type="button" class="neu-btn neu-btn-sapphire" id="btnParseVillageJson">
-            自动识别并同步到全站筛选
-          </button>
-        </div>
-
-        ${
-          (p.heroes && p.heroes.length > 0) || (p.activeUpgrades && p.activeUpgrades.length > 0)
-            ? `<div class="neu-card panel-card">
-                 <div class="panel-head">
-                   <h3 class="panel-title">实时英雄与施工队列</h3>
-                   <span class="pill pill-sapphire">${p.activeUpgrades.length} 项升级中</span>
-                 </div>
-                 ${
-                   p.heroes.length > 0
-                     ? `<div class="chip-strip">
-                          ${p.heroes
-                            .map(
-                              (h) =>
-                                `<span class="pill ${h.upgrading ? 'pill-crimson' : 'pill-emerald'}">${escapeHtml(h.short)} Lv.${h.level}${h.upgrading ? ` (躺升 · 剩${escapeHtml(h.timerText)})` : ''}</span>`
-                            )
-                            .join('')}
-                        </div>`
-                     : ''
-                 }
-                 ${
-                   p.activeUpgrades.length > 0
-                     ? `<div class="neu-inset" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
-                          ${p.activeUpgrades
-                            .map(
-                              (u) => `
-                              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px">
-                                <span><strong>${escapeHtml(u.name)}</strong> Lv.${u.fromLevel}→${u.toLevel}${u.boosted ? ' · 学徒加速' : ''}</span>
-                                <span class="pill pill-gold">剩 ${escapeHtml(u.timerText)}</span>
-                              </div>
-                            `
-                            )
-                            .join('')}
-                        </div>`
-                     : ''
-                 }
-                 ${
-                   p.readyEpics && p.readyEpics.length > 0
-                     ? `<div style="font-size:12px;color:var(--text-soft)">
-                          <strong>已成型史诗装备（≥18级，${p.readyEpics.length}件）：</strong>
-                          ${p.readyEpics.map((e) => `${escapeHtml(e.label)}(Lv.${e.level})`).join('、')}
-                        </div>`
-                     : ''
-                 }
-               </div>`
-            : ''
-        }
+      <!-- 左侧：已导入优先展示实时看板，未导入优先展示 JSON 导入框 -->
+      <div style="display:flex;flex-direction:column;gap:18px">
+        ${hasImported ? `${liveQueueCardHtml}${importCardHtml}` : `${importCardHtml}`}
 
         <div class="neu-card panel-card">
           <div class="panel-head">
@@ -760,7 +785,7 @@ function renderVillageView() {
 
           <div>
             <div style="font-size:13px;font-weight:700;color:var(--text-soft);margin-bottom:8px">当前大本等级</div>
-            <div class="chip-strip">
+            <div class="chip-strip-scroll">
               ${[19, 18, 17, 16, 15, 14, 13, 12]
                 .map((th) => `<button type="button" class="chip ${p.townHall === th ? 'active-gold' : ''}" data-profile-th="${th}">TH${th}</button>`)
                 .join('')}
@@ -945,7 +970,7 @@ function openPreviewModal(layoutId) {
       <span class="pill pill-gold">${VILLAGE_PREFIX[item.village] || 'TH'}${item.townHall} · ${CATEGORY_LABEL[item.category] || '精选'}</span>
       <button type="button" class="neu-pill-btn" id="btnCloseModal">关闭</button>
     </div>
-    <img class="modal-img" src="${escapeHtml(item.previewImage)}" alt="${escapeHtml(item.title)}" />
+    <img class="modal-img" src="${escapeHtml(item.previewImage)}" alt="${escapeHtml(item.title)}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='./assets/layouts/war-grid.png';" />
     <h3 style="margin:0 0 8px;font-size:18px">${escapeHtml(item.title)}</h3>
     <p style="margin:0 0 14px;font-size:13.5px;color:var(--text-soft)">${escapeHtml(item.description)}</p>
     <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px">来源：${escapeHtml(item.author)} · 更新：${escapeHtml(item.updatedAt || '')}</div>
@@ -1150,8 +1175,15 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  if (e.target.closest('#btnToggleJsonImport')) {
+    state.showJsonImportBox = !state.showJsonImportBox;
+    renderCurrentView();
+    return;
+  }
+
   if (e.target.closest('#btnLoadSampleJson')) {
     state.villageJsonDraft = SAMPLE_EXPORT_JSON;
+    state.showJsonImportBox = true;
     renderCurrentView();
     showToast('已填入 TH19 示例导出 JSON，点击下方按钮解析');
     return;
@@ -1170,6 +1202,8 @@ document.addEventListener('click', (e) => {
       state.profile.readyEpics = parsed.readyEpics;
       state.profile.lowLevelEpics = parsed.lowLevelEpics;
       state.profile.underleveledDefenses = parsed.underleveledDefenses;
+      state.profile.importedAt = Date.now();
+      state.showJsonImportBox = false;
       if (parsed.spellLevels.lightning) state.calc.lightningLevel = parsed.spellLevels.lightning;
       if (parsed.spellLevels.earthquake) state.calc.earthquakeLevel = parsed.spellLevels.earthquake;
       persistState();
