@@ -279,30 +279,31 @@ export const FALLBACK_LAYOUTS = [
 ];
 
 export const GLOBAL_ARMIES = [
+  // ==================== TH19 (4 套) ====================
   {
     id: 'army_th19_rc_dragon_duke_01',
     townHall: 19,
     style: 'air',
     difficulty: '中等',
-    title: 'TH19 闰土电靴火箭长矛 + 龙爵火箭背包空军平推',
+    title: 'TH19 闰土电靴长矛 + 龙爵火箭背包空军平推',
     summary: '完美避开蛮王躺王！闰土电靴隐身前戏吃掉一片尖刺塔/喷火器，随后飞龙 + 龙爵(火箭背包+复仇牌组) + 亡灵王(流星法杖)一字推平。',
     housingSpace: 340,
     spellSpace: 11,
     requiredEquipments: ['electro_boots', 'rocket_spear', 'rocket_backpack', 'meteor_staff'],
     requiredConditions: [],
-    alternativeTip: '6 选 4 英雄机制下，哪怕蛮王正在躺王升级也能满编四英雄直接开打！',
+    alternativeTip: '6 选 4 英雄机制下，哪怕蛮王正在躺王升级也能满编四英雄直接开打。',
     troops: [
       { name: '飞龙', count: 12 },
       { name: '气球兵', count: 10 },
       { name: '龙骑士', count: 2 },
-      { name: '龙宝', count: 2 }
+      { name: '飞龙宝宝', count: 2 }
     ],
     spells: [
       { name: '隐身法术', count: 7 },
       { name: '狂暴法术', count: 1 },
       { name: '冰冻法术', count: 2 }
     ],
-    siegeMachine: '攻城飞艇 / 攻城滚木车',
+    siegeMachine: '攻城飞艇 / 滚木车',
     heroesHint: '闰土(电靴+火箭长矛) · 龙爵(火箭背包+复仇牌组) · 亡灵王(暗黑宝珠+流星法杖) · 咏王(永生+狂暴)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u12x8-10x5-2x65-2x23s7x35-1x2-2x5'
   },
@@ -322,7 +323,8 @@ export const GLOBAL_ARMIES = [
       { name: '根蔓骑士', count: 8 },
       { name: '瓦基丽武神', count: 10 },
       { name: '德鲁伊', count: 4 },
-      { name: '学徒守护者', count: 1 }
+      { name: '学徒守护者', count: 1 },
+      { name: '超级炸弹人', count: 2 }
     ],
     spells: [
       { name: '根蔓覆地法术', count: 2 },
@@ -331,25 +333,54 @@ export const GLOBAL_ARMIES = [
     ],
     siegeMachine: '攻城训练营',
     heroesHint: '蛮王(尖刺足球+蛇形手环) · 女王(动作人偶+巨箭) · 咏王(永生+治疗书) · 闰土(电靴+长矛)',
-    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x110-10x12-4x123-1x97s2x70-2x2-3x5'
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x110-10x12-4x123-1x97-2x28s2x70-2x2-3x5'
   },
   {
-    id: 'army_th19_fireball_mirror_03',
+    id: 'army_th19_thrower_furnace_03',
+    townHall: 19,
+    style: 'ground',
+    difficulty: '中等',
+    title: 'TH19 投矛手 + 熔炉 + 复活法术慢推流',
+    summary: '高本新兵种新法术热门组合：熔炉源源不断清外圈建筑断边，投矛手远程点射尖刺塔，核心英雄阵亡直接用复活法术二次进场。',
+    housingSpace: 340,
+    spellSpace: 11,
+    requiredEquipments: ['electro_boots', 'action_figure'],
+    requiredConditions: [],
+    alternativeTip: '不吃火球和魔镜，对尖刺塔与大本营守卫群压制力极强。',
+    troops: [
+      { name: '投矛手', count: 10 },
+      { name: '熔炉', count: 3 },
+      { name: '根蔓骑士', count: 4 },
+      { name: '天使', count: 4 },
+      { name: '超级炸弹人', count: 2 }
+    ],
+    spells: [
+      { name: '复活法术', count: 2 },
+      { name: '狂暴法术', count: 2 },
+      { name: '冰冻法术', count: 3 }
+    ],
+    siegeMachine: '攻城滚木车 / 烈焰战车',
+    heroesHint: '女王(动作人偶+天使人偶) · 咏王(永生+治疗书) · 闰土(电靴+长矛) · 龙爵(火焰之心+火箭背包)',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u10x132-3x150-4x110-4x7-2x28s2x98-2x2-3x5'
+  },
+  {
+    id: 'army_th19_fireball_mirror_04',
     townHall: 19,
     style: 'hybrid',
     difficulty: '进阶',
-    title: 'TH19 咏王满级火球 + 女王魔镜超女巫慢推',
+    title: 'TH19 咏王满级火球 + 女王魔镜超女巫天花板',
     summary: '高门槛职业体系：强依赖 21+ 级火球与高阶魔镜精准爆核心，不适合火球/魔镜未成型账号。',
     housingSpace: 340,
     spellSpace: 11,
     requiredEquipments: ['fireball', 'magic_mirror', 'spiky_ball'],
     requiredConditions: ['super_troop', 'heroes_required'],
-    alternativeTip: '若火球低于 21 级或魔镜仅 1 级，建议先用上方「电靴龙爵流」或「根蔓动作人偶流」。',
+    alternativeTip: '若火球低于 21 级或魔镜仅 1 级，建议先用上方「电靴龙爵流」或「投矛手熔炉流」。',
     troops: [
       { name: '超级女巫', count: 4 },
       { name: '天使', count: 5 },
       { name: '超级炸弹人', count: 3 },
-      { name: '气球兵', count: 6 }
+      { name: '气球兵', count: 6 },
+      { name: '猎头英雄', count: 2 }
     ],
     spells: [
       { name: '地震法术', count: 2 },
@@ -359,10 +390,39 @@ export const GLOBAL_ARMIES = [
     ],
     siegeMachine: '烈焰战车',
     heroesHint: '刚需满级咏王火球 + 女王魔镜，火球接地震直接蒸发超法塔群',
-    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u4x66-5x7-3x28-6x5s2x10-4x35-2x2-1x9'
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u4x66-5x7-3x28-6x5-2x82s2x10-4x35-2x2-1x9'
+  },
+
+  // ==================== TH18 (3 套) ====================
+  {
+    id: 'army_th18_super_yeti_clone_05',
+    townHall: 18,
+    style: 'air',
+    difficulty: '简单',
+    title: 'TH18 超级雪怪克隆飞艇 + 飞龙平推流',
+    summary: '飞艇运超级雪怪直插超法塔与复仇塔核心，双克隆+狂暴直接清空 40% 核心区，剩余飞龙与龙爵轻松扫尾。',
+    housingSpace: 320,
+    spellSpace: 11,
+    requiredEquipments: ['rocket_backpack'],
+    requiredConditions: ['super_troop'],
+    alternativeTip: '无需火球、魔镜或电靴，容错极高，联赛保二争三神器。',
+    troops: [
+      { name: '飞龙', count: 11 },
+      { name: '气球兵', count: 10 },
+      { name: '超级雪怪', count: 1 },
+      { name: '飞龙宝宝', count: 2 }
+    ],
+    spells: [
+      { name: '镜像法术', count: 2 },
+      { name: '狂暴法术', count: 2 },
+      { name: '冰冻法术', count: 1 }
+    ],
+    siegeMachine: '攻城飞艇（援军配超级雪怪）',
+    heroesHint: '咏王金身护送飞艇进中圈，龙爵配火箭背包+火焰之心快速收边',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u11x8-10x5-1x147-2x23s2x16-2x2-1x5'
   },
   {
-    id: 'army_th18_noepic_dragon_04',
+    id: 'army_th18_noepic_dragon_06',
     townHall: 18,
     style: 'air',
     difficulty: '简单',
@@ -388,7 +448,170 @@ export const GLOBAL_ARMIES = [
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u12x8-10x5-1x65s2x16-1x2-3x5'
   },
   {
-    id: 'army_all_sneaky_goblin_05',
+    id: 'army_th18_edrag_mp_07',
+    townHall: 18,
+    style: 'air',
+    difficulty: '简单',
+    title: 'TH18 亡灵王暗黑宝珠 + 雷龙气球无脑稳星流',
+    summary: '专治密集阵与懒人联赛补刀：亡灵王一发暗黑宝珠冻住半片防御，雷龙配狂暴冰冻平推拿高摧毁率。',
+    housingSpace: 320,
+    spellSpace: 11,
+    requiredEquipments: [],
+    requiredConditions: [],
+    alternativeTip: '零史诗、零超级兵、躺王照打，最省脑力的日常保星流派。',
+    troops: [
+      { name: '雷电飞龙', count: 8 },
+      { name: '气球兵', count: 14 },
+      { name: '飞龙宝宝', count: 1 }
+    ],
+    spells: [
+      { name: '狂暴法术', count: 3 },
+      { name: '冰冻法术', count: 5 }
+    ],
+    siegeMachine: '攻城飞艇 / 攻城大气球',
+    heroesHint: '亡灵王(暗黑宝珠+金属裤) · 咏王(永生+狂暴宝石) · 女王(巨箭清吹风机)',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x59-14x5-1x23s3x2-5x5'
+  },
+
+  // ==================== TH17 (3 套) ====================
+  {
+    id: 'army_th17_rc_charge_root_08',
+    townHall: 17,
+    style: 'ground',
+    difficulty: '中等',
+    title: 'TH17 闰土电靴 9 隐身前戏 + 根蔓平推',
+    summary: '17 本绝对版本答案：闰土电靴清掉一座炎狱喷火器与周边核心，随后根蔓+女武神+双王直接碾压剩下半边阵。',
+    housingSpace: 320,
+    spellSpace: 11,
+    requiredEquipments: ['electro_boots'],
+    requiredConditions: ['heroes_required'],
+    alternativeTip: '核心只需闰土电靴，其余英雄带免费普通装备即可轻松三星。',
+    troops: [
+      { name: '根蔓骑士', count: 8 },
+      { name: '瓦基丽武神', count: 10 },
+      { name: '学徒守护者', count: 1 },
+      { name: '超级野蛮人', count: 4 },
+      { name: '法师', count: 5 }
+    ],
+    spells: [
+      { name: '隐身法术', count: 9 },
+      { name: '狂暴法术', count: 1 }
+    ],
+    siegeMachine: '攻城训练营',
+    heroesHint: '闰土(电靴+长矛/急速瓶) · 咏王(永生+治疗书) · 蛮王(地震靴+足球)',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x110-10x12-1x97-4x26-5x6s9x35-1x2'
+  },
+  {
+    id: 'army_th17_hydra_sarcher_09',
+    townHall: 17,
+    style: 'air',
+    difficulty: '中等',
+    title: 'TH17 飞艇超级弓箭手 + 龙骑三合一',
+    summary: '不吃闰土电靴与咏王火球！飞艇隐身超弓先掏空中心大本与双喷火器，飞龙+龙骑士绕外圈收割。',
+    housingSpace: 320,
+    spellSpace: 11,
+    requiredEquipments: [],
+    requiredConditions: ['super_troop', 'heroes_required'],
+    alternativeTip: '零史诗装备即可打出高三星率，关键是飞艇落地前 0.5 秒先丢隐身。',
+    troops: [
+      { name: '飞龙', count: 8 },
+      { name: '龙骑士', count: 4 },
+      { name: '气球兵', count: 12 }
+    ],
+    spells: [
+      { name: '镜像法术', count: 2 },
+      { name: '隐身法术', count: 4 },
+      { name: '狂暴法术', count: 1 }
+    ],
+    siegeMachine: '攻城飞艇（援军配超级弓箭手）',
+    heroesHint: '普通装备即可：咏王(永生+狂暴) · 亡灵王(暗黑宝珠+金属裤)',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x8-4x65-12x5s2x16-4x35-1x2'
+  },
+  {
+    id: 'army_th17_super_dragon_10',
+    townHall: 17,
+    style: 'air',
+    difficulty: '简单',
+    title: 'TH17 超级飞龙 + 气球极简一字划',
+    summary: '单只血厚攻高不怕小炸弹和单点陷阱，适合不想精细控隐身节奏的休闲玩家稳定拿星。',
+    housingSpace: 320,
+    spellSpace: 11,
+    requiredEquipments: [],
+    requiredConditions: ['super_troop'],
+    alternativeTip: '零史诗装备门槛，躺 1~2 个王照样能稳打二星冲三星。',
+    troops: [
+      { name: '超级飞龙', count: 7 },
+      { name: '气球兵', count: 8 }
+    ],
+    spells: [
+      { name: '狂暴法术', count: 3 },
+      { name: '冰冻法术', count: 5 }
+    ],
+    siegeMachine: '攻城飞艇',
+    heroesHint: '咏王(永生+治疗书) · 亡灵王(暗黑宝珠) · 女王(巨箭)',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u7x81-8x5s3x2-5x5'
+  },
+
+  // ==================== TH16 (3 套) ====================
+  {
+    id: 'army_th16_root_druid_11',
+    townHall: 16,
+    style: 'ground',
+    difficulty: '简单',
+    title: 'TH16 根蔓骑士 + 德鲁伊无脑一字划',
+    summary: '16 本最稳地面推土机：根蔓自动开墙，德鲁伊群体狂奶，配合根蔓覆地法术锁住核心群伤，容错率拉满。',
+    housingSpace: 320,
+    spellSpace: 11,
+    requiredEquipments: ['giant_gauntlet'],
+    requiredConditions: ['heroes_required'],
+    alternativeTip: '蛮王巨型手套可用尖刺足球或地震靴+狂暴瓶平替。',
+    troops: [
+      { name: '根蔓骑士', count: 8 },
+      { name: '瓦基丽武神', count: 10 },
+      { name: '德鲁伊', count: 4 },
+      { name: '学徒守护者', count: 1 }
+    ],
+    spells: [
+      { name: '根蔓覆地法术', count: 2 },
+      { name: '狂暴法术', count: 2 },
+      { name: '冰冻法术', count: 3 }
+    ],
+    siegeMachine: '攻城训练营',
+    heroesHint: '咏王(永生+治疗书) · 蛮王(巨型手套/足球) · 女王(冰箭/天使人偶)',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x110-10x12-4x123-1x97s2x70-2x2-3x5'
+  },
+  {
+    id: 'army_th16_super_bowler_12',
+    townHall: 16,
+    style: 'ground',
+    difficulty: '进阶',
+    title: 'TH16 超级巨石投手天女慢推流',
+    summary: '经典重炮地面阵地战：超级蓝胖三段弹跳穿透中圈，搭配天使与咏王永生书专克回字大阵。',
+    housingSpace: 320,
+    spellSpace: 11,
+    requiredEquipments: [],
+    requiredConditions: ['super_troop', 'heroes_required'],
+    alternativeTip: '不挑史诗装备，纯普通装备即可发挥全部威力。',
+    troops: [
+      { name: '超级巨石投手', count: 5 },
+      { name: '天使', count: 5 },
+      { name: '冰人', count: 2 },
+      { name: '超级炸弹人', count: 3 },
+      { name: '雪怪', count: 2 },
+      { name: '法师', count: 5 }
+    ],
+    spells: [
+      { name: '狂暴法术', count: 3 },
+      { name: '弹跳法术', count: 1 },
+      { name: '冰冻法术', count: 2 },
+      { name: '毒药法术', count: 1 }
+    ],
+    siegeMachine: '攻城训练营 / 烈焰战车',
+    heroesHint: '咏王(永生+狂暴宝石) · 女王(隐身+天使人偶)',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u5x80-5x7-2x58-3x28-2x53-5x6s3x2-1x3-2x5-1x9'
+  },
+  {
+    id: 'army_all_sneaky_goblin_13',
     townHall: 16,
     style: 'farming',
     difficulty: '简单',
@@ -401,7 +624,8 @@ export const GLOBAL_ARMIES = [
     alternativeTip: '只需开启隐秘哥布林，四王全躺照样全天候稳吃资源。',
     troops: [
       { name: '隐秘哥布林', count: 94 },
-      { name: '超级炸弹人', count: 4 }
+      { name: '超级炸弹人', count: 4 },
+      { name: '野蛮人', count: 6 }
     ],
     spells: [
       { name: '弹跳法术', count: 3 },
@@ -409,7 +633,152 @@ export const GLOBAL_ARMIES = [
       { name: '急速法术', count: 2 }
     ],
     siegeMachine: '攻城训练营（备用）',
-    heroesHint: '零装备门槛，刷满那 25 块 1 级新墙的神器',
-    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u94x55-4x28s3x3-3x35-2x11'
+    heroesHint: '零装备门槛，刷满新墙攒资源的第一选择',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u94x55-4x28-6x0s3x3-3x35-2x11'
+  },
+
+  // ==================== TH15 (2 套) ====================
+  {
+    id: 'army_th15_etitan_smash_14',
+    townHall: 15,
+    style: 'ground',
+    difficulty: '中等',
+    title: 'TH15 雷泰坦 + 超级弓箭手飞艇强推流',
+    summary: '雷泰坦自带范围电环自动秒杀援军骷髅与小兵，飞艇先爆大本后一字推入中圈，极克双毒药阵。',
+    housingSpace: 320,
+    spellSpace: 11,
+    requiredEquipments: [],
+    requiredConditions: ['super_troop', 'heroes_required'],
+    alternativeTip: '零史诗装备门槛，非常适合 15 本刚升上来还没凑齐史诗装备的玩家。',
+    troops: [
+      { name: '雷电泰坦', count: 4 },
+      { name: '天使', count: 5 },
+      { name: '雪怪', count: 2 },
+      { name: '超级炸弹人', count: 3 },
+      { name: '气球兵', count: 6 },
+      { name: '法师', count: 4 }
+    ],
+    spells: [
+      { name: '狂暴法术', count: 3 },
+      { name: '弹跳法术', count: 1 },
+      { name: '冰冻法术', count: 2 },
+      { name: '毒药法术', count: 1 }
+    ],
+    siegeMachine: '烈焰战车 / 攻城飞艇',
+    heroesHint: '普通装备完全胜任：咏王(永生+治疗书) · 闰土(飞盾+急速)',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u4x95-5x7-2x53-3x28-6x5-4x6s3x2-1x3-2x5-1x9'
+  },
+  {
+    id: 'army_th15_lalo_15',
+    townHall: 15,
+    style: 'air',
+    difficulty: '进阶',
+    title: 'TH15 零史诗 · 经典天女狗球三星流',
+    summary: '部落冲突上限最高的常青空军流派：天女前戏吃掉大本或巨石碑，熔岩猎犬抗防空气球逐片收割。',
+    housingSpace: 320,
+    spellSpace: 11,
+    requiredEquipments: [],
+    requiredConditions: ['heroes_required'],
+    alternativeTip: '零史诗装备、零超级兵，练会这套从 12 本一路打到 17 本都不过时。',
+    troops: [
+      { name: '熔岩猎犬', count: 2 },
+      { name: '气球兵', count: 26 },
+      { name: '天使', count: 5 },
+      { name: '亡灵', count: 10 },
+      { name: '炸弹人', count: 6 },
+      { name: '猎头英雄', count: 2 }
+    ],
+    spells: [
+      { name: '狂暴法术', count: 2 },
+      { name: '急速法术', count: 3 },
+      { name: '冰冻法术', count: 3 },
+      { name: '毒药法术', count: 1 }
+    ],
+    siegeMachine: '攻城大气球 / 攻城飞艇',
+    heroesHint: '女王(隐身+天使人偶) · 咏王(永生+生命宝石) · 闰土(急速+飞盾)',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u2x17-26x5-5x7-10x10-6x4-2x82s2x2-3x11-3x5-1x9'
+  },
+
+  // ==================== TH14 ~ TH12 (3 套) ====================
+  {
+    id: 'army_th14_yeti_dragon_rider_16',
+    townHall: 14,
+    style: 'air',
+    difficulty: '简单',
+    title: 'TH14 零史诗 · 雪怪飞艇 + 飞龙龙骑平推流',
+    summary: '14 本部落战三星率最高无脑空军：先用雪怪飞艇强爆大本，飞龙配龙骑士一路狂暴冰冻收尾。',
+    housingSpace: 300,
+    spellSpace: 11,
+    requiredEquipments: [],
+    requiredConditions: [],
+    alternativeTip: '无史诗装备、无超级兵、躺王照样能稳稳打二冲三。',
+    troops: [
+      { name: '飞龙', count: 8 },
+      { name: '龙骑士', count: 4 },
+      { name: '气球兵', count: 8 }
+    ],
+    spells: [
+      { name: '狂暴法术', count: 3 },
+      { name: '冰冻法术', count: 5 }
+    ],
+    siegeMachine: '攻城飞艇（援军配双雪怪）',
+    heroesHint: '女王巨箭先穿防空，咏王永生书护飞艇直抵大本',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x8-4x65-8x5s3x2-5x5'
+  },
+  {
+    id: 'army_th13_hybrid_17',
+    townHall: 13,
+    style: 'hybrid',
+    difficulty: '中等',
+    title: 'TH13 零史诗 · 经典天女矿猪混合三星流',
+    summary: '13 本永远的神：天女滑步清掉援军和一片核心，矿工+野猪骑士配治疗法术与咏王金身横扫全场。',
+    housingSpace: 300,
+    spellSpace: 11,
+    requiredEquipments: [],
+    requiredConditions: ['heroes_required'],
+    alternativeTip: '纯普通免费装备即可完美驾驭，不吃任何史诗装备和超级兵。',
+    troops: [
+      { name: '掘地矿工', count: 16 },
+      { name: '野猪骑士', count: 15 },
+      { name: '天使', count: 5 },
+      { name: '飞龙宝宝', count: 2 },
+      { name: '气球兵', count: 5 },
+      { name: '炸弹人', count: 5 }
+    ],
+    spells: [
+      { name: '治疗法术', count: 3 },
+      { name: '狂暴法术', count: 2 },
+      { name: '毒药法术', count: 1 }
+    ],
+    siegeMachine: '攻城训练营',
+    heroesHint: '女王(隐身+天使人偶) · 咏王(永生+生命宝石) · 闰土跟野猪一起收尾',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u16x24-15x11-5x7-2x23-5x5-5x4s3x1-2x2-1x9'
+  },
+  {
+    id: 'army_th12_zapwitch_18',
+    townHall: 12,
+    style: 'ground',
+    difficulty: '简单',
+    title: 'TH12 零门槛 · 闪震女巫经典平推流',
+    summary: '配合本工具「闪震计算器」8 闪 2 震清两座多头地狱塔，三戈仑配女巫滚木车一字推平，12 本部落战无脑三星。',
+    housingSpace: 280,
+    spellSpace: 11,
+    requiredEquipments: [],
+    requiredConditions: [],
+    alternativeTip: '无史诗装备、无超级兵、躺王也能打的经典神流。',
+    troops: [
+      { name: '戈仑石人', count: 3 },
+      { name: '女巫', count: 14 },
+      { name: '炸弹人', count: 6 },
+      { name: '法师', count: 2 }
+    ],
+    spells: [
+      { name: '闪电法术', count: 8 },
+      { name: '地震法术', count: 2 },
+      { name: '毒药法术', count: 1 }
+    ],
+    siegeMachine: '攻城滚木车',
+    heroesHint: '开战前记得在「闪震计算」页核对闪电等级是否够震掉对方地狱塔',
+    copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u3x13-14x15-6x4-2x6s8x0-2x10-1x9'
   }
 ];

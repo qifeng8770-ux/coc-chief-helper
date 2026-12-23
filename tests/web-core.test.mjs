@@ -6,6 +6,8 @@ import { calcEarthquakeDamage, calculatePlan } from '../web/js/core/zap-quake.js
 import { getUpgradeAdvice } from '../web/js/core/upgrade-advisor.js';
 import { parseShareLink } from '../web/js/core/link-parser.js';
 import { extractDetailPaths, parseDetailPage } from '../scripts/sync-live-layouts.mjs';
+import { classifyNewsTag, extractArticlesFromNextHtml } from '../scripts/sync-official-news.mjs';
+import { GLOBAL_ARMIES } from '../web/js/data/game-data.js';
 
 test('village-parser: accurately parses real TH19 JSON structure (900000xx equipment, 6 heroes, timers, weak defense)', () => {
   const parsed = parseVillageExportJson(SAMPLE_EXPORT_JSON);
@@ -97,4 +99,34 @@ test('sync-live-layouts: extracts TH19 detail paths and parses real OpenLayout l
   assert.equal(parsed.copyUrl, 'https://link.clashofclans.com/en?action=OpenLayout&id=TH19%3AWB%3AAAAAVwTEST');
   assert.equal(parsed.previewImage, 'https://clashofclans-layouts.com/pics/th19_plans/war/original/th19_war_43.jpg');
   assert.ok(parsed.requiredDefenses.includes('spiky_tower'));
+});
+
+test('sync-official-news: extracts Supercell blog articles from __NEXT_DATA__ and classifies tags', () => {
+  const sampleHtml = `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+    props: {
+      pageProps: {
+        articles: [
+          {
+            id: 'n1',
+            title: 'Town Hall 19 Update Release Notes!',
+            linkUrl: '/en/games/clashofclans/blog/news/th19-release-notes',
+            publishDate: '2026-11-20T12:00:00Z',
+            thumbnail: { imgUrl: 'https://example.com/th19.png' }
+          }
+        ]
+      }
+    }
+  })}</script>`;
+  const arts = extractArticlesFromNextHtml(sampleHtml);
+  assert.equal(arts.length, 1);
+  assert.equal(arts[0].tag, '版本更新');
+  assert.equal(arts[0].publishDate, '2026-11-20');
+  assert.equal(classifyNewsTag('Balance Changes', '/balance').tag, '平衡调整');
+});
+
+test('game-data: has >=18 curated armies spanning TH12-TH19 with valid official CopyArmy links', () => {
+  assert.ok(GLOBAL_ARMIES.length >= 18, `Expected >=18 armies, got ${GLOBAL_ARMIES.length}`);
+  for (const army of GLOBAL_ARMIES) {
+    assert.match(army.copyUrl, /^https:\/\/link\.clashofclans\.com\/en\?action=CopyArmy&army=u\d+x\d+/);
+  }
 });

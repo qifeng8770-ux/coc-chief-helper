@@ -127,6 +127,9 @@ const state = {
   activeTab: 'layouts',
   layouts: [...FALLBACK_LAYOUTS],
   syncMeta: { source: '内置精选', updatedAt: '待云端首次同步' },
+  officialNews: [],
+  newsUpdatedAt: '',
+  layoutVisibleLimit: 24,
 
   // 阵型库筛选
   layoutFilter: {
@@ -275,6 +278,63 @@ async function loadCloudSyncedLayouts() {
   }
 }
 
+async function loadOfficialNews() {
+  try {
+    const res = await fetch('./data/official-news.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const json = await res.json();
+    if (json && Array.isArray(json.items) && json.items.length > 0) {
+      state.officialNews = json.items;
+      state.newsUpdatedAt = json.updatedAt || '';
+      if (state.activeTab === 'layouts') {
+        renderCurrentView();
+      }
+    }
+  } catch (err) {
+    // 忽略无公告文件
+  }
+}
+
+function openNewsModal() {
+  const modal = document.getElementById('previewModal');
+  const body = document.getElementById('previewModalBody');
+  const items = state.officialNews;
+
+  body.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div>
+        <span class="pill pill-sapphire">Supercell 官方动态</span>
+        <span style="font-size:12px;color:var(--text-muted);margin-left:8px">每日云端自动更新 ${escapeHtml(state.newsUpdatedAt)}</span>
+      </div>
+      <button type="button" class="neu-pill-btn" id="btnCloseModal">关闭</button>
+    </div>
+    ${
+      items.length === 0
+        ? '<div class="empty-box"><div class="empty-title">暂无官方公告</div><div>等待每日云端同步任务拉取最新博客动态。</div></div>'
+        : `<div class="news-list">
+             ${items
+               .map(
+                 (n) => `
+                 <a class="neu-card-sm news-card" href="${escapeHtml(n.url)}" target="_blank" rel="noopener">
+                   ${n.thumbnail ? `<img class="news-thumb" src="${escapeHtml(n.thumbnail)}" alt="${escapeHtml(n.title)}" loading="lazy" referrerpolicy="no-referrer" />` : ''}
+                   <div style="min-width:0;flex:1">
+                     <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+                       <span class="pill pill-${escapeHtml(n.tone || 'sapphire')}">${escapeHtml(n.tag || '官方公告')}</span>
+                       <span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(n.publishDate || '')}</span>
+                     </div>
+                     <div style="font-size:13.5px;font-weight:700;line-height:1.35;color:var(--text)">${escapeHtml(n.title)}</div>
+                   </div>
+                 </a>
+               `
+               )
+               .join('')}
+           </div>`
+    }
+  `;
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
 function renderChrome() {
   const desktopNav = document.getElementById('desktopNav');
   const mobileNav = document.getElementById('mobileNav');
@@ -370,8 +430,11 @@ function renderLayoutCardsBlock() {
     </div>`;
   }
 
+  const visibleList = list.slice(0, state.layoutVisibleLimit);
+  const remainingCount = Math.max(0, list.length - visibleList.length);
+
   return `${metaBar}<div class="grid-cards">
-    ${list
+    ${visibleList
       .map((item) => {
         const isFav = favSet.has(item.id);
         const missingHit = (item.requiredDefenses || []).filter((d) => missingDefSet.has(d));
@@ -411,7 +474,11 @@ function renderLayoutCardsBlock() {
         `;
       })
       .join('')}
-  </div>`;
+  </div>${
+    remainingCount > 0
+      ? `<div class="load-more-wrap"><button type="button" class="neu-btn neu-btn-sapphire" id="btnLoadMoreLayouts">加载更多阵型（还有 ${remainingCount} 套）</button></div>`
+      : ''
+  }`;
 }
 
 function renderLayoutsView() {
@@ -421,6 +488,7 @@ function renderLayoutsView() {
       ? ['all', 10, 9, 8, 7]
       : ['all', 19, 18, 17, 16, 15, 14, 13, 12];
   const missingDefSet = new Set(state.profile.missingDefenses);
+  const latestNews = state.officialNews[0] || null;
 
   return `
     ${
@@ -428,6 +496,18 @@ function renderLayoutsView() {
         ? `<div class="wx-tip-banner">
              <span>检测到微信内打开：点右上角 <strong>···</strong> 选「在默认浏览器打开」，即可一键直达游戏导入。</span>
              <button type="button" class="neu-pill-btn" id="btnDismissWx" style="padding:3px 10px;font-size:11.5px;flex-shrink:0">知道了</button>
+           </div>`
+        : ''
+    }
+
+    ${
+      latestNews
+        ? `<div class="neu-card-sm news-ticker" id="btnOpenNewsModal">
+             <div class="news-ticker-left">
+               <span class="pill pill-${escapeHtml(latestNews.tone || 'sapphire')}" style="flex-shrink:0">${escapeHtml(latestNews.tag || '官方动态')}</span>
+               <span class="news-ticker-title">${escapeHtml(latestNews.title)}</span>
+             </div>
+             <span style="font-size:12px;font-weight:700;color:var(--sapphire);flex-shrink:0">全部(${state.officialNews.length}) ›</span>
            </div>`
         : ''
     }
@@ -469,7 +549,7 @@ function renderArmiesView() {
   const f = state.armyFilter;
   const missingSet = new Set(state.profile.missingItems);
   const favSet = new Set(state.favoriteIds);
-  const thOptions = ['all', 19, 18, 17, 16, 15];
+  const thOptions = ['all', 19, 18, 17, 16, 15, 14, 13, 12];
 
   const scoped = GLOBAL_ARMIES.filter((a) => {
     if (f.townHall !== 'all' && Number(a.townHall) !== Number(f.townHall)) return false;
@@ -1099,11 +1179,24 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  if (e.target.closest('#btnOpenNewsModal')) {
+    openNewsModal();
+    return;
+  }
+
+  if (e.target.closest('#btnLoadMoreLayouts')) {
+    state.layoutVisibleLimit += 24;
+    const wrap = document.getElementById('layoutGridWrap');
+    if (wrap) wrap.innerHTML = renderLayoutCardsBlock();
+    return;
+  }
+
   // 阵型库筛选
   const vBtn = e.target.closest('[data-layout-village]');
   if (vBtn) {
     state.layoutFilter.village = vBtn.dataset.layoutVillage;
     state.layoutFilter.townHall = 'all';
+    state.layoutVisibleLimit = 24;
     renderCurrentView();
     return;
   }
@@ -1111,6 +1204,7 @@ document.addEventListener('click', (e) => {
   const lthBtn = e.target.closest('[data-layout-th]');
   if (lthBtn) {
     state.layoutFilter.townHall = lthBtn.dataset.layoutTh;
+    state.layoutVisibleLimit = 24;
     renderCurrentView();
     return;
   }
@@ -1118,6 +1212,7 @@ document.addEventListener('click', (e) => {
   const lcatBtn = e.target.closest('[data-layout-cat]');
   if (lcatBtn) {
     state.layoutFilter.category = lcatBtn.dataset.layoutCat;
+    state.layoutVisibleLimit = 24;
     renderCurrentView();
     return;
   }
@@ -1467,3 +1562,4 @@ document.addEventListener('input', (e) => {
 
 renderCurrentView();
 loadCloudSyncedLayouts();
+loadOfficialNews();

@@ -1,8 +1,8 @@
-name: Sync Global Layouts & Deploy Pages
+name: Sync Global Layouts, News & Deploy Pages
 
 on:
   schedule:
-    # 每天北京时间 08:00（UTC 00:00）在 GitHub 云端自动抓取最新国际服阵型，不占个人 Mac
+    # 每天北京时间 08:00（UTC 00:00）在 GitHub 云端自动同步阵型与官方公告，不占个人 Mac
     - cron: '0 0 * * *'
   workflow_dispatch:
   push:
@@ -10,6 +10,7 @@ on:
     paths:
       - 'web/**'
       - 'scripts/sync-live-layouts.mjs'
+      - 'scripts/sync-official-news.mjs'
 
 permissions:
   contents: write
@@ -21,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  sync-layouts:
+  sync-data:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -32,22 +33,26 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Sync live TH16-TH19 & BH10 layouts in cloud
+      - name: Sync live TH12-TH19 & BH10 layouts in cloud
         continue-on-error: true
         run: node scripts/sync-live-layouts.mjs
 
-      - name: Commit updated layouts if changed
+      - name: Sync official Supercell Clash of Clans blog news in cloud
+        continue-on-error: true
+        run: node scripts/sync-official-news.mjs
+
+      - name: Commit updated data if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet web/data/live-layouts.json; then
-            git add web/data/live-layouts.json
-            git commit -m "chore: sync daily global coc live layouts"
+          if ! git diff --quiet web/data/live-layouts.json web/data/official-news.json; then
+            git add web/data/live-layouts.json web/data/official-news.json
+            git commit -m "chore: sync daily coc live layouts and official news"
             git push
           fi
 
   deploy-pages:
-    needs: sync-layouts
+    needs: sync-data
     runs-on: ubuntu-latest
     environment:
       name: github-pages

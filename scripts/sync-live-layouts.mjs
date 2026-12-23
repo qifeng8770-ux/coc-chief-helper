@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 云端国际服阵型同步脚本（运行于 GitHub Actions，不驻留个人 Mac）
- * 数据源：https://clashofclans-layouts.com （实测稳定免登录，含 TH19/TH18/TH17/TH16/BH10 真机原图与官方 OpenLayout 直链）
+ * 数据源：https://clashofclans-layouts.com（覆盖 TH12–TH19 全场景与 BH10，目标 100+ 套真机高清原图与官方 OpenLayout 直链）
  * 输出至：web/data/live-layouts.json
  */
 
@@ -16,11 +16,28 @@ const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const TARGETS = [
-  { village: 'home', townHall: 19, listPath: '/plans/th_19/', perTargetLimit: 10 },
-  { village: 'home', townHall: 18, listPath: '/plans/th_18/', perTargetLimit: 8 },
-  { village: 'home', townHall: 17, listPath: '/plans/th_17/', perTargetLimit: 6 },
-  { village: 'home', townHall: 16, listPath: '/plans/th_16/', perTargetLimit: 4 },
-  { village: 'builder', townHall: 10, listPath: '/plans/bh_10/', perTargetLimit: 4 }
+  // TH19（最新主本，全场景重点覆盖）
+  { village: 'home', townHall: 19, listPath: '/plans/th_19/war/', basePrefix: '/plans/th_19/', perTargetLimit: 10 },
+  { village: 'home', townHall: 19, listPath: '/plans/th_19/defence/', basePrefix: '/plans/th_19/', perTargetLimit: 10 },
+  { village: 'home', townHall: 19, listPath: '/plans/th_19/farm/', basePrefix: '/plans/th_19/', perTargetLimit: 6 },
+  // TH18
+  { village: 'home', townHall: 18, listPath: '/plans/th_18/war/', basePrefix: '/plans/th_18/', perTargetLimit: 8 },
+  { village: 'home', townHall: 18, listPath: '/plans/th_18/defence/', basePrefix: '/plans/th_18/', perTargetLimit: 8 },
+  { village: 'home', townHall: 18, listPath: '/plans/th_18/farm/', basePrefix: '/plans/th_18/', perTargetLimit: 5 },
+  // TH17
+  { village: 'home', townHall: 17, listPath: '/plans/th_17/war/', basePrefix: '/plans/th_17/', perTargetLimit: 7 },
+  { village: 'home', townHall: 17, listPath: '/plans/th_17/defence/', basePrefix: '/plans/th_17/', perTargetLimit: 6 },
+  { village: 'home', townHall: 17, listPath: '/plans/th_17/farm/', basePrefix: '/plans/th_17/', perTargetLimit: 5 },
+  // TH16
+  { village: 'home', townHall: 16, listPath: '/plans/th_16/war/', basePrefix: '/plans/th_16/', perTargetLimit: 7 },
+  { village: 'home', townHall: 16, listPath: '/plans/th_16/farm/', basePrefix: '/plans/th_16/', perTargetLimit: 5 },
+  // TH15 ~ TH12
+  { village: 'home', townHall: 15, listPath: '/plans/th_15/', basePrefix: '/plans/th_15/', perTargetLimit: 10 },
+  { village: 'home', townHall: 14, listPath: '/plans/th_14/', basePrefix: '/plans/th_14/', perTargetLimit: 9 },
+  { village: 'home', townHall: 13, listPath: '/plans/th_13/', basePrefix: '/plans/th_13/', perTargetLimit: 9 },
+  { village: 'home', townHall: 12, listPath: '/plans/th_12/', basePrefix: '/plans/th_12/', perTargetLimit: 9 },
+  // 夜世界 BH10
+  { village: 'builder', townHall: 10, listPath: '/plans/bh_10/', basePrefix: '/plans/bh_10/', perTargetLimit: 8 }
 ];
 
 const TYPE_TO_CATEGORY = {
@@ -43,14 +60,14 @@ const CATEGORY_CN = {
   funny: '创意整活阵'
 };
 
-export function extractDetailPaths(html, listPath, limit = 8) {
-  const escaped = listPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function extractDetailPaths(html, basePrefix, limit = 8) {
+  const escaped = basePrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const regex = new RegExp(`${escaped}([a-z]+_\\d+\\.html)`, 'gi');
   const seen = new Set();
   const results = [];
   let match;
   while ((match = regex.exec(html)) !== null) {
-    const rel = `${listPath}${match[1]}`;
+    const rel = `${basePrefix}${match[1]}`;
     if (!seen.has(rel)) {
       seen.add(rel);
       results.push(rel);
@@ -116,35 +133,74 @@ async function fetchHtml(url) {
   return res.text();
 }
 
-async function main() {
-  const items = [];
-  const seenUrls = new Set();
-
-  for (const target of TARGETS) {
-    try {
-      const listHtml = await fetchHtml(`${BASE_HOST}${target.listPath}`);
-      const detailPaths = extractDetailPaths(listHtml, target.listPath, target.perTargetLimit);
-
-      for (const detailPath of detailPaths) {
-        try {
-          const detailHtml = await fetchHtml(`${BASE_HOST}${detailPath}`);
-          const parsed = parseDetailPage(detailHtml, {
-            village: target.village,
-            townHall: target.townHall,
-            detailPath
-          });
-          if (parsed && !seenUrls.has(parsed.copyUrl)) {
-            seenUrls.add(parsed.copyUrl);
-            items.push(parsed);
-          }
-        } catch (err) {
-          console.warn(`[skip detail] ${detailPath}: ${err.message}`);
-        }
-      }
-    } catch (err) {
-      console.warn(`[skip target] ${target.listPath}: ${err.message}`);
+async function runPool(tasks, concurrency = 8) {
+  const results = [];
+  let cursor = 0;
+  async function worker() {
+    while (cursor < tasks.length) {
+      const idx = cursor;
+      cursor += 1;
+      results[idx] = await tasks[idx]();
     }
   }
+  await Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, worker));
+  return results;
+}
+
+async function main() {
+  // 1. 并发拉取所有分类列表页
+  const detailJobs = [];
+  const seenDetailPaths = new Set();
+
+  await runPool(
+    TARGETS.map((target) => async () => {
+      try {
+        const listHtml = await fetchHtml(`${BASE_HOST}${target.listPath}`);
+        const detailPaths = extractDetailPaths(
+          listHtml,
+          target.basePrefix || target.listPath,
+          target.perTargetLimit
+        );
+        for (const dp of detailPaths) {
+          if (!seenDetailPaths.has(dp)) {
+            seenDetailPaths.add(dp);
+            detailJobs.push({ village: target.village, townHall: target.townHall, detailPath: dp });
+          }
+        }
+      } catch (err) {
+        console.warn(`[skip list] ${target.listPath}: ${err.message}`);
+      }
+    }),
+    6
+  );
+
+  // 2. 并发拉取所有详情页提取真图与官方直链
+  const rawItems = await runPool(
+    detailJobs.map((job) => async () => {
+      try {
+        const detailHtml = await fetchHtml(`${BASE_HOST}${job.detailPath}`);
+        return parseDetailPage(detailHtml, job);
+      } catch (err) {
+        console.warn(`[skip detail] ${job.detailPath}: ${err.message}`);
+        return null;
+      }
+    }),
+    8
+  );
+
+  const items = [];
+  const seenUrls = new Set();
+  for (const item of rawItems) {
+    if (!item || seenUrls.has(item.copyUrl)) continue;
+    seenUrls.add(item.copyUrl);
+    items.push(item);
+  }
+
+  // 家乡大本倒序（TH19 在最前），夜世界排在后面
+  items.sort((a, b) => {
+    if (a.village !== b.village) return a.village === 'home' ? -1 : 1;
+    return b.townHall - a.townHall;
+  });
 
   const output = {
     updatedAt: new Date().toISOString().slice(0, 10),
