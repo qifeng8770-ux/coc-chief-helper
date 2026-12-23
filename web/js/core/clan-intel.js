@@ -375,54 +375,42 @@ export async function fetchCwlSeasonArchive(clanTag, season, fetchImpl = globalT
 export async function fetchPlayerLegendSeason(playerTag, fetchImpl = globalThis.fetch) {
   const enc = encodeTag(playerTag);
   if (!enc) return null;
-  try {
-    return await fetchClashKingJson(`/v2/player/${enc}/legend/season`, {
-      fetchImpl,
-      emptyValue: null
-    });
-  } catch {
-    return null;
-  }
+  return fetchClashKingJson(`/v2/player/${enc}/legend/season`, {
+    fetchImpl,
+    emptyValue: null
+  });
 }
 
 export async function fetchPlayerLegendSeries(playerTag, fetchImpl = globalThis.fetch) {
   const norm = normalizeTag(playerTag);
   const enc = encodeTag(norm);
   if (!enc) return { tag: '', items: [] };
-  try {
-    const raw = await fetchClashKingJson(`/v2/player/${enc}/legend/series`, {
-      fetchImpl,
-      emptyValue: null,
-      expectList: true
-    });
-    if (!raw || typeof raw !== 'object') return { tag: norm, items: [] };
-    return {
-      ...raw,
-      tag: normalizeTag(raw.tag || norm) || norm,
-      items: Array.isArray(raw.items) ? raw.items : []
-    };
-  } catch {
-    return { tag: norm, items: [] };
-  }
+  const raw = await fetchClashKingJson(`/v2/player/${enc}/legend/series`, {
+    fetchImpl,
+    emptyValue: null,
+    expectList: true
+  });
+  if (!raw || typeof raw !== 'object') return { tag: norm, items: [] };
+  return {
+    ...raw,
+    tag: normalizeTag(raw.tag || norm) || norm,
+    items: Array.isArray(raw.items) ? raw.items : []
+  };
 }
 
 export async function fetchPlayerLegendHistory(playerTag, fetchImpl = globalThis.fetch) {
   const enc = encodeTag(playerTag);
   if (!enc) return { items: [] };
-  try {
-    const raw = await fetchClashKingJson(`/v2/player/${enc}/legend-history`, {
-      fetchImpl,
-      emptyValue: { items: [] },
-      expectList: true
-    });
-    if (!raw || typeof raw !== 'object') return { items: [] };
-    return {
-      ...raw,
-      items: Array.isArray(raw.items) ? raw.items : []
-    };
-  } catch {
-    return { items: [] };
-  }
+  const raw = await fetchClashKingJson(`/v2/player/${enc}/legend-history`, {
+    fetchImpl,
+    emptyValue: { items: [] },
+    expectList: true
+  });
+  if (!raw || typeof raw !== 'object') return { items: [] };
+  return {
+    ...raw,
+    items: Array.isArray(raw.items) ? raw.items : []
+  };
 }
 
 export async function fetchClanDonationsSummary(clanTag, fetchImpl = globalThis.fetch) {
@@ -853,6 +841,7 @@ export function aggregateClanWars(wars = [], ownClanTag = '', options = {}) {
           warsParticipated: 0,
           expectedAttacks: 0,
           actualAttacks: 0,
+          pendingAttacks: 0,
           totalStars: 0,
           totalDestruction: 0,
           triples: 0,
@@ -875,18 +864,17 @@ export function aggregateClanWars(wars = [], ownClanTag = '', options = {}) {
       if (inLatestWindow) {
         agg.latestRounds += 1;
       }
-      if (state !== 'preparation') {
-        agg.expectedAttacks += attacksPerMember;
-      }
 
       const bestDefStars = Number(m.bestOpponentAttack?.stars ?? 0) || 0;
       agg.totalDefenseStars += bestDefStars;
 
       const attacks = Array.isArray(m.attacks) ? m.attacks : [];
+      let validAttackCount = 0;
       for (const atk of attacks) {
         if (!atk || typeof atk !== 'object') continue;
         const stars = Number(atk.stars) || 0;
         const dest = Number(atk.destructionPercentage) || 0;
+        validAttackCount += 1;
         agg.actualAttacks += 1;
         agg.totalStars += stars;
         agg.totalDestruction += dest;
@@ -894,6 +882,13 @@ export function aggregateClanWars(wars = [], ownClanTag = '', options = {}) {
         else if (stars === 2) agg.twoStars += 1;
         else if (stars === 1) agg.oneStars += 1;
         else agg.zeroStars += 1;
+      }
+
+      if (isEnded) {
+        agg.expectedAttacks += attacksPerMember;
+      } else if (state === 'inWar') {
+        agg.expectedAttacks += validAttackCount;
+        agg.pendingAttacks += Math.max(0, attacksPerMember - validAttackCount);
       }
     }
   }
@@ -923,7 +918,7 @@ export function aggregateClanWars(wars = [], ownClanTag = '', options = {}) {
     const avgDefenseStars = agg.warsParticipated > 0 ? round2(agg.totalDefenseStars / agg.warsParticipated) : 0;
     const netStarDiff = round2(trueAvgStars - avgDefenseStars);
     const avgDestruction = agg.actualAttacks > 0 ? round2(agg.totalDestruction / agg.actualAttacks) : 0;
-    const inClan = hasRoster ? Boolean(agg.tag && normalizedInClanSet.has(agg.tag)) : true;
+    const inClan = hasRoster ? Boolean(agg.tag && normalizedInClanSet.has(agg.tag)) : null;
     const joinedAt = agg.tag ? (normalizedJoinedAtMap.get(agg.tag) || '') : '';
 
     const noteParts = [];
@@ -941,6 +936,7 @@ export function aggregateClanWars(wars = [], ownClanTag = '', options = {}) {
       warsParticipated: agg.warsParticipated,
       expectedAttacks: agg.expectedAttacks,
       actualAttacks: agg.actualAttacks,
+      pendingAttacks: agg.pendingAttacks,
       missedAttacks,
       totalStars: agg.totalStars,
       triples: agg.triples,
@@ -1084,7 +1080,7 @@ export function buildClanWarReport({
       tag ||
       key;
     const th = Math.max(reg?.th || 0, league?.th || 0, joinInfo?.th || 0);
-    const inClan = hasLiveRoster ? Boolean(tag && inClanSet.has(tag)) : true;
+    const inClan = hasLiveRoster ? Boolean(tag && inClanSet.has(tag)) : null;
     const joinedAt = (tag && joinedAtMap.get(tag)) || joinInfo?.joinedAt || '';
 
     const regWars = reg?.warsParticipated || 0;
@@ -1203,7 +1199,7 @@ export function buildClanWarReport({
             name: comb?.name || mName,
             th: Math.max(Number(m.townhallLevel || m.townHallLevel) || 0, comb?.th || 0),
             role: '',
-            inClan: true,
+            inClan: null,
             joinedAt: '',
             regWars: comb?.regWars || 0,
             regAttacks: comb?.regAttacks || 0,
@@ -1454,7 +1450,7 @@ export function analyzePlayerWarProfile(warHits = [], joinLeave = [], now = new 
 /**
  * 汇总 CWL 历届战绩并基于实时 groupData（如有）计算额外奖章推荐名单。
  */
-export function calculateCwlBonus(seasons = [], groupData = null, bonusCount = 6) {
+export function calculateCwlBonus(seasons = [], groupData = null, bonusCount = 6, ownClanTag = '') {
   const seasonItems = extractItems(seasons);
   const safeBonusCount = Math.max(1, Number(bonusCount) || 6);
 
@@ -1489,7 +1485,7 @@ export function calculateCwlBonus(seasons = [], groupData = null, bonusCount = 6
   let recommendedList = [];
   if (hasLiveGroup) {
     const memberMap = new Map();
-    const targetTag = normalizeTag(groupData.clanTag || groupData.clan?.tag || '');
+    const targetTag = normalizeTag(ownClanTag || groupData?.clanTag || groupData?.clan?.tag || '');
 
     const ensureMember = (m) => {
       const tag = normalizeTag(m.tag || '');
@@ -1521,13 +1517,14 @@ export function calculateCwlBonus(seasons = [], groupData = null, bonusCount = 6
         const sides = resolveWarSides(war, targetTag);
         if (!sides || !sides.ownSide) continue;
         const expected = Number(war.attacksPerMember) || 1;
+        const isWarEnded = war.state === 'warEnded' || war.state === 'ended';
         for (const m of sides.ownSide.members || []) {
           const agg = ensureMember(m);
           if (!agg) continue;
           agg.warsParticipated += 1;
           const attacks = Array.isArray(m.attacks) ? m.attacks : [];
           agg.attacksUsed += attacks.length;
-          if (war.state !== 'preparation') {
+          if (isWarEnded) {
             agg.missedAttacks += Math.max(0, expected - attacks.length);
           }
           for (const atk of attacks) {
@@ -1536,6 +1533,23 @@ export function calculateCwlBonus(seasons = [], groupData = null, bonusCount = 6
             agg.destruction += Number(atk.destructionPercentage) || 0;
             if (st === 3) agg.triples += 1;
           }
+        }
+      }
+    } else if (Array.isArray(groupData.clans) && Array.isArray(groupData.rounds)) {
+      const matchedClan = targetTag
+        ? groupData.clans.find((c) => normalizeTag(c?.tag || '') === targetTag) || null
+        : null;
+      if (matchedClan) {
+        const analyzed = analyzeCwlGroupArchive(groupData, targetTag, latest);
+        for (const s of analyzed?.substitutions || []) {
+          const agg = ensureMember(s);
+          if (!agg) continue;
+          agg.warsParticipated = Number(s.roundsPlayed) || 0;
+          agg.attacksUsed = Number(s.attacksUsed) || 0;
+          agg.missedAttacks = Math.max(0, Number(s.missedAttacks) || 0);
+          agg.stars = Number(s.totalStars) || 0;
+          agg.destruction = Number(s.totalDestruction) || 0;
+          agg.triples = Number(s.triples) || 0;
         }
       }
     } else if (Array.isArray(groupData.members) && groupData.members.length > 0) {
@@ -1551,8 +1565,8 @@ export function calculateCwlBonus(seasons = [], groupData = null, bonusCount = 6
       }
     } else if (Array.isArray(groupData.clans) && groupData.clans.length > 0) {
       const targetClan = targetTag
-        ? groupData.clans.find((c) => normalizeTag(c.tag) === targetTag) || groupData.clans[0]
-        : groupData.clans[0];
+        ? groupData.clans.find((c) => normalizeTag(c?.tag || '') === targetTag) || null
+        : null;
       for (const m of targetClan?.members || []) {
         ensureMember(m);
       }
@@ -2048,6 +2062,7 @@ export function analyzeCwlGroupArchive(archiveData, ownClanTag = '', seasonMeta 
         missedAttacks: 0,
         totalStars: 0,
         totalDestruction: 0,
+        triples: 0,
         cellByRound: new Map()
       });
     }
@@ -2066,6 +2081,7 @@ export function analyzeCwlGroupArchive(archiveData, ownClanTag = '', seasonMeta 
 
   const roundsArr = Array.isArray(archiveData.rounds) ? archiveData.rounds : [];
   const roundMatches = [];
+  const scheduledRoundNums = new Set();
 
   roundsArr.forEach((roundObj, rIdx) => {
     const roundNum = rIdx + 1;
@@ -2147,6 +2163,10 @@ export function analyzeCwlGroupArchive(archiveData, ownClanTag = '', seasonMeta 
           resultLabel = '备战中';
         }
 
+        if (state !== 'notInWar') {
+          scheduledRoundNums.add(roundNum);
+        }
+
         ownRoundMatch = {
           round: roundNum,
           state,
@@ -2173,9 +2193,11 @@ export function analyzeCwlGroupArchive(archiveData, ownClanTag = '', seasonMeta 
             let roundStars = 0;
             let roundDest = 0;
             for (const atk of attacks) {
-              roundStars += Number(atk?.stars) || 0;
+              const st = Number(atk?.stars) || 0;
+              roundStars += st;
               roundDest += Number(atk?.destructionPercentage) || 0;
               entry.attacksUsed += 1;
+              if (st >= 3) entry.triples += 1;
             }
             const avgRoundDest = round1(roundDest / attacks.length);
             entry.totalStars += roundStars;
@@ -2288,18 +2310,25 @@ export function analyzeCwlGroupArchive(archiveData, ownClanTag = '', seasonMeta 
     totalBonusSlots: rules.guaranteedBonusSlots + winBonusSlots
   };
 
-  // 构建 R1~R7 换人替补轮换矩阵与 8★ 满奖章进度
-  const totalScheduledRounds = Math.max(
-    roundMatches.filter((r) => r.result !== 'upcoming').length,
-    1
-  );
+  // 构建 R1~R7 换人替补轮换矩阵与 8★ 满奖章进度（区分未排期「待定」与已排期未上场「休」）
   const substitutions = Array.from(memberMatrixMap.values()).map((entry) => {
     const cells = [];
+    let benchRounds = 0;
     for (let r = 1; r <= 7; r += 1) {
+      const hasScheduledWar = scheduledRoundNums.has(r);
       const existing = entry.cellByRound.get(r);
       if (existing) {
         cells.push(existing);
+      } else if (!hasScheduledWar) {
+        cells.push({
+          round: r,
+          status: 'unscheduled',
+          stars: null,
+          destruction: 0,
+          label: '待定'
+        });
       } else {
+        benchRounds += 1;
         cells.push({
           round: r,
           status: 'bench',
@@ -2309,7 +2338,6 @@ export function analyzeCwlGroupArchive(archiveData, ownClanTag = '', seasonMeta 
         });
       }
     }
-    const benchRounds = Math.max(0, totalScheduledRounds - entry.roundsPlayed);
     const avgDestruction = entry.attacksUsed > 0 ? round2(entry.totalDestruction / entry.attacksUsed) : 0;
     const medalPercent = Math.min(100, 20 + entry.totalStars * 10);
     return {
@@ -2321,6 +2349,8 @@ export function analyzeCwlGroupArchive(archiveData, ownClanTag = '', seasonMeta 
       attacksUsed: entry.attacksUsed,
       missedAttacks: entry.missedAttacks,
       totalStars: entry.totalStars,
+      totalDestruction: round1(entry.totalDestruction),
+      triples: entry.triples,
       avgDestruction,
       medalPercent,
       reached8Stars: entry.totalStars >= 8,

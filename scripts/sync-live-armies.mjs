@@ -5,6 +5,7 @@
  * 自动识别所需史诗英雄装备（无缝联动「缺装备排雷」），并汉化写入 web/data/live-armies.json
  */
 
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -529,8 +530,9 @@ export function decodeArmyParam(armyParam, staticLookup) {
   for (const { count, shortId } of parseUnitPairs(sSection)) {
     const meta = spellByShortId[shortId];
     const cnName = resolveSpellCnName(shortId, meta);
-    spellSpace += Number(meta?.housing_space || 1) * count;
-    spells.push({ name: cnName, count, icon: `./assets/units/s_${shortId}.png` });
+    const space = Number(meta?.housing_space || 1) * count;
+    spellSpace += space;
+    spells.push({ name: cnName, count, icon: `./assets/units/s_${shortId}.png`, _space: space });
   }
 
   // 解析部落城堡援军兵种/攻城（i...）与援军法术（d...）
@@ -588,13 +590,14 @@ export function decodeArmyParam(armyParam, staticLookup) {
     style = 'hybrid';
   }
 
-  // 按总人口占比优先、数量次之排序，保留前 7 项核心主力兵种展示
+  // 按总人口占比优先、数量次之排序，完整保留全部兵种与法术（不截断）
   troops.sort((a, b) => b._space - a._space || b.count - a.count);
+  spells.sort((a, b) => b._space - a._space || b.count - a.count);
   const effectiveSieges = siegeMachines.length > 0 ? siegeMachines : ccSiegeMachines;
 
   return {
-    troops: troops.slice(0, 7).map(({ name, count, icon }) => ({ name, count, icon })),
-    spells: spells.slice(0, 5),
+    troops: troops.map(({ name, count, icon }) => ({ name, count, icon })),
+    spells: spells.map(({ name, count, icon }) => ({ name, count, icon })),
     ccTroops,
     ccSpells,
     ccNote,
@@ -628,6 +631,14 @@ export function buildArmyCoreSignature(armyParam, staticLookup) {
     .map(({ shortId, count }) => `${count}x${shortId}`);
 
   return `u:${uPairs.join('-')}|s:${sPairs.join('-')}`;
+}
+
+export function buildStableArmyId(sourcePrefix, armyParam, staticLookup) {
+  const coreSig = buildArmyCoreSignature(armyParam, staticLookup);
+  const normalized = coreSig !== 'u:|s:' ? coreSig : extractArmyParamFromUrl(armyParam).trim().toLowerCase();
+  const hash10 = createHash('sha1').update(normalized).digest('hex').slice(0, 10);
+  const prefix = sourcePrefix === 'wr' ? 'wr' : 'yt';
+  return `live_army_${prefix}_${hash10}`;
 }
 
 function translateArchetypeSegment(segment) {
@@ -777,16 +788,10 @@ export async function fetchWarReportArmies(staticLookup, options = {}) {
         ? Number(Number(entry.averageDestruction).toFixed(2))
         : 0;
 
-      const slug =
-        String(entry.name || `army_${idx + 1}`)
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '_')
-          .replace(/^_+|_+$/g, '') || `army_${idx + 1}`;
-
       const ccSentence = decoded.ccNote ? ` ${decoded.ccNote}。` : '';
 
       items.push({
-        id: `live_army_warreport_${slug}_${idx + 1}`,
+        id: buildStableArmyId('wr', armyParam, staticLookup),
         townHall,
         style: decoded.style,
         difficulty: decoded.requiredEquipments.length >= 3 ? '进阶' : '中等',
@@ -877,7 +882,7 @@ async function fetchCreatorFeedArmies(creator, staticLookup, oldMap) {
         const ccSentence = decoded.ccNote ? ` ${decoded.ccNote}。` : '';
 
         results.push({
-          id: `live_army_${creator.name.toLowerCase().replace(/\s+/g, '')}_${publishDate}_${results.length + 1}`,
+          id: buildStableArmyId('yt', armyParam, staticLookup),
           townHall,
           style: decoded.style,
           difficulty: decoded.requiredEquipments.length >= 3 ? '进阶' : '中等',
@@ -987,14 +992,8 @@ async function main() {
     merged.push(item);
   }
 
-  // 清理内部临时字段，并统一编号
-  const finalItems = merged.slice(0, 36).map((item, idx) => {
-    const { _coreSignature, ...clean } = item;
-    if (!clean.id.startsWith('live_army_warreport_')) {
-      clean.id = `live_army_${clean.creator.toLowerCase().replace(/\s+/g, '')}_${clean.publishDate}_${idx + 1}`;
-    }
-    return clean;
-  });
+  // 清理内部临时字段，保留基于内容哈希的稳定收藏 ID
+  const finalItems = merged.slice(0, 36).map(({ _coreSignature, ...clean }) => clean);
 
   const warReportCount = finalItems.filter((x) => x.author === WARREPORT_AUTHOR).length;
   const ytCount = finalItems.length - warReportCount;

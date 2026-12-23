@@ -8,7 +8,12 @@ import { parseShareLink } from '../web/js/core/link-parser.js';
 import { extractDetailPaths, parseDetailPage } from '../scripts/sync-live-layouts.mjs';
 import { classifyNewsTag, polishCocChinese, extractArticlesFromNextHtml } from '../scripts/sync-official-news.mjs';
 import { diffGameStats } from '../scripts/sync-game-stats.mjs';
-import { decodeArmyParam } from '../scripts/sync-live-armies.mjs';
+import {
+  decodeArmyParam,
+  buildArmyCoreSignature,
+  buildStableArmyId,
+  fetchWarReportArmies
+} from '../scripts/sync-live-armies.mjs';
 import { GLOBAL_ARMIES } from '../web/js/data/game-data.js';
 
 test('village-parser: accurately parses real TH19 JSON structure (900000xx equipment, 6 heroes, timers, weak defense)', () => {
@@ -185,4 +190,131 @@ test('sync-live-armies: decodes full 2026 CopyArmy string including hero equipme
   assert.ok(decoded.requiredEquipments.includes('frost_flake'));
   assert.ok(decoded.requiredEquipments.includes('fireball'));
   assert.match(decoded.heroesHint, /闰土\(电靴\+冰霜薄片\)/);
+});
+
+test('sync-live-armies: keeps >7 troops and >5 spells without truncation and parses i/d CC reinforcements', () => {
+  const staticLookup = {
+    troopByShortId: {
+      1: { name: 'Archer', housing_space: 1 },
+      5: { name: 'Balloon', housing_space: 5 },
+      6: { name: 'Wizard', housing_space: 4 },
+      12: { name: 'Valkyrie', housing_space: 8 },
+      23: { name: 'Baby Dragon', housing_space: 10 },
+      28: { name: 'Super Wall Breaker', housing_space: 8, is_super: true },
+      58: { name: 'Ice Golem', housing_space: 15 },
+      82: { name: 'Headhunter', housing_space: 6 },
+      195: { name: 'Barch Squad', housing_space: 15 },
+      197: { name: 'Wall Breaker Squad', housing_space: 8 },
+      203: { name: 'Healer Squad', housing_space: 70 },
+      204: { name: 'P.E.K.K.A Titan Squad', housing_space: 44 },
+      52: { name: 'Battle Blimp', is_siege: true, housing_space: 1 },
+      53: { name: 'Yeti', housing_space: 18 }
+    },
+    spellByShortId: {
+      2: { name: 'Rage Spell', housing_space: 2 },
+      5: { name: 'Freeze Spell', housing_space: 1 },
+      9: { name: 'Poison Spell', housing_space: 1 },
+      17: { name: 'Skeleton Spell', housing_space: 1 },
+      35: { name: 'Invisibility Spell', housing_space: 1 },
+      53: { name: 'Recall Spell', housing_space: 2 },
+      120: { name: 'Totem Spell', housing_space: 1 }
+    }
+  };
+
+  // 12 种兵 + 7 种法术 + i 援军兵种(含飞艇) + d 援军法术
+  const armyParam =
+    'u3x1-1x5-1x6-1x12-1x23-2x28-2x58-1x82-4x195-1x197-1x203-3x204' +
+    's1x2-1x5-1x9-1x17-3x35-1x53-1x120' +
+    'i2x53-1x52' +
+    'd1x2-1x5';
+  const decoded = decodeArmyParam(armyParam, staticLookup);
+
+  // I9: 完整保留全部 12 种兵与 7 种法术，绝不截断
+  assert.equal(decoded.troops.length, 12);
+  assert.equal(decoded.spells.length, 7);
+  // 按人口占比降序：皮卡泰坦小队(132) > 天使小队(70) > 蛮弓小队(60) > ... > 弓箭手(3)
+  assert.equal(decoded.troops[0].name, '皮卡泰坦小队');
+  assert.equal(decoded.troops[1].name, '天使小队');
+  assert.equal(decoded.troops[2].name, '蛮弓小队');
+  assert.equal(decoded.troops[decoded.troops.length - 1].name, '弓箭手');
+  // 法术按占用空间降序：隐身法术(3) 排第一，全部 7 种均保留
+  assert.equal(decoded.spells[0].name, '隐身法术');
+  assert.equal(decoded.housingSpace, 3 + 5 + 4 + 8 + 10 + 16 + 30 + 6 + 60 + 8 + 70 + 132);
+  assert.equal(decoded.spellSpace, 2 + 1 + 1 + 1 + 3 + 2 + 1);
+  assert.ok(decoded.requiredConditions.includes('super_troop'));
+
+  // i/d 援军完整解析，且主配兵未带攻城机器时自动回退援军攻城机器
+  assert.equal(decoded.ccTroops.length, 2);
+  assert.deepEqual(
+    decoded.ccTroops.map((t) => `${t.name}x${t.count}`),
+    ['雪怪x2', '攻城飞艇x1']
+  );
+  assert.equal(decoded.ccSpells.length, 2);
+  assert.deepEqual(
+    decoded.ccSpells.map((s) => `${s.name}x${s.count}`),
+    ['狂暴法术x1', '冰冻法术x1']
+  );
+  assert.equal(decoded.siegeMachine, '攻城飞艇');
+  assert.equal(decoded.ccNote, '援军建议：雪怪×2、攻城飞艇×1 / 狂暴法术×1、冰冻法术×1');
+});
+
+test('sync-live-armies: stable content-hash IDs stay invariant across order, rank, and date changes', async () => {
+  const staticLookup = {
+    troopByShortId: {
+      8: { name: 'Dragon', housing_space: 20 },
+      5: { name: 'Balloon', housing_space: 5 },
+      52: { name: 'Battle Blimp', is_siege: true, housing_space: 1 },
+      110: { name: 'Root Rider', housing_space: 20 }
+    },
+    spellByShortId: {
+      2: { name: 'Rage Spell', housing_space: 2 },
+      35: { name: 'Invisibility Spell', housing_space: 1 }
+    }
+  };
+
+  const armyA1 = 'h4p10e40_50u12x8-10x5-1x52s7x35-1x2';
+  // 同配兵但兵种/法术顺序调换、英雄配置微调
+  const armyA2 = 'h1p9e39_48u10x5-12x8-1x52s1x2-7x35';
+  const armyB = 'u8x110-10x5s2x2-5x35';
+
+  assert.equal(buildArmyCoreSignature(armyA1, staticLookup), buildArmyCoreSignature(armyA2, staticLookup));
+  const idWr1 = buildStableArmyId('wr', armyA1, staticLookup);
+  const idWr2 = buildStableArmyId('wr', armyA2, staticLookup);
+  const idWrB = buildStableArmyId('wr', armyB, staticLookup);
+  const idYt1 = buildStableArmyId('yt', armyA1, staticLookup);
+
+  assert.match(idWr1, /^live_army_wr_[0-9a-f]{10}$/);
+  assert.match(idYt1, /^live_army_yt_[0-9a-f]{10}$/);
+  assert.equal(idWr1, idWr2);
+  assert.notEqual(idWr1, idWrB);
+  assert.notEqual(idWr1, idYt1);
+
+  // 模拟 War Report 次日排名互换（第 1 名 <-> 第 2 名）与日期变更，ID 必须 100% 保持不变
+  const origFetch = globalThis.fetch;
+  try {
+    const day1Payload = [
+      { name: 'Dragons', armyShareCode: armyA1, useCount: 1000, percentage: 30, averageStars: 2.7, averageDestruction: 94 },
+      { name: 'Root Riders', armyShareCode: armyB, useCount: 800, percentage: 20, averageStars: 2.6, averageDestruction: 91 }
+    ];
+    const day2Payload = [
+      { name: 'Root Riders', armyShareCode: armyB, useCount: 1200, percentage: 35, averageStars: 2.75, averageDestruction: 95 },
+      { name: 'Dragons', armyShareCode: armyA2, useCount: 900, percentage: 25, averageStars: 2.68, averageDestruction: 93 }
+    ];
+
+    globalThis.fetch = async () => ({ ok: true, json: async () => day1Payload });
+    const day1Items = await fetchWarReportArmies(staticLookup, { today: '2026-12-23' });
+
+    globalThis.fetch = async () => ({ ok: true, json: async () => day2Payload });
+    const day2Items = await fetchWarReportArmies(staticLookup, { today: '2026-12-24' });
+
+    assert.equal(day1Items.length, 2);
+    assert.equal(day2Items.length, 2);
+    assert.equal(day1Items[0].id, idWr1);
+    assert.equal(day1Items[1].id, idWrB);
+    // 次日顺序颠倒后，同一套配兵 ID 完全一致
+    assert.equal(day2Items[0].id, day1Items[1].id);
+    assert.equal(day2Items[1].id, day1Items[0].id);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });

@@ -1043,12 +1043,23 @@ test('Phase 2 fetch wrappers: CWL archive & Legend season/series/history with ca
   await fetchPlayerLegendHistory('qucrrqjpj', mockFetch);
   assert.equal(calls.length, 4);
 
-  // 404 / 500 / 空入参友好降级不抛错
+  // 404 / 空入参友好降级不抛错；传奇 3 接口遇到 HTTP 5xx / 断网 / 超时必须 reject（I8）
   assert.equal(await fetchCwlSeasonArchive('#MISS', '2026-12-01', mockFetch), null);
   assert.equal(await fetchCwlSeasonArchive('#2RUUUJ8JJ', '', mockFetch), null);
-  assert.equal(await fetchPlayerLegendSeason('#ERR500', mockFetch), null);
-  assert.deepEqual(await fetchPlayerLegendSeries('#ERR500', mockFetch), { tag: '#ERR500', items: [] });
-  assert.deepEqual(await fetchPlayerLegendHistory('#ERR500', mockFetch), { items: [] });
+  assert.equal(await fetchPlayerLegendSeason('#MISS', mockFetch), null);
+  assert.deepEqual(await fetchPlayerLegendSeries('#MISS', mockFetch), { tag: '#MISS', items: [] });
+  assert.deepEqual(await fetchPlayerLegendHistory('#MISS', mockFetch), { items: [] });
+
+  await assert.rejects(() => fetchPlayerLegendSeason('#ERR500', mockFetch), /HTTP 500/);
+  await assert.rejects(() => fetchPlayerLegendSeries('#ERR500', mockFetch), /HTTP 500/);
+  await assert.rejects(() => fetchPlayerLegendHistory('#ERR500', mockFetch), /HTTP 500/);
+
+  const netErrFetch = async () => {
+    throw new Error('ECONNRESET');
+  };
+  await assert.rejects(() => fetchPlayerLegendSeason('#NETERR', netErrFetch), /网络请求失败/);
+  await assert.rejects(() => fetchPlayerLegendSeries('#NETERR', netErrFetch), /网络请求失败/);
+  await assert.rejects(() => fetchPlayerLegendHistory('#NETERR', netErrFetch), /网络请求失败/);
 });
 
 test('analyzeCwlGroupArchive: 8-clan standings (+10 win bonus), promotion/demotion zones, medals & R1~R7 substitution matrix', () => {
@@ -1219,8 +1230,13 @@ test('analyzeCwlGroupArchive: 8-clan standings (+10 win bonus), promotion/demoti
   assert.equal(m3.cells[0].label, '漏刀');
 
   assert.equal(m4.roundsPlayed, 0);
+  assert.equal(m4.benchRounds, 4);
   assert.equal(m4.medalPercent, 20);
-  assert.equal(m4.cells.every((c) => c.status === 'bench' && c.label === '休'), true);
+  assert.equal(m4.cells.slice(0, 4).every((c) => c.status === 'bench' && c.label === '休'), true);
+  assert.equal(
+    m4.cells.slice(4, 7).every((c) => c.status === 'unscheduled' && c.stars === null && c.destruction === 0 && c.label === '待定'),
+    true
+  );
 
   // Champion League I 规则校验：0 晋 3 降，基础额外名额 4
   const champ = analyzeCwlGroupArchive(
@@ -1330,4 +1346,299 @@ test('analyzePlayerLegend: handles negative/positive defense trophies, chartPoin
   assert.deepEqual(emptyLegend.chartPoints, []);
   assert.deepEqual(emptyLegend.armyLinks, []);
   assert.deepEqual(emptyLegend.pastSeasons, []);
+});
+
+test('I2 regression: calculateCwlBonus uses ownClanTag from clans[1] via analyzeCwlGroupArchive and never falls back to clans[0]', () => {
+  const seasons = [
+    {
+      season: '2026-12-01',
+      state: 'ended',
+      warSize: 15,
+      warLeague: { name: 'Master League I' },
+      rank: 2,
+      stars: 210,
+      destruction: 510.5,
+      rounds: { won: 5, tied: 0, lost: 2 }
+    }
+  ];
+
+  const archiveGroup = {
+    season: '2026-12-01',
+    state: 'ended',
+    clans: [
+      {
+        tag: '#OTHER0',
+        name: '他人部落',
+        members: [{ tag: '#X1', name: '别人家大佬', townHallLevel: 19 }]
+      },
+      {
+        tag: '#OWN88',
+        name: '梦回大唐',
+        members: [
+          { tag: '#A1', name: '满勤主力', townHallLevel: 19 },
+          { tag: '#A2', name: '漏刀高星', townHallLevel: 19 },
+          { tag: '#A3', name: '满勤次席', townHallLevel: 18 }
+        ]
+      }
+    ],
+    rounds: [
+      {
+        warTags: [
+          {
+            state: 'warEnded',
+            clan: {
+              tag: '#OTHER0',
+              name: '他人部落',
+              stars: 45,
+              destructionPercentage: 100,
+              members: [
+                { tag: '#X1', name: '别人家大佬', townHallLevel: 19, attacks: [{ stars: 3, destructionPercentage: 100 }] }
+              ]
+            },
+            opponent: {
+              tag: '#OWN88',
+              name: '梦回大唐',
+              stars: 42,
+              destructionPercentage: 95,
+              members: [
+                { tag: '#A1', name: '满勤主力', townHallLevel: 19, attacks: [{ stars: 3, destructionPercentage: 100 }] },
+                { tag: '#A2', name: '漏刀高星', townHallLevel: 19, attacks: [{ stars: 3, destructionPercentage: 100 }] },
+                { tag: '#A3', name: '满勤次席', townHallLevel: 18, attacks: [{ stars: 2, destructionPercentage: 90 }] }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        warTags: [
+          {
+            state: 'warEnded',
+            clan: {
+              tag: '#OWN88',
+              name: '梦回大唐',
+              stars: 40,
+              destructionPercentage: 92,
+              members: [
+                { tag: '#A1', name: '满勤主力', townHallLevel: 19, attacks: [{ stars: 3, destructionPercentage: 100 }] },
+                { tag: '#A2', name: '漏刀高星', townHallLevel: 19, attacks: [] }, // 漏 1 刀
+                { tag: '#A3', name: '满勤次席', townHallLevel: 18, attacks: [{ stars: 3, destructionPercentage: 100 }] }
+              ]
+            },
+            opponent: { tag: '#OTHER0', name: '他人部落', stars: 39, destructionPercentage: 90, members: [] }
+          }
+        ]
+      }
+    ]
+  };
+
+  // 自家在 clans[1]，应基于自家 substitutions 排序（满勤优先，绝不混入 #OTHER0）
+  const ownBonus = calculateCwlBonus(seasons, archiveGroup, 6, '#OWN88');
+  assert.equal(ownBonus.hasLiveGroup, true);
+  assert.equal(ownBonus.recommendedList.length, 3);
+  assert.equal(ownBonus.recommendedList.some((m) => m.tag === '#X1'), false);
+  assert.deepEqual(
+    ownBonus.recommendedList.map((m) => m.tag),
+    ['#A1', '#A3', '#A2']
+  );
+  assert.equal(ownBonus.recommendedList[0].stars, 6);
+  assert.equal(ownBonus.recommendedList[0].missedAttacks, 0);
+  assert.equal(ownBonus.recommendedList[2].missedAttacks, 1);
+
+  // 未传 ownClanTag 或匹配不到自家部落时，必须返回空数组，绝不越权回退 clans[0]
+  const missingTag = calculateCwlBonus(seasons, archiveGroup, 6);
+  assert.deepEqual(missingTag.recommendedList, []);
+
+  const unmatchedTag = calculateCwlBonus(seasons, archiveGroup, 6, '#NOTEXIST');
+  assert.deepEqual(unmatchedTag.recommendedList, []);
+
+  const clansOnlyUnmatched = calculateCwlBonus(seasons, { clans: archiveGroup.clans }, 6, '#NOTEXIST');
+  assert.deepEqual(clansOnlyUnmatched.recommendedList, []);
+});
+
+test('I6 regression: inWar does not prematurely count missed attacks in aggregateClanWars & calculateCwlBonus', () => {
+  const inWarData = [
+    {
+      state: 'inWar',
+      teamSize: 15,
+      attacksPerMember: 2,
+      endTime: '20261224T100000.000Z',
+      clan: {
+        tag: '#OWN88',
+        name: '梦回大唐',
+        stars: 18,
+        destructionPercentage: 45,
+        attacks: 6,
+        members: [
+          {
+            tag: '#P1',
+            name: '先出一刀三星',
+            townhallLevel: 19,
+            attacks: [{ stars: 3, destructionPercentage: 100 }]
+          },
+          {
+            tag: '#P2',
+            name: '尚未出刀',
+            townhallLevel: 18,
+            attacks: []
+          }
+        ]
+      },
+      opponent: { tag: '#OPP', name: '对手', stars: 15, destructionPercentage: 40, attacks: 5, members: [] }
+    }
+  ];
+
+  const agg = aggregateClanWars(inWarData, '#OWN88');
+  const p1 = agg.members.find((m) => m.tag === '#P1');
+  const p2 = agg.members.find((m) => m.tag === '#P2');
+
+  assert.equal(p1.actualAttacks, 1);
+  assert.equal(p1.expectedAttacks, 1);
+  assert.equal(p1.pendingAttacks, 1);
+  assert.equal(p1.missedAttacks, 0);
+  assert.equal(p1.trueAvgStars, 3);
+
+  assert.equal(p2.actualAttacks, 0);
+  assert.equal(p2.expectedAttacks, 0);
+  assert.equal(p2.pendingAttacks, 2);
+  assert.equal(p2.missedAttacks, 0);
+  assert.equal(p2.trueAvgStars, 0);
+
+  // calculateCwlBonus groupData.wars 分支：inWar 未出刀不记漏刀
+  const liveInWarGroup = {
+    season: '2026-12',
+    clanTag: '#OWN88',
+    wars: [
+      {
+        state: 'inWar',
+        attacksPerMember: 1,
+        clan: {
+          tag: '#OWN88',
+          members: [
+            { tag: '#A', name: '已出刀', townhallLevel: 19, attacks: [{ stars: 3, destructionPercentage: 100 }] },
+            { tag: '#B', name: '进行中未出刀', townhallLevel: 19, attacks: [] }
+          ]
+        },
+        opponent: { tag: '#E1', members: [] }
+      }
+    ]
+  };
+  const bonus = calculateCwlBonus([], liveInWarGroup, 6, '#OWN88');
+  const bMember = bonus.recommendedList.find((m) => m.tag === '#B');
+  assert.equal(bMember.missedAttacks, 0);
+});
+
+test('I7 regression: missing live roster sets tri-state inClan=null and exports 未核实 in XLSX sheets', () => {
+  const wars = [
+    {
+      state: 'warEnded',
+      teamSize: 15,
+      attacksPerMember: 2,
+      endTime: '20261221T100000.000Z',
+      clan: {
+        tag: '#OWN88',
+        name: '梦回大唐',
+        stars: 44,
+        destructionPercentage: 97.5,
+        attacks: 30,
+        members: [
+          {
+            tag: '#P1',
+            name: '未知在部状态成员',
+            townhallLevel: 19,
+            attacks: [
+              { stars: 3, destructionPercentage: 100 },
+              { stars: 3, destructionPercentage: 100 }
+            ]
+          }
+        ]
+      },
+      opponent: { tag: '#E1', name: '对手', stars: 40, destructionPercentage: 90, attacks: 30, members: [] }
+    }
+  ];
+
+  const aggNoRoster = aggregateClanWars(wars, '#OWN88');
+  assert.equal(aggNoRoster.members[0].inClan, null);
+
+  const fallbackReport = buildClanWarReport({ wars, ownClanTag: '#OWN88' });
+  assert.equal(fallbackReport.hasLiveRoster, false);
+  assert.equal(fallbackReport.regular.members[0].inClan, null);
+  assert.equal(fallbackReport.combined[0].inClan, null);
+  assert.equal(fallbackReport.currentRoster[0].inClan, null);
+
+  const bytes = buildWarReportXlsxBytes(fallbackReport);
+  const zipFiles = parseStoredZip(bytes);
+  const sheet4 = zipFiles.get('xl/worksheets/sheet4.xml'); // 当前成员
+  const sheet7 = zipFiles.get('xl/worksheets/sheet7.xml'); // 综合对比
+  const sheet8 = zipFiles.get('xl/worksheets/sheet8.xml'); // 普通战上场人员
+
+  assert.ok(sheet4.includes('未核实（回退最近战表）'));
+  assert.ok(sheet7.includes('>未核实<'));
+  assert.ok(sheet8.includes('>未核实<'));
+  assert.equal(sheet7.includes('>在部<'), false);
+  assert.equal(sheet8.includes('>在部<'), false);
+});
+
+test('M4 regression: CWL archive with only R1 scheduled marks R2~R7 as unscheduled 待定 without counting benchRounds', () => {
+  const archive = {
+    season: '2026-12-01',
+    state: 'inWar',
+    clans: [
+      {
+        tag: '#OWN',
+        name: '梦回大唐',
+        members: [
+          { tag: '#M1', name: '首轮首发', townHallLevel: 19 },
+          { tag: '#M2', name: '首轮轮休', townHallLevel: 18 }
+        ]
+      },
+      { tag: '#OPP1', name: '一号对手', members: [] }
+    ],
+    rounds: [
+      {
+        warTags: [
+          {
+            state: 'warEnded',
+            clan: {
+              tag: '#OWN',
+              name: '梦回大唐',
+              stars: 42,
+              destructionPercentage: 95,
+              members: [
+                { tag: '#M1', name: '首轮首发', townHallLevel: 19, attacks: [{ stars: 3, destructionPercentage: 100 }] }
+              ]
+            },
+            opponent: { tag: '#OPP1', name: '一号对手', stars: 38, destructionPercentage: 88, members: [] }
+          }
+        ]
+      }
+    ]
+  };
+
+  const analyzed = analyzeCwlGroupArchive(archive, '#OWN', { warLeague: { name: 'Master League I' } });
+  const m1 = analyzed.substitutions.find((m) => m.tag === '#M1');
+  const m2 = analyzed.substitutions.find((m) => m.tag === '#M2');
+
+  assert.equal(m1.roundsPlayed, 1);
+  assert.equal(m1.benchRounds, 0);
+  assert.equal(m1.cells[0].status, 'played');
+  assert.equal(m1.cells[0].label, '3★');
+  for (let i = 1; i < 7; i += 1) {
+    assert.deepEqual(m1.cells[i], {
+      round: i + 1,
+      status: 'unscheduled',
+      stars: null,
+      destruction: 0,
+      label: '待定'
+    });
+  }
+
+  assert.equal(m2.roundsPlayed, 0);
+  assert.equal(m2.benchRounds, 1);
+  assert.equal(m2.cells[0].status, 'bench');
+  assert.equal(m2.cells[0].label, '休');
+  for (let i = 1; i < 7; i += 1) {
+    assert.equal(m2.cells[i].status, 'unscheduled');
+    assert.equal(m2.cells[i].label, '待定');
+    assert.equal(m2.cells[i].destruction, 0);
+  }
 });

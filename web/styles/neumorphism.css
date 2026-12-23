@@ -893,14 +893,20 @@ a {
 }
 
 .unit-tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 8px 6px;
+}
+
+.unit-tiles.unit-tiles-compact {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px 5px;
 }
 
 .unit-slot {
   position: relative;
-  width: 54px;
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -909,8 +915,8 @@ a {
 
 .unit-portrait-box {
   position: relative;
-  width: 50px;
-  height: 50px;
+  width: 48px;
+  height: 48px;
   border-radius: 13px;
   background: linear-gradient(145deg, #F7F9FD, #E2E8F2);
   box-shadow: var(--shadow-out-sm);
@@ -919,6 +925,26 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.unit-tiles-compact .unit-portrait-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+}
+
+.unit-tiles-compact .unit-slot-name {
+  font-size: 10px;
+}
+
+.unit-shelf-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
 .unit-portrait-box.spell-box {
@@ -2625,6 +2651,13 @@ a {
   background: rgba(148, 163, 184, 0.12);
   color: var(--text-muted);
   font-weight: 700;
+}
+
+.cwl-c-unsched {
+  background: transparent;
+  border: 1px dashed rgba(148, 163, 184, 0.55);
+  color: var(--text-muted);
+  font-weight: 600;
 }
 
 .cwl-medal-done {

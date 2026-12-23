@@ -4,26 +4,26 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261223-18';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261223-18';
+} from './data/game-data.js?v=20261223-19';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261223-19';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson
-} from './core/village-parser.js?v=20261223-18';
+} from './core/village-parser.js?v=20261223-19';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261223-18';
+} from './core/zap-quake.js?v=20261223-19';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261223-18';
-import { parseShareLink } from './core/link-parser.js?v=20261223-18';
+} from './core/upgrade-advisor.js?v=20261223-19';
+import { parseShareLink } from './core/link-parser.js?v=20261223-19';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -35,10 +35,11 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261223-18';
+} from './core/coc-calculators.js?v=20261223-19';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
+  parseCoCTime,
   isCwlWar,
   fetchCurrentWarBasic,
   fetchPreviousWars,
@@ -67,8 +68,8 @@ import {
   parseDonationImportText,
   analyzeDonations,
   formatDonationReportText
-} from './core/clan-intel.js?v=20261223-18';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261223-18';
+} from './core/clan-intel.js?v=20261223-19';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261223-19';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -200,6 +201,354 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+const VALID_STAGES = new Set(STAGE_OPTIONS.map((s) => s.key));
+const VALID_PLAYSTYLES = new Set(PLAYSTYLE_OPTIONS.map((p) => p.key));
+const VALID_VILLAGES = new Set(['home', 'builder', 'capital']);
+const VALID_LINK_KINDS = new Set(['layout', 'army']);
+const VALID_UPGRADE_KINDS = new Set(['building', 'hero', 'lab']);
+const VALID_WARPLAN_STATUS = new Set(['pending', 'tripled', 'cleanup']);
+
+function toSafeInt(val, min = 0, max = Number.MAX_SAFE_INTEGER, fallback = min) {
+  if (val === null || val === undefined || val === '' || typeof val === 'boolean' || typeof val === 'object') {
+    return fallback;
+  }
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  const i = Math.floor(n);
+  if (i < min) return min;
+  if (i > max) return max;
+  return i;
+}
+
+function toSafeString(val, maxLen = 500) {
+  if (val === null || val === undefined || typeof val === 'object') return '';
+  return String(val).trim().slice(0, maxLen);
+}
+
+function sanitizeClashShareUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  const parsed = parseShareLink(trimmed);
+  if (!parsed || !parsed.valid || typeof parsed.url !== 'string') return '';
+  if (!parsed.url.startsWith('https://link.clashofclans.com/')) return '';
+  try {
+    const u = new URL(parsed.url);
+    if (u.protocol !== 'https:' || u.hostname !== 'link.clashofclans.com') return '';
+    return u.href;
+  } catch (err) {
+    return '';
+  }
+}
+
+function sanitizeHttpUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  try {
+    const u = new URL(trimmed);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    return u.href;
+  } catch (err) {
+    return '';
+  }
+}
+
+function sanitizeStringArray(arr, maxLen = 80, maxItems = 200) {
+  if (!Array.isArray(arr)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const item of arr) {
+    if (typeof item !== 'string') continue;
+    const s = item.trim().slice(0, maxLen);
+    if (!s || seen.has(s)) continue;
+    seen.add(s);
+    out.push(s);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
+function sanitizeProfilePayload(raw, base = null) {
+  const fallback = base && typeof base === 'object' ? base : {};
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+
+  const heroes = Array.isArray(src.heroes)
+    ? src.heroes
+        .filter((h) => h && typeof h === 'object' && !Array.isArray(h))
+        .map((h) => {
+          const name = toSafeString(h.name, 80);
+          const short = toSafeString(h.short, 40) || name;
+          if (!name && !short) return null;
+          return {
+            id: toSafeInt(h.id, 0, 999999999, 0),
+            key: toSafeString(h.key, 60),
+            name: name || short,
+            short,
+            level: toSafeInt(h.level, 0, 200, 0),
+            upgrading: Boolean(h.upgrading),
+            timerText: toSafeString(h.timerText, 60)
+          };
+        })
+        .filter(Boolean)
+    : Array.isArray(fallback.heroes)
+      ? fallback.heroes
+      : [];
+
+  const activeUpgrades = Array.isArray(src.activeUpgrades)
+    ? src.activeUpgrades
+        .filter((u) => u && typeof u === 'object' && !Array.isArray(u))
+        .map((u) => {
+          const name = toSafeString(u.name, 100);
+          if (!name) return null;
+          const timerSec = toSafeInt(u.timerSec, 0, 31536000, 0);
+          return {
+            kind: VALID_UPGRADE_KINDS.has(u.kind) ? u.kind : 'building',
+            name,
+            fromLevel: toSafeInt(u.fromLevel, 0, 200, 0),
+            toLevel: toSafeInt(u.toLevel, 0, 200, 0),
+            timerSec,
+            timerText: formatSeconds(timerSec),
+            boosted: Boolean(u.boosted)
+          };
+        })
+        .filter(Boolean)
+    : Array.isArray(fallback.activeUpgrades)
+      ? fallback.activeUpgrades
+      : [];
+
+  const sanitizeEpicList = (list) =>
+    list
+      .filter((e) => e && typeof e === 'object' && !Array.isArray(e))
+      .map((e) => {
+        const label = toSafeString(e.label || e.name, 80);
+        if (!label) return null;
+        return {
+          key: toSafeString(e.key, 60),
+          label,
+          rarity: e.rarity === 'common' ? 'common' : 'epic',
+          gameId: toSafeInt(e.gameId, 0, 999999999, 0),
+          level: toSafeInt(e.level, 0, 50, 0)
+        };
+      })
+      .filter(Boolean);
+
+  const readyEpics = Array.isArray(src.readyEpics)
+    ? sanitizeEpicList(src.readyEpics)
+    : Array.isArray(fallback.readyEpics)
+      ? fallback.readyEpics
+      : [];
+
+  const lowLevelEpics = Array.isArray(src.lowLevelEpics)
+    ? sanitizeEpicList(src.lowLevelEpics)
+    : Array.isArray(fallback.lowLevelEpics)
+      ? fallback.lowLevelEpics
+      : [];
+
+  const underleveledDefenses = Array.isArray(src.underleveledDefenses)
+    ? src.underleveledDefenses
+        .filter((d) => d && typeof d === 'object' && !Array.isArray(d))
+        .map((d) => {
+          const name = toSafeString(d.name, 80);
+          if (!name) return null;
+          return {
+            id: toSafeInt(d.id, 0, 999999999, 0),
+            name,
+            minLevel: toSafeInt(d.minLevel, 0, 100, 0),
+            maxLevel: toSafeInt(d.maxLevel, 0, 100, 0),
+            count: toSafeInt(d.count, 0, 500, 1)
+          };
+        })
+        .filter(Boolean)
+    : Array.isArray(fallback.underleveledDefenses)
+      ? fallback.underleveledDefenses
+      : [];
+
+  const unknownNewEquipments = Array.isArray(src.unknownNewEquipments)
+    ? src.unknownNewEquipments
+        .filter((e) => e && typeof e === 'object' && !Array.isArray(e))
+        .map((e) => {
+          const label = toSafeString(e.label || e.name, 80);
+          if (!label) return null;
+          return {
+            id: toSafeInt(e.id, 0, 999999999, 0),
+            label,
+            level: toSafeInt(e.level, 0, 50, 0)
+          };
+        })
+        .filter(Boolean)
+    : Array.isArray(fallback.unknownNewEquipments)
+      ? fallback.unknownNewEquipments
+      : [];
+
+  const fallbackTh = toSafeInt(fallback.townHall, 1, 19, 19);
+  const fallbackStage = VALID_STAGES.has(fallback.stage) ? fallback.stage : 'fresh_th';
+  const fallbackStyle = VALID_PLAYSTYLES.has(fallback.playstyle) ? fallback.playstyle : 'war';
+
+  return {
+    tag: 'tag' in src ? normalizeTag(toSafeString(src.tag, 32)) : normalizeTag(toSafeString(fallback.tag, 32)),
+    townHall: 'townHall' in src ? toSafeInt(src.townHall, 1, 19, fallbackTh) : fallbackTh,
+    stage: 'stage' in src && VALID_STAGES.has(src.stage) ? src.stage : fallbackStage,
+    playstyle: 'playstyle' in src && VALID_PLAYSTYLES.has(src.playstyle) ? src.playstyle : fallbackStyle,
+    missingItems: Array.isArray(src.missingItems)
+      ? sanitizeStringArray(src.missingItems, 80)
+      : sanitizeStringArray(fallback.missingItems, 80),
+    missingDefenses: Array.isArray(src.missingDefenses)
+      ? sanitizeStringArray(src.missingDefenses, 80)
+      : sanitizeStringArray(fallback.missingDefenses, 80),
+    heroes,
+    activeUpgrades,
+    readyEpics,
+    lowLevelEpics,
+    underleveledDefenses,
+    unknownNewEquipments,
+    importedAt:
+      'importedAt' in src
+        ? toSafeInt(src.importedAt, 0, 9999999999999, 0)
+        : toSafeInt(fallback.importedAt, 0, 9999999999999, 0)
+  };
+}
+
+function sanitizeBackupPayload(obj, baseProfile = null) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    throw new Error('无效备份格式');
+  }
+
+  const out = { rejectedLinksCount: 0 };
+
+  if (obj.profile && typeof obj.profile === 'object' && !Array.isArray(obj.profile)) {
+    out.profile = sanitizeProfilePayload(obj.profile, baseProfile);
+  }
+
+  if (Array.isArray(obj.favoriteIds)) {
+    out.favoriteIds = sanitizeStringArray(obj.favoriteIds, 120, 500);
+  }
+
+  if (Array.isArray(obj.customLinks)) {
+    const cleanLinks = [];
+    const ts = Date.now();
+    obj.customLinks.forEach((c, idx) => {
+      if (!c || typeof c !== 'object' || Array.isArray(c)) {
+        out.rejectedLinksCount += 1;
+        return;
+      }
+      const safeUrl = sanitizeClashShareUrl(c.url);
+      if (!safeUrl) {
+        out.rejectedLinksCount += 1;
+        return;
+      }
+      const parsed = parseShareLink(safeUrl);
+      const village = VALID_VILLAGES.has(c.village)
+        ? c.village
+        : VALID_VILLAGES.has(parsed.village)
+          ? parsed.village
+          : 'home';
+      const kind = VALID_LINK_KINDS.has(c.kind)
+        ? c.kind
+        : parsed.kind === 'army'
+          ? 'army'
+          : 'layout';
+      const townHall = toSafeInt(c.townHall, 0, 19, toSafeInt(parsed.townHall, 0, 19, 0));
+      cleanLinks.push({
+        id: toSafeString(c.id, 80) || `vault_${ts}_${idx}`,
+        title: toSafeString(c.title, 120) || (kind === 'army' ? '自存配兵' : '自存阵型'),
+        note: toSafeString(c.note, 300),
+        url: safeUrl,
+        kind,
+        village,
+        townHall,
+        createdAt: toSafeString(c.createdAt, 32)
+      });
+    });
+    out.customLinks = cleanLinks;
+  }
+
+  if (typeof obj.clanTag === 'string') {
+    out.clanTag = normalizeTag(obj.clanTag);
+  }
+
+  if (typeof obj.enemyClanTag === 'string') {
+    out.enemyClanTag = normalizeTag(obj.enemyClanTag);
+  }
+
+  if (Array.isArray(obj.blacklist)) {
+    const cleanBl = [];
+    const seenTags = new Set();
+    const ts = Date.now();
+    const today = new Date().toISOString().slice(0, 10);
+    obj.blacklist.forEach((b, idx) => {
+      if (!b || typeof b !== 'object' || Array.isArray(b)) return;
+      const tag = normalizeTag(toSafeString(b.tag, 32));
+      if (!tag || seenTags.has(tag)) return;
+      seenTags.add(tag);
+      cleanBl.push({
+        id: toSafeString(b.id, 80) || `bl_${ts}_${idx}_${tag.slice(1)}`,
+        tag,
+        name: toSafeString(b.name, 80) || tag,
+        category: BLACKLIST_CATEGORIES.includes(b.category) ? b.category : BLACKLIST_CATEGORIES[0],
+        reason: toSafeString(b.reason, 300),
+        addedAt: toSafeString(b.addedAt, 32) || today
+      });
+    });
+    out.blacklist = cleanBl;
+  }
+
+  if (Array.isArray(obj.warPlans)) {
+    const cleanPlans = [];
+    const ts = Date.now();
+    obj.warPlans.forEach((w, idx) => {
+      if (!w || typeof w !== 'object' || Array.isArray(w)) return;
+      const pos = toSafeInt(w.pos, 1, 100, idx + 1);
+      cleanPlans.push({
+        id: toSafeString(w.id, 80) || `wp_${ts}_${pos}_${idx}`,
+        pos,
+        memberName: toSafeString(w.memberName, 80) || `成员 ${pos}`,
+        memberTag: normalizeTag(toSafeString(w.memberTag, 32)),
+        th: toSafeInt(w.th, 0, 19, 0),
+        targetPos: toSafeString(w.targetPos, 40),
+        armyNote: toSafeString(w.armyNote, 200),
+        tacticNote: toSafeString(w.tacticNote, 300),
+        status: VALID_WARPLAN_STATUS.has(w.status) ? w.status : 'pending'
+      });
+    });
+    out.warPlans = cleanPlans;
+  }
+
+  if (Array.isArray(obj.donationRecords)) {
+    const cleanDon = [];
+    const ts = Date.now();
+    obj.donationRecords.forEach((d, idx) => {
+      if (!d || typeof d !== 'object' || Array.isArray(d)) return;
+      const name = toSafeString(d.name, 80);
+      const tag = normalizeTag(toSafeString(d.tag, 32));
+      if (!name && !tag) return;
+      cleanDon.push({
+        id: toSafeString(d.id, 80) || `don_${ts}_${idx}`,
+        tag,
+        name: name || tag,
+        donated: toSafeInt(d.donated, 0, 10000000, 0),
+        received: toSafeInt(d.received, 0, 10000000, 0),
+        note: toSafeString(d.note, 200)
+      });
+    });
+    out.donationRecords = cleanDon;
+  }
+
+  if (
+    obj.donationMinGoal !== undefined &&
+    obj.donationMinGoal !== null &&
+    obj.donationMinGoal !== '' &&
+    typeof obj.donationMinGoal !== 'boolean' &&
+    typeof obj.donationMinGoal !== 'object' &&
+    Number.isFinite(Number(obj.donationMinGoal)) &&
+    Number(obj.donationMinGoal) >= 0
+  ) {
+    out.donationMinGoal = toSafeInt(obj.donationMinGoal, 0, 1000000, 500);
+  }
+
+  return out;
+}
+
 function loadSavedState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -211,38 +560,21 @@ function loadSavedState() {
 }
 
 const persisted = loadSavedState();
+const sanitizedPersisted = (() => {
+  try {
+    return persisted && typeof persisted === 'object' && !Array.isArray(persisted)
+      ? sanitizeBackupPayload(persisted)
+      : {};
+  } catch (err) {
+    return {};
+  }
+})();
 
 const VALID_CALC_SUBTABS = new Set(CALC_SUBTABS.map((t) => t.id));
 const VALID_CLAN_SUBTABS = new Set(CLAN_SUBTABS.map((t) => t.id));
 const VALID_VILLAGE_SUBTABS = new Set(VILLAGE_SUBTABS.map((t) => t.id));
 
-const initialProfile = {
-  tag: persisted.profile?.tag || '',
-  townHall: Number(persisted.profile?.townHall || 19),
-  stage: persisted.profile?.stage || 'fresh_th',
-  playstyle: persisted.profile?.playstyle || 'war',
-  missingItems: Array.isArray(persisted.profile?.missingItems)
-    ? persisted.profile.missingItems
-    : [],
-  missingDefenses: Array.isArray(persisted.profile?.missingDefenses)
-    ? persisted.profile.missingDefenses
-    : [],
-  heroes: Array.isArray(persisted.profile?.heroes) ? persisted.profile.heroes : [],
-  activeUpgrades: Array.isArray(persisted.profile?.activeUpgrades)
-    ? persisted.profile.activeUpgrades
-    : [],
-  readyEpics: Array.isArray(persisted.profile?.readyEpics) ? persisted.profile.readyEpics : [],
-  lowLevelEpics: Array.isArray(persisted.profile?.lowLevelEpics)
-    ? persisted.profile.lowLevelEpics
-    : [],
-  underleveledDefenses: Array.isArray(persisted.profile?.underleveledDefenses)
-    ? persisted.profile.underleveledDefenses
-    : [],
-  unknownNewEquipments: Array.isArray(persisted.profile?.unknownNewEquipments)
-    ? persisted.profile.unknownNewEquipments
-    : [],
-  importedAt: Number(persisted.profile?.importedAt || 0)
-};
+const initialProfile = sanitizeProfilePayload(sanitizedPersisted.profile || {});
 
 function buildParsedVillageSnapshot(profile) {
   const hasImported =
@@ -329,15 +661,13 @@ const state = {
   },
 
   // 部落情报与首领管理台（持久化字段）
-  clanTag: typeof persisted.clanTag === 'string' ? persisted.clanTag : '',
-  enemyClanTag: typeof persisted.enemyClanTag === 'string' ? persisted.enemyClanTag : '',
-  blacklist: Array.isArray(persisted.blacklist) ? persisted.blacklist : [],
-  warPlans: Array.isArray(persisted.warPlans) ? persisted.warPlans : [],
-  donationRecords: Array.isArray(persisted.donationRecords) ? persisted.donationRecords : [],
+  clanTag: typeof sanitizedPersisted.clanTag === 'string' ? sanitizedPersisted.clanTag : '',
+  enemyClanTag: typeof sanitizedPersisted.enemyClanTag === 'string' ? sanitizedPersisted.enemyClanTag : '',
+  blacklist: Array.isArray(sanitizedPersisted.blacklist) ? sanitizedPersisted.blacklist : [],
+  warPlans: Array.isArray(sanitizedPersisted.warPlans) ? sanitizedPersisted.warPlans : [],
+  donationRecords: Array.isArray(sanitizedPersisted.donationRecords) ? sanitizedPersisted.donationRecords : [],
   donationMinGoal:
-    Number.isFinite(Number(persisted.donationMinGoal)) && Number(persisted.donationMinGoal) >= 0
-      ? Number(persisted.donationMinGoal)
-      : 500,
+    sanitizedPersisted.donationMinGoal !== undefined ? sanitizedPersisted.donationMinGoal : 500,
 
   // 部落情报运行时状态（不持久化）
   intel: {
@@ -351,7 +681,7 @@ const state = {
     spyEnemyMemberTags: [],
 
     // 部落战 & CWL
-    warSearchTag: typeof persisted.clanTag === 'string' ? persisted.clanTag : '',
+    warSearchTag: typeof sanitizedPersisted.clanTag === 'string' ? sanitizedPersisted.clanTag : '',
     warLoading: false,
     warError: '',
     warRawList: [],
@@ -371,6 +701,7 @@ const state = {
     cwlBonusCount: 6,
     cwlSubTab: 'standings', // 'standings' | 'matrix' | 'bonus'
     cwlSelectedSeason: '',
+    cwlArchiveReqSeq: 0,
     cwlArchiveLoading: false,
     cwlArchiveError: '',
     cwlArchiveCache: {},
@@ -383,11 +714,13 @@ const state = {
     recruitError: '',
     recruitProfile: null,
     recruitTag: '',
+    recruitReqSeq: 0,
     legendInput: '',
     legendLoading: false,
     legendError: '',
     legendProfile: null,
     legendTag: '',
+    legendReqSeq: 0,
 
     // 排兵
     warPlanImporting: false,
@@ -414,8 +747,8 @@ const state = {
   parsedVillage: buildParsedVillageSnapshot(initialProfile),
 
   // 收藏与私藏链接（持久化）
-  favoriteIds: Array.isArray(persisted.favoriteIds) ? persisted.favoriteIds : [],
-  customLinks: Array.isArray(persisted.customLinks) ? persisted.customLinks : [],
+  favoriteIds: Array.isArray(sanitizedPersisted.favoriteIds) ? sanitizedPersisted.favoriteIds : [],
+  customLinks: Array.isArray(sanitizedPersisted.customLinks) ? sanitizedPersisted.customLinks : [],
 
   // 表单与面板临时状态
   villageJsonDraft: '',
@@ -721,20 +1054,21 @@ function renderChrome() {
   document.getElementById('pageHeading').textContent = currentNav.heading;
   document.getElementById('pageSub').textContent = currentNav.sub;
 
+  const safeTh = toSafeInt(state.profile.townHall, 1, 19, 19);
   const missingEquipCount = state.profile.missingItems.length;
   const missingDefCount = state.profile.missingDefenses.length;
   document.getElementById('topProfileBadge').textContent =
-    `TH${state.profile.townHall} · 缺${missingEquipCount}装/${missingDefCount}防`;
+    `TH${safeTh} · 缺${missingEquipCount}装/${missingDefCount}防`;
 
   const railSummary = document.getElementById('railProfileSummary');
   if (railSummary) {
     railSummary.innerHTML = `
       <div class="rail-profile-title">
         <span>当前村庄画像</span>
-        <span class="pill pill-gold">TH${state.profile.townHall}</span>
+        <span class="pill pill-gold">TH${escapeHtml(safeTh)}</span>
       </div>
-      <div>已排除缺失装备/条件：<strong>${missingEquipCount}</strong> 项</div>
-      <div>未建/未合并防御：<strong>${missingDefCount}</strong> 类</div>
+      <div>已排除缺失装备/条件：<strong>${escapeHtml(missingEquipCount)}</strong> 项</div>
+      <div>未建/未合并防御：<strong>${escapeHtml(missingDefCount)}</strong> 类</div>
       ${state.clanTag ? `<div style="margin-top:4px">绑定部落：<strong>${escapeHtml(state.clanTag)}</strong></div>` : ''}
       <div style="margin-top:8px;font-size:11.5px;color:var(--text-muted)">
         数据源：${escapeHtml(state.syncMeta.source)}
@@ -823,7 +1157,7 @@ function renderLayoutCardsBlock() {
             <div class="layout-thumb-box" data-preview-layout="${escapeHtml(item.id)}">
               <img class="layout-thumb" src="${escapeHtml(item.previewImage)}" alt="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='./assets/layouts/war-grid.png';" />
               <div class="thumb-overlay-top">
-                <span class="glass-badge glass-badge-gold">${VILLAGE_PREFIX[item.village] || 'TH'}${item.townHall} · ${CATEGORY_LABEL[item.category] || '精选'}</span>
+                <span class="glass-badge glass-badge-gold">${escapeHtml(VILLAGE_PREFIX[item.village] || 'TH')}${escapeHtml(item.townHall)} · ${escapeHtml(CATEGORY_LABEL[item.category] || '精选')}</span>
                 <span class="glass-badge">${item.source === 'live' ? '真机实拍' : '精选'}</span>
               </div>
             </div>
@@ -1079,9 +1413,24 @@ function renderArmiesView() {
     ${
       visibleArmies.length === 0
         ? `<div class="neu-card empty-box">
-             <div class="empty-title">当前筛选条件下没有完全匹配的配兵</div>
-             <div style="margin-bottom:14px">可切换为「显示全部(标出缺啥)」或放宽大本等级查看热门流派与平替方案。</div>
-             ${f.hideMissing ? '<button type="button" class="neu-btn neu-btn-gold" data-army-hide-missing="0">切换为显示全部(标出缺啥)</button>' : ''}
+             <div class="empty-title">${f.source === 'hot' ? '当前筛选条件下暂无全服热门榜配兵' : '当前筛选条件下没有完全匹配的配兵'}</div>
+             <div style="margin-bottom:14px">${
+               f.source === 'hot'
+                 ? `全服热门榜聚焦当前高本实战热门流派，清除大本与流派筛选即可恢复查看全部 ${allHotSorted.length} 套热门榜。`
+                 : shouldHideMissing
+                   ? '可切换为「显示全部(标出缺啥)」或清除大本与流派筛选查看热门流派与平替方案。'
+                   : '可清除大本与流派筛选查看全部热门流派与平替方案。'
+             }</div>
+             <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+               ${shouldHideMissing ? '<button type="button" class="neu-btn neu-btn-gold" data-army-hide-missing="0">切换为显示全部(标出缺啥)</button>' : ''}
+               ${
+                 f.source === 'hot' || f.townHall !== 'all' || f.style !== 'all'
+                   ? `<button type="button" class="neu-btn ${shouldHideMissing ? '' : 'neu-btn-gold'}" id="btnClearArmyThStyle">清除大本与流派筛选</button>`
+                   : !shouldHideMissing
+                     ? '<button type="button" class="neu-btn neu-btn-gold" id="btnResetArmyFilters">重置全部筛选</button>'
+                     : ''
+               }
+             </div>
            </div>`
         : `<div class="grid-cards">
             ${visibleArmies
@@ -1150,7 +1499,7 @@ function renderArmiesView() {
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
                       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                         ${hotRankBadgeHtml}
-                        <span class="pill pill-gold">TH${army.townHall}</span>
+                        <span class="pill pill-gold">TH${escapeHtml(army.townHall)}</span>
                         ${!hot && army.source === 'live' ? `<span class="pill pill-sapphire">${escapeHtml(army.creator || army.author || '大神实测')}</span>` : ''}
                         ${!hot && army.source !== 'live' ? `<span class="pill pill-elixir">${escapeHtml(army.difficulty)}</span>` : ''}
                         ${statBadgeHtml}
@@ -1164,8 +1513,15 @@ function renderArmiesView() {
                     </div>
 
                     <div class="neu-inset unit-shelf">
-                      <div class="unit-tiles">
-                        ${army.troops
+                      ${
+                        (army.troops?.length || 0) + (army.spells?.length || 0) > 10
+                          ? `<div class="unit-shelf-summary">
+                               <span>完整阵容：${army.troops.length} 种兵种 · ${army.spells.length} 种法术${army.siegeMachine ? ' · 攻城机器' : ''}</span>
+                             </div>`
+                          : ''
+                      }
+                      <div class="unit-tiles ${(army.troops?.length || 0) + (army.spells?.length || 0) > 10 ? 'unit-tiles-compact' : ''}">
+                        ${(army.troops || [])
                           .map((u) => {
                             const bal = state.troopBalanceMap[u.name];
                             const icon = u.icon || getTroopIcon(u.name);
@@ -1174,45 +1530,49 @@ function renderArmiesView() {
                               : '';
                             const shortLabel = u.name.replace(/^超级/, '超').replace(/法术$/, '');
                             return `
-                              <div class="unit-slot" title="${escapeHtml(u.name)} ×${u.count}${bal ? ` (${bal.status === 'buff' ? '增强' : '削弱'}: ${bal.detail})` : ''}">
+                              <div class="unit-slot" title="${escapeHtml(u.name)} ×${escapeHtml(u.count)}${bal ? ` (${bal.status === 'buff' ? '增强' : '削弱'}: ${escapeHtml(bal.detail)})` : ''}">
                                 <div class="unit-portrait-box">
                                   ${icon ? `<img class="unit-portrait" src="${escapeHtml(icon)}" alt="${escapeHtml(u.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="unit-fallback-text" style="display:none">${escapeHtml(shortLabel.slice(0, 3))}</span>` : `<span class="unit-fallback-text">${escapeHtml(shortLabel.slice(0, 3))}</span>`}
                                   ${balDot}
-                                  <span class="unit-qty-badge">×${u.count}</span>
+                                  <span class="unit-qty-badge">×${escapeHtml(u.count)}</span>
                                 </div>
                                 <span class="unit-slot-name">${escapeHtml(shortLabel)}</span>
                               </div>
                             `;
                           })
                           .join('')}
-                        ${army.spells
+                        ${(army.spells || [])
                           .map((s) => {
                             const icon = s.icon || getSpellIcon(s.name);
                             const shortLabel = s.name.replace(/法术$/, '');
                             return `
-                              <div class="unit-slot" title="${escapeHtml(s.name)} ×${s.count}">
+                              <div class="unit-slot" title="${escapeHtml(s.name)} ×${escapeHtml(s.count)}">
                                 <div class="unit-portrait-box spell-box">
                                   ${icon ? `<img class="unit-portrait" src="${escapeHtml(icon)}" alt="${escapeHtml(s.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="unit-fallback-text" style="display:none">${escapeHtml(shortLabel.slice(0, 3))}</span>` : `<span class="unit-fallback-text">${escapeHtml(shortLabel.slice(0, 3))}</span>`}
-                                  <span class="unit-qty-badge">×${s.count}</span>
+                                  <span class="unit-qty-badge">×${escapeHtml(s.count)}</span>
                                 </div>
                                 <span class="unit-slot-name">${escapeHtml(shortLabel)}</span>
                               </div>
                             `;
                           })
                           .join('')}
-                        ${(() => {
-                          const siegeIcon = getTroopIcon(army.siegeMachine);
-                          const siegeShort = (army.siegeMachine || '攻城').split(/[（(\/]/)[0].trim().replace(/^攻城/, '');
-                          return `
-                            <div class="unit-slot" title="攻城机器：${escapeHtml(army.siegeMachine)}">
-                              <div class="unit-portrait-box siege-box">
-                                ${siegeIcon ? `<img class="unit-portrait" src="${escapeHtml(siegeIcon)}" alt="${escapeHtml(army.siegeMachine)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="unit-fallback-text" style="display:none">${escapeHtml(siegeShort.slice(0, 3))}</span>` : `<span class="unit-fallback-text">${escapeHtml(siegeShort.slice(0, 3))}</span>`}
-                                <span class="unit-qty-badge">攻城</span>
-                              </div>
-                              <span class="unit-slot-name">${escapeHtml(siegeShort)}</span>
-                            </div>
-                          `;
-                        })()}
+                        ${
+                          army.siegeMachine
+                            ? (() => {
+                                const siegeIcon = getTroopIcon(army.siegeMachine);
+                                const siegeShort = (army.siegeMachine || '攻城').split(/[（(\/]/)[0].trim().replace(/^攻城/, '');
+                                return `
+                                  <div class="unit-slot" title="攻城机器：${escapeHtml(army.siegeMachine)}">
+                                    <div class="unit-portrait-box siege-box">
+                                      ${siegeIcon ? `<img class="unit-portrait" src="${escapeHtml(siegeIcon)}" alt="${escapeHtml(army.siegeMachine)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="unit-fallback-text" style="display:none">${escapeHtml(siegeShort.slice(0, 3))}</span>` : `<span class="unit-fallback-text">${escapeHtml(siegeShort.slice(0, 3))}</span>`}
+                                      <span class="unit-qty-badge">攻城</span>
+                                    </div>
+                                    <span class="unit-slot-name">${escapeHtml(siegeShort)}</span>
+                                  </div>
+                                `;
+                              })()
+                            : ''
+                        }
                       </div>
                     </div>
 
@@ -1918,7 +2278,7 @@ function renderValueResultParts() {
                             (u) => `
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px">
                               <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-                                <strong>${escapeHtml(u.name)}</strong> ${u.fromLevel || u.toLevel ? `Lv.${u.fromLevel}→${u.toLevel}` : ''}
+                                <strong>${escapeHtml(u.name)}</strong> ${u.fromLevel || u.toLevel ? `Lv.${escapeHtml(toSafeInt(u.fromLevel, 0, 200, 0))}→${escapeHtml(toSafeInt(u.toLevel, 0, 200, 0))}` : ''}
                               </span>
                               <span class="pill ${u.days >= res.breakEvenDays ? 'pill-gold' : 'pill-muted'}" style="flex-shrink:0">剩 ${escapeHtml(u.timerText)}</span>
                             </div>
@@ -2180,8 +2540,8 @@ function sortWarRows(rows, sortKey, sortDir, isCombined = false) {
       const cmp = String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN');
       if (cmp !== 0) return cmp * dir;
     } else if (sortKey === 'inClan') {
-      const av = a.inClan ? 1 : 0;
-      const bv = b.inClan ? 1 : 0;
+      const av = a.inClan === true ? 2 : a.inClan === false ? 0 : 1;
+      const bv = b.inClan === true ? 2 : b.inClan === false ? 0 : 1;
       if (av !== bv) return (av - bv) * dir;
     } else {
       const av = Number(a[sortKey]) || 0;
@@ -2312,11 +2672,12 @@ function renderCombinedTable(rows, { hasLiveRoster, sortKey, sortDir }) {
               const regElite = (Number(m.regTrueAvgStars) || 0) >= 2.7 && (Number(m.regWars) || 0) > 0;
               const cwlElite = (Number(m.cwlTrueAvgStars) || 0) >= 2.7 && (Number(m.cwlWars) || 0) > 0;
               const allElite = (Number(m.overallTrueAvgStars) || 0) >= 2.7 && (Number(m.totalWars) || 0) > 0;
-              const statusHtml = hasLiveRoster
-                ? m.inClan
+              const statusHtml =
+                m.inClan === true
                   ? '<span class="tbl-mini-tag in-clan">在部</span>'
-                  : '<span class="tbl-mini-tag left-clan">离部</span>'
-                : '<span class="val-muted">-</span>';
+                  : m.inClan === false
+                    ? '<span class="tbl-mini-tag left-clan">离部</span>'
+                    : '<span class="val-muted">-</span>';
               return `
                 <tr>
                   <td class="col-sticky">
@@ -2408,7 +2769,7 @@ function renderCombinedCards(rows, { hasLiveRoster }) {
                   <span class="tbl-rank ${idx < 3 ? 'top3' : ''}">${idx + 1}</span>
                   <strong class="member-name">${escapeHtml(m.name)}</strong>
                   ${m.th ? `<span class="pill pill-muted">TH${m.th}</span>` : ''}
-                  ${hasLiveRoster ? (m.inClan ? '<span class="tbl-mini-tag in-clan">在部</span>' : '<span class="tbl-mini-tag left-clan">离部</span>') : ''}
+                  ${m.inClan === true ? '<span class="tbl-mini-tag in-clan">在部</span>' : m.inClan === false ? '<span class="tbl-mini-tag left-clan">离部</span>' : ''}
                 </div>
                 <span class="pill ${m.overallNetDiff >= 0 ? 'pill-emerald' : 'pill-crimson'}">综合星差 ${allDiff.text}</span>
               </div>
@@ -2465,6 +2826,9 @@ function renderCwlRoundCell(cell) {
   if (cell.status === 'pending') {
     return `<span class="cwl-cell cwl-c-pend">${escapeHtml(cell.label || '待出')}</span>`;
   }
+  if (cell.status === 'unscheduled') {
+    return `<span class="cwl-cell cwl-c-unsched" title="尚未排期">${escapeHtml(cell.label || '待定')}</span>`;
+  }
   return `<span class="cwl-cell cwl-c-bench">${escapeHtml(cell.label || '休')}</span>`;
 }
 
@@ -2474,19 +2838,25 @@ function renderCwlArchiveCard(cwl) {
   const seasons = cwl?.seasonsSummary || [];
   const subTab = it.cwlSubTab || 'standings';
 
-  // 若无实时 group，但当前选中的历史赛季有轮换数据，推导额外奖章推荐候选
-  let displayRecommended = cwl?.recommendedList || [];
+  // 优先使用当前所选赛季的 cwlArchiveAnalysis（严格归属本部落成员）生成额外奖章推荐名单，切赛季时同步切换
+  let displayRecommended = [];
   let displayRuleNote = cwl?.ruleNote || '';
-  if (displayRecommended.length === 0 && analysis && Array.isArray(analysis.substitutions) && analysis.substitutions.length > 0) {
-    const ranked = [...analysis.substitutions]
-      .filter((m) => (m.attacksUsed || 0) > 0 || (m.roundsPlayed || 0) > 0)
+  if (analysis && Array.isArray(analysis.substitutions) && analysis.substitutions.length > 0) {
+    const activeSubs = analysis.substitutions.filter(
+      (m) => (m.attacksUsed || 0) > 0 || (m.roundsPlayed || 0) > 0
+    );
+    const sourcePool = activeSubs.length > 0 ? activeSubs : analysis.substitutions;
+    const ranked = [...sourcePool]
       .sort((a, b) => {
         const af = a.attacksUsed > 0 && a.missedAttacks === 0 ? 1 : 0;
         const bf = b.attacksUsed > 0 && b.missedAttacks === 0 ? 1 : 0;
         if (bf !== af) return bf - af;
         if (a.missedAttacks !== b.missedAttacks) return a.missedAttacks - b.missedAttacks;
         if (b.totalStars !== a.totalStars) return b.totalStars - a.totalStars;
-        return (b.avgDestruction || 0) - (a.avgDestruction || 0);
+        if ((b.avgDestruction || 0) !== (a.avgDestruction || 0)) {
+          return (b.avgDestruction || 0) - (a.avgDestruction || 0);
+        }
+        return (b.attacksUsed || 0) - (a.attacksUsed || 0);
       })
       .slice(0, it.cwlBonusCount);
     displayRecommended = ranked.map((m, idx) => ({
@@ -2494,17 +2864,22 @@ function renderCwlArchiveCard(cwl) {
       name: m.name,
       th: m.th,
       reason:
-        m.missedAttacks === 0
+        m.attacksUsed > 0 && m.missedAttacks === 0
           ? `满勤 ${m.attacksUsed} 刀 · ${m.totalStars}★ (${m.avgDestruction}%)`
-          : `出 ${m.attacksUsed} 刀(漏${m.missedAttacks}) · ${m.totalStars}★`
+          : m.missedAttacks > 0
+            ? `出 ${m.attacksUsed} 刀(漏${m.missedAttacks}) · ${m.totalStars}★`
+            : '联赛大名单成员（待出刀）'
     }));
     if (displayRecommended.length > 0) {
       const slotHint =
         analysis.medalEstimate?.totalBonusSlots > 0
           ? `本赛季可发 ${analysis.medalEstimate.totalBonusSlots} 份额外奖章，`
           : '';
-      displayRuleNote = `${slotHint}以下基于 ${it.cwlSelectedSeason || cwl.season} 小组赛真实出刀按「满勤无漏刀 → 总星数 → 场均摧毁」推荐前 ${it.cwlBonusCount} 名。`;
+      const seasonLabel = analysis.season || it.cwlSelectedSeason || cwl?.season || '当前赛季';
+      displayRuleNote = `${slotHint}以下基于 ${seasonLabel} 本部落真实出刀按「满勤无漏刀 → 总星数 → 场均摧毁」推荐前 ${it.cwlBonusCount} 名。`;
     }
+  } else if (Array.isArray(cwl?.recommendedList) && cwl.recommendedList.length > 0) {
+    displayRecommended = cwl.recommendedList;
   }
 
   let bodyHtml = '';
@@ -2697,7 +3072,9 @@ function renderCwlArchiveCard(cwl) {
     }
   } else {
     // subTab === 'bonus'
-    bodyHtml = `
+    bodyHtml = it.cwlArchiveLoading
+      ? '<div class="loading-box" style="padding:22px 12px"><span class="spinner"></span><span>正在加载所选赛季的本部落出刀与奖章推荐...</span></div>'
+      : `
       <div class="chip-grid-5">
         ${[4, 5, 6, 7, 8].map((n) => `<button type="button" class="chip ${it.cwlBonusCount === n ? 'active-elixir' : ''}" data-cwl-bonus="${n}">${n} 人</button>`).join('')}
       </div>
@@ -2714,9 +3091,9 @@ function renderCwlArchiveCard(cwl) {
                    (m) => `
                    <div class="neu-card-sm" style="padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                      <div style="display:flex;align-items:center;gap:8px;min-width:0">
-                       <span class="pill pill-gold">#${m.rank}</span>
+                       <span class="pill pill-gold">#${escapeHtml(m.rank)}</span>
                        <strong>${escapeHtml(m.name)}</strong>
-                       ${m.th ? `<span class="pill pill-muted">TH${m.th}</span>` : ''}
+                       ${m.th ? `<span class="pill pill-muted">TH${escapeHtml(m.th)}</span>` : ''}
                      </div>
                      <span class="pill pill-emerald">${escapeHtml(m.reason)}</span>
                    </div>
@@ -2740,10 +3117,10 @@ function renderCwlArchiveCard(cwl) {
                      <span class="pill pill-elixir">${escapeHtml(s.leagueName)}</span>
                    </div>
                    <div style="font-size:12.5px;color:var(--text-soft)">
-                     ${s.rank ? `第 ${s.rank} 名 · ` : ''}${s.stars}★ · ${s.destruction}%
+                     ${s.rank ? `第 ${escapeHtml(s.rank)} 名 · ` : ''}${escapeHtml(s.stars)}★ · ${escapeHtml(s.destruction)}%
                    </div>
                    <div style="font-size:12px;color:var(--text-muted)">
-                     战绩：${s.rounds.won}胜 ${s.rounds.tied}平 ${s.rounds.lost}负
+                     战绩：${escapeHtml(s.rounds.won)}胜 ${escapeHtml(s.rounds.tied)}平 ${escapeHtml(s.rounds.lost)}负
                    </div>
                  </div>
                `
@@ -2793,9 +3170,10 @@ function renderClanWarSubtab() {
   const it = state.intel;
   const report = it.warReport;
   const hasReport = Boolean(report && (report.totalFetched > 0 || report.combined.length > 0));
+  const ownTag = normalizeTag(report?.clanTag || it.warSearchTag || state.clanTag);
   const cwl =
     hasReport || it.cwlSeasons.length > 0 || it.cwlGroup
-      ? calculateCwlBonus(it.cwlSeasons, it.cwlGroup, it.cwlBonusCount)
+      ? calculateCwlBonus(it.cwlSeasons, it.cwlGroup, it.cwlBonusCount, ownTag)
       : null;
 
   let reportBodyHtml = '';
@@ -2812,7 +3190,7 @@ function renderClanWarSubtab() {
     const rawRows = isCombined ? report.combined : activeBucket.members;
     const filteredRows =
       report.hasLiveRoster && it.warOnlyInClan
-        ? rawRows.filter((m) => m.inClan !== false)
+        ? rawRows.filter((m) => m.inClan === true)
         : rawRows;
     const activeSortKey = isCombined ? it.warCombinedSortKey : it.warSortKey;
     const activeSortDir = isCombined ? it.warCombinedSortDir : it.warSortDir;
@@ -3330,8 +3708,9 @@ function renderClanRecruitSubtab() {
   const it = state.intel;
   const mode = it.playerPowerMode === 'legend' ? 'legend' : 'recruit';
   const prof = it.recruitProfile;
-  const blHit = it.recruitTag
-    ? state.blacklist.find((b) => normalizeTag(b.tag) === normalizeTag(it.recruitTag))
+  const profTag = normalizeTag(prof?.playerTag || '');
+  const blHit = profTag
+    ? state.blacklist.find((b) => normalizeTag(b.tag) === profTag)
     : null;
 
   const switcherHtml = `
@@ -3374,14 +3753,18 @@ function renderClanRecruitSubtab() {
               <div class="neu-card panel-card">
                 <div class="panel-head" style="flex-wrap:wrap">
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                    <h3 class="panel-title">${escapeHtml(prof.playerName || it.recruitTag)}</h3>
-                    <span class="pill pill-muted">${escapeHtml(it.recruitTag)}</span>
-                    ${prof.latestTh ? `<span class="pill pill-gold">TH${prof.latestTh}</span>` : ''}
+                    <h3 class="panel-title">${escapeHtml(prof.playerName || profTag || '未知玩家')}</h3>
+                    ${profTag ? `<span class="pill pill-muted">${escapeHtml(profTag)}</span>` : ''}
+                    ${prof.latestTh ? `<span class="pill pill-gold">TH${escapeHtml(prof.latestTh)}</span>` : ''}
                     ${blHit ? `<span class="pill pill-crimson">⚠ 命中黑名单 · ${escapeHtml(blHit.category)}</span>` : ''}
                   </div>
-                  <button type="button" class="neu-pill-btn" style="color:var(--crimson)" data-quick-blacklist-tag="${escapeHtml(it.recruitTag)}" data-quick-blacklist-name="${escapeHtml(prof.playerName || it.recruitTag)}" data-quick-blacklist-cat="其他违规" data-quick-blacklist-reason="${escapeHtml(prof.verdict)}">
-                    ${blHit ? '已在黑名单' : '加入黑名单'}
-                  </button>
+                  ${
+                    profTag
+                      ? `<button type="button" class="neu-pill-btn" style="color:var(--crimson)" data-quick-blacklist-tag="${escapeHtml(profTag)}" data-quick-blacklist-name="${escapeHtml(prof.playerName || profTag)}" data-quick-blacklist-cat="其他违规" data-quick-blacklist-reason="${escapeHtml(prof.verdict)}">
+                           ${blHit ? '已在黑名单' : '加入黑名单'}
+                         </button>`
+                      : ''
+                  }
                 </div>
 
                 <div class="neu-inset" style="padding:12px 14px;font-size:13px;color:var(--text)">
@@ -3510,7 +3893,7 @@ function renderClanWarPlanSubtab() {
                          <div class="warplan-id-group">
                            <span class="pill pill-gold warplan-pos">#${escapeHtml(p.pos)}</span>
                            <input class="mini-input warplan-name-input" data-wp-id="${escapeHtml(p.id)}" data-wp-field="memberName" value="${escapeHtml(p.memberName)}" placeholder="成员名" />
-                           ${p.th ? `<span class="pill pill-muted warplan-th">TH${p.th}</span>` : ''}
+                           ${toSafeInt(p.th, 0, 19, 0) > 0 ? `<span class="pill pill-muted warplan-th">TH${escapeHtml(toSafeInt(p.th, 0, 19, 0))}</span>` : ''}
                          </div>
                          <div class="warplan-act-group">
                            <button type="button" class="neu-pill-btn ${st.cls} warplan-status-btn" data-wp-status="${escapeHtml(p.id)}" title="点击切换出刀状态">${st.label}</button>
@@ -3656,11 +4039,11 @@ function renderClanDonationsSubtab() {
                          <div class="don-metrics">
                            <label class="don-num-field">
                              <span class="don-num-prefix">捐</span>
-                             <input type="number" class="don-num-input" min="0" data-don-id="${escapeHtml(r.id)}" data-don-field="donated" value="${r.donated}" title="捐兵数" placeholder="0" />
+                             <input type="number" class="don-num-input" min="0" data-don-id="${escapeHtml(r.id)}" data-don-field="donated" value="${escapeHtml(toSafeInt(r.donated, 0, 10000000, 0))}" title="捐兵数" placeholder="0" />
                            </label>
                            <label class="don-num-field">
                              <span class="don-num-prefix">收</span>
-                             <input type="number" class="don-num-input" min="0" data-don-id="${escapeHtml(r.id)}" data-don-field="received" value="${r.received}" title="收兵数" placeholder="0" />
+                             <input type="number" class="don-num-input" min="0" data-don-id="${escapeHtml(r.id)}" data-don-field="received" value="${escapeHtml(toSafeInt(r.received, 0, 10000000, 0))}" title="收兵数" placeholder="0" />
                            </label>
                            <span class="pill pill-muted don-ratio-pill">比 ${escapeHtml(r.ratioLabel)}</span>
                          </div>
@@ -3861,7 +4244,7 @@ function renderVillageProfileContent() {
                   ${p.heroes
                     .map(
                       (h) =>
-                        `<span class="pill ${h.upgrading ? 'pill-crimson' : 'pill-emerald'}" style="flex-shrink:0">${escapeHtml(h.short)} Lv.${h.level}${h.upgrading ? ' · 躺升中' : ''}</span>`
+                        `<span class="pill ${h.upgrading ? 'pill-crimson' : 'pill-emerald'}" style="flex-shrink:0">${escapeHtml(h.short)} Lv.${escapeHtml(toSafeInt(h.level, 0, 200, 0))}${h.upgrading ? ' · 躺升中' : ''}</span>`
                     )
                     .join('')}
                 </div>`
@@ -3874,7 +4257,7 @@ function renderVillageProfileContent() {
                     .map(
                       (u) => `
                       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px">
-                        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>${escapeHtml(u.name)}</strong> Lv.${u.fromLevel}→${u.toLevel}${u.boosted ? ' · 学徒加速' : ''}</span>
+                        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>${escapeHtml(u.name)}</strong> Lv.${escapeHtml(toSafeInt(u.fromLevel, 0, 200, 0))}→${escapeHtml(toSafeInt(u.toLevel, 0, 200, 0))}${u.boosted ? ' · 学徒加速' : ''}</span>
                         <span class="pill ${u.liveRem > 0 ? 'pill-gold' : 'pill-emerald'}" style="flex-shrink:0">${escapeHtml(u.liveText)}</span>
                       </div>
                     `
@@ -3887,7 +4270,7 @@ function renderVillageProfileContent() {
            p.readyEpics && p.readyEpics.length > 0
              ? `<div style="font-size:12px;color:var(--text-soft)">
                   <strong>已成型史诗（≥18级，${p.readyEpics.length}件）：</strong>
-                  ${p.readyEpics.map((e) => `${escapeHtml(e.label)}(Lv.${e.level})`).join('、')}
+                  ${p.readyEpics.map((e) => `${escapeHtml(e.label)}(Lv.${escapeHtml(toSafeInt(e.level, 0, 50, 0))})`).join('、')}
                 </div>`
              : ''
          }
@@ -3895,7 +4278,7 @@ function renderVillageProfileContent() {
            p.lowLevelEpics && p.lowLevelEpics.length > 0
              ? `<div style="font-size:12px;color:var(--crimson)">
                   <strong>待冲档 / 未成型史诗（已自动排雷）：</strong>
-                  ${p.lowLevelEpics.map((e) => `${escapeHtml(e.label)}(${e.level > 0 ? 'Lv.' + e.level : '未解锁'})`).join('、')}
+                  ${p.lowLevelEpics.map((e) => `${escapeHtml(e.label)}(${toSafeInt(e.level, 0, 50, 0) > 0 ? 'Lv.' + escapeHtml(toSafeInt(e.level, 0, 50, 0)) : '未解锁'})`).join('、')}
                 </div>`
              : ''
          }
@@ -3903,7 +4286,7 @@ function renderVillageProfileContent() {
            p.unknownNewEquipments && p.unknownNewEquipments.length > 0
              ? `<div style="font-size:12px;color:var(--sapphire)">
                   <strong>检测到最新版本装备：</strong>
-                  ${p.unknownNewEquipments.map((e) => `${escapeHtml(e.label)}(Lv.${e.level})`).join('、')}
+                  ${p.unknownNewEquipments.map((e) => `${escapeHtml(e.label)}(Lv.${escapeHtml(toSafeInt(e.level, 0, 50, 0))})`).join('、')}
                 </div>`
              : ''
          }
@@ -4029,7 +4412,7 @@ function renderVaultPreviewBadges() {
       preview.valid
         ? `<span class="pill pill-emerald">识别成功</span>
            <span class="pill pill-gold">${preview.kind === 'army' ? '配兵链接' : '阵型链接'}</span>
-           ${preview.townHall ? `<span class="pill pill-sapphire">${VILLAGE_PREFIX[preview.village] || 'TH'}${preview.townHall}</span>` : ''}`
+           ${preview.townHall ? `<span class="pill pill-sapphire">${escapeHtml(VILLAGE_PREFIX[preview.village] || 'TH')}${escapeHtml(preview.townHall)}</span>` : ''}`
         : `<span class="pill pill-crimson">${escapeHtml(preview.reason)}</span>`
     }
   </div>`;
@@ -4081,25 +4464,32 @@ function renderVaultView() {
             state.customLinks.length === 0
               ? '<div style="font-size:13px;color:var(--text-muted)">还没有保存自定义链接，在左侧粘入即可永久存在手机本地。</div>'
               : state.customLinks
-                  .map(
-                    (c) => `
+                  .map((c) => {
+                    const safeUrl = sanitizeClashShareUrl(c.url);
+                    const safeTh = toSafeInt(c.townHall, 0, 19, 0);
+                    const safePrefix = VILLAGE_PREFIX[c.village] || 'TH';
+                    return `
                     <div class="neu-card-sm" style="padding:14px 16px;display:flex;flex-direction:column;gap:8px">
                       <div style="display:flex;justify-content:space-between;align-items:center">
                         <div style="display:flex;gap:6px">
-                          <span class="pill pill-gold">${VILLAGE_PREFIX[c.village] || 'TH'}${c.townHall || '?'}</span>
+                          <span class="pill pill-gold">${escapeHtml(safePrefix)}${safeTh > 0 ? escapeHtml(safeTh) : '?'}</span>
                           <span class="pill pill-elixir">${c.kind === 'army' ? '配兵' : '阵型'}</span>
                         </div>
                         <button type="button" class="neu-pill-btn" style="padding:4px 10px;font-size:12px;color:var(--crimson)" data-del-custom="${escapeHtml(c.id)}">删除</button>
                       </div>
                       <div style="font-weight:700">${escapeHtml(c.title)}</div>
                       ${c.note ? `<div style="font-size:12.5px;color:var(--text-soft)">${escapeHtml(c.note)}</div>` : ''}
-                      <div style="display:flex;gap:8px;margin-top:4px">
-                        <a class="neu-btn neu-btn-gold" style="flex:1;height:38px;font-size:13px" href="${escapeHtml(c.url)}" target="_blank" rel="noopener">直达游戏导入</a>
-                        <button type="button" class="neu-btn" style="height:38px;font-size:13px" data-copy-url="${escapeHtml(c.url)}">复制</button>
-                      </div>
+                      ${
+                        safeUrl
+                          ? `<div style="display:flex;gap:8px;margin-top:4px">
+                               <a class="neu-btn neu-btn-gold" style="flex:1;height:38px;font-size:13px" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">直达游戏导入</a>
+                               <button type="button" class="neu-btn" style="height:38px;font-size:13px" data-copy-url="${escapeHtml(safeUrl)}">复制</button>
+                             </div>`
+                          : '<div style="font-size:12px;color:var(--crimson)">链接地址无效或已拦截</div>'
+                      }
                     </div>
-                  `
-                  )
+                  `;
+                  })
                   .join('')
           }
         </div>
@@ -4115,7 +4505,7 @@ function renderVaultView() {
                     <div class="neu-card-sm" style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px">
                       <div style="min-width:0">
                         <div style="font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(item.title)}</div>
-                        <div style="font-size:12px;color:var(--text-muted)">TH${item.townHall}</div>
+                        <div style="font-size:12px;color:var(--text-muted)">TH${escapeHtml(item.townHall)}</div>
                       </div>
                       <a class="neu-btn neu-btn-sapphire" style="height:36px;padding:0 14px;font-size:12.5px;flex-shrink:0" href="${escapeHtml(item.copyUrl)}" target="_blank" rel="noopener">直达游戏</a>
                     </div>
@@ -4138,7 +4528,7 @@ function openPreviewModal(layoutId) {
 
   body.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <span class="pill pill-gold">${VILLAGE_PREFIX[item.village] || 'TH'}${item.townHall} · ${CATEGORY_LABEL[item.category] || '精选'}</span>
+      <span class="pill pill-gold">${escapeHtml(VILLAGE_PREFIX[item.village] || 'TH')}${escapeHtml(item.townHall)} · ${escapeHtml(CATEGORY_LABEL[item.category] || '精选')}</span>
       <div style="display:flex;gap:8px">
         <a class="neu-pill-btn" href="${escapeHtml(item.previewImage)}" target="_blank" rel="noopener">看超清原图</a>
         <button type="button" class="neu-pill-btn" id="btnCloseModal">关闭</button>
@@ -4192,6 +4582,23 @@ function renderCurrentView() {
 
 /* ==================== 部落情报异步操作函数 ==================== */
 
+function recomputeSpyResultsWithBlacklist() {
+  if (!Array.isArray(state.intel.spyResults) || state.intel.spyResults.length === 0) return;
+  const recomputed = state.intel.spyResults.map((r) =>
+    analyzeSpyRisk({
+      playerTag: r.playerTag,
+      playerHistory: state.intel.spyRawHistories[r.playerTag] || [],
+      enemyClanTag: state.enemyClanTag,
+      ownClanTag: state.clanTag,
+      enemyMemberTags: state.intel.spyEnemyMemberTags,
+      blacklist: state.blacklist
+    })
+  );
+  const order = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+  recomputed.sort((a, b) => (order[a.riskLevel] ?? 3) - (order[b.riskLevel] ?? 3) || b.score - a.score);
+  state.intel.spyResults = recomputed;
+}
+
 function addBlacklistEntry({ tag, name = '', category = BLACKLIST_CATEGORIES[0], reason = '' }) {
   const norm = normalizeTag(tag);
   if (!norm) {
@@ -4211,19 +4618,8 @@ function addBlacklistEntry({ tag, name = '', category = BLACKLIST_CATEGORIES[0],
     reason: String(reason || '').trim(),
     addedAt: new Date().toISOString().slice(0, 10)
   });
-  // 若已有查间谍结果，立即用新黑名单重算风险并标红
-  if (state.intel.spyResults.length > 0) {
-    state.intel.spyResults = state.intel.spyResults.map((r) =>
-      analyzeSpyRisk({
-        playerTag: r.playerTag,
-        playerHistory: state.intel.spyRawHistories[r.playerTag] || [],
-        enemyClanTag: state.enemyClanTag,
-        ownClanTag: state.clanTag,
-        enemyMemberTags: state.intel.spyEnemyMemberTags,
-        blacklist: state.blacklist
-      })
-    );
-  }
+  // 若已有查间谍结果，立即用新黑名单重算风险并重排
+  recomputeSpyResultsWithBlacklist();
   persistState();
   showToast(`已将 ${norm} 加入黑名单`);
   return true;
@@ -4298,15 +4694,43 @@ async function handleRunSpyCheck() {
   try {
     let enemyMemberTags = [];
     if (state.enemyClanTag) {
+      // 优先拉取真实当前敌方在部成员列表（member-joins）
       try {
-        const clanJl = await fetchClanJoinLeave(state.enemyClanTag, 50);
-        const recentJoined = (clanJl?.items || [])
-          .filter((ev) => String(ev.type || '').toLowerCase() === 'join')
-          .map((ev) => normalizeTag(ev.tag))
+        const memberJoins = await fetchClanMemberJoins(state.enemyClanTag);
+        const liveMembers = (memberJoins?.items || [])
+          .map((item) => normalizeTag(item?.playerTag || item?.tag || item?.player_tag || ''))
           .filter(Boolean);
-        enemyMemberTags = [...new Set(recentJoined)];
+        enemyMemberTags = [...new Set(liveMembers)];
       } catch (err) {
-        // 敌方记录可选，失败不阻断主流程
+        // 忽略，下方自动回退到 join-leave
+      }
+
+      // 若 member-joins 返回空，再回退 join-leave：按时间正序对每个玩家只保留最后一条事件，仅最后一条为 join 时纳入参考名单
+      if (enemyMemberTags.length === 0) {
+        try {
+          const clanJl = await fetchClanJoinLeave(state.enemyClanTag, 80);
+          const events = (clanJl?.items || [])
+            .map((ev, idx) => {
+              const pTag = normalizeTag(ev?.tag || ev?.playerTag || ev?.player_tag || '');
+              const type = String(ev?.type || '').trim().toLowerCase();
+              const parsedDate = parseCoCTime(ev?.time);
+              const ts = parsedDate ? parsedDate.getTime() : 0;
+              return { pTag, type, ts, idx };
+            })
+            .filter((ev) => ev.pTag && (ev.type === 'join' || ev.type === 'leave'));
+
+          // 按时间正序排列（最老在前、最新在后）
+          events.sort((a, b) => a.ts - b.ts || a.idx - b.idx);
+          const lastEventByTag = new Map();
+          for (const ev of events) {
+            lastEventByTag.set(ev.pTag, ev.type);
+          }
+          enemyMemberTags = [...lastEventByTag.entries()]
+            .filter(([, type]) => type === 'join')
+            .map(([pTag]) => pTag);
+        } catch (err) {
+          // 敌方记录可选，失败不阻断主流程
+        }
       }
     }
     state.intel.spyEnemyMemberTags = enemyMemberTags;
@@ -4345,10 +4769,12 @@ async function handleFetchClanWar() {
     showToast('请输入有效的部落标签（如 #2RUUUJ8JJ）');
     return;
   }
+  const reqSeq = ++state.intel.cwlArchiveReqSeq;
   state.intel.warSearchTag = tag;
   if (!state.clanTag) state.clanTag = tag;
   state.intel.warLoading = true;
   state.intel.warError = '';
+  state.intel.cwlArchiveLoading = false;
   persistState();
   renderCurrentView();
 
@@ -4360,6 +4786,10 @@ async function handleFetchClanWar() {
       fetchClanMemberJoins(tag),
       fetchClanRecords(tag)
     ]);
+
+    if (reqSeq !== state.intel.cwlArchiveReqSeq) {
+      return;
+    }
 
     if (warsRes.status === 'rejected' && seasonsRes.status === 'rejected') {
       throw warsRes.reason || new Error('拉取部落战数据失败');
@@ -4400,26 +4830,37 @@ async function handleFetchClanWar() {
       .sort((a, b) => String(b.season).localeCompare(String(a.season)));
     const latestSeasonObj = sortedSeasons[0] || null;
     if (hasLiveCwlArchiveData(group)) {
-      const liveSeasonKey = group.season || latestSeasonObj?.season || '';
+      const liveSeasonKey = String(group.season || latestSeasonObj?.season || '');
       state.intel.cwlSelectedSeason = liveSeasonKey;
       state.intel.cwlArchiveCache[`${tag}::${liveSeasonKey}`] = group;
       state.intel.cwlArchiveAnalysis = analyzeCwlGroupArchive(group, tag, latestSeasonObj);
     } else if (latestSeasonObj?.season) {
-      state.intel.cwlSelectedSeason = latestSeasonObj.season;
+      const seasonStr = String(latestSeasonObj.season);
+      state.intel.cwlSelectedSeason = seasonStr;
       try {
-        const cacheKey = `${tag}::${latestSeasonObj.season}`;
+        const cacheKey = `${tag}::${seasonStr}`;
         const archive =
           state.intel.cwlArchiveCache[cacheKey] ||
-          (await fetchCwlSeasonArchive(tag, latestSeasonObj.season));
+          (await fetchCwlSeasonArchive(tag, seasonStr));
         if (archive) {
           state.intel.cwlArchiveCache[cacheKey] = archive;
-          state.intel.cwlArchiveAnalysis = analyzeCwlGroupArchive(archive, tag, latestSeasonObj);
+        }
+        if (reqSeq === state.intel.cwlArchiveReqSeq && state.intel.cwlSelectedSeason === seasonStr) {
+          if (archive) {
+            state.intel.cwlArchiveAnalysis = analyzeCwlGroupArchive(archive, tag, latestSeasonObj);
+          }
         }
       } catch (err) {
-        state.intel.cwlArchiveError = err.message || '拉取 CWL 小组赛档案失败';
+        if (reqSeq === state.intel.cwlArchiveReqSeq && state.intel.cwlSelectedSeason === seasonStr) {
+          state.intel.cwlArchiveError = err.message || '拉取 CWL 小组赛档案失败';
+        }
       }
     } else {
       state.intel.cwlSelectedSeason = '';
+    }
+
+    if (reqSeq !== state.intel.cwlArchiveReqSeq) {
+      return;
     }
 
     if (wars.length === 0 && seasons.length === 0) {
@@ -4430,30 +4871,38 @@ async function handleFetchClanWar() {
       );
     }
   } catch (err) {
-    state.intel.warError = err.message || '拉取部落战数据失败';
+    if (reqSeq === state.intel.cwlArchiveReqSeq) {
+      state.intel.warError = err.message || '拉取部落战数据失败';
+    }
   } finally {
-    state.intel.warLoading = false;
-    renderCurrentView();
+    if (reqSeq === state.intel.cwlArchiveReqSeq) {
+      state.intel.warLoading = false;
+      renderCurrentView();
+    }
   }
 }
 
 async function handleSelectCwlSeason(seasonStr) {
   const tag = normalizeTag(state.intel.warReport?.clanTag || state.intel.warSearchTag || state.clanTag);
-  if (!tag || !seasonStr) return;
+  const seasonKey = String(seasonStr || '').trim();
+  if (!tag || !seasonKey) return;
 
-  state.intel.cwlSelectedSeason = seasonStr;
+  const reqSeq = ++state.intel.cwlArchiveReqSeq;
+  state.intel.cwlSelectedSeason = seasonKey;
   state.intel.cwlArchiveError = '';
   const seasonMeta =
-    (state.intel.cwlSeasons || []).find((s) => String(s.season) === String(seasonStr)) || null;
-  const cacheKey = `${tag}::${seasonStr}`;
+    (state.intel.cwlSeasons || []).find((s) => String(s.season) === seasonKey) || null;
+  const cacheKey = `${tag}::${seasonKey}`;
 
-  if (hasLiveCwlArchiveData(state.intel.cwlGroup) && state.intel.cwlGroup.season === seasonStr) {
+  if (hasLiveCwlArchiveData(state.intel.cwlGroup) && String(state.intel.cwlGroup.season || '') === seasonKey) {
+    state.intel.cwlArchiveLoading = false;
     state.intel.cwlArchiveAnalysis = analyzeCwlGroupArchive(state.intel.cwlGroup, tag, seasonMeta);
     renderCurrentView();
     return;
   }
 
   if (state.intel.cwlArchiveCache[cacheKey]) {
+    state.intel.cwlArchiveLoading = false;
     state.intel.cwlArchiveAnalysis = analyzeCwlGroupArchive(
       state.intel.cwlArchiveCache[cacheKey],
       tag,
@@ -4466,20 +4915,30 @@ async function handleSelectCwlSeason(seasonStr) {
   state.intel.cwlArchiveLoading = true;
   renderCurrentView();
   try {
-    const archive = await fetchCwlSeasonArchive(tag, seasonStr);
+    const archive = await fetchCwlSeasonArchive(tag, seasonKey);
     if (archive) {
       state.intel.cwlArchiveCache[cacheKey] = archive;
+    }
+    if (reqSeq !== state.intel.cwlArchiveReqSeq || state.intel.cwlSelectedSeason !== seasonKey) {
+      return;
+    }
+    if (archive) {
       state.intel.cwlArchiveAnalysis = analyzeCwlGroupArchive(archive, tag, seasonMeta);
     } else {
       state.intel.cwlArchiveAnalysis = null;
-      state.intel.cwlArchiveError = `未找到 ${seasonStr} 赛季的 CWL 详细小组赛档案`;
+      state.intel.cwlArchiveError = `未找到 ${seasonKey} 赛季的 CWL 详细小组赛档案`;
     }
   } catch (err) {
+    if (reqSeq !== state.intel.cwlArchiveReqSeq || state.intel.cwlSelectedSeason !== seasonKey) {
+      return;
+    }
     state.intel.cwlArchiveAnalysis = null;
     state.intel.cwlArchiveError = err.message || '拉取历史 CWL 赛季档案失败';
   } finally {
-    state.intel.cwlArchiveLoading = false;
-    renderCurrentView();
+    if (reqSeq === state.intel.cwlArchiveReqSeq && state.intel.cwlSelectedSeason === seasonKey) {
+      state.intel.cwlArchiveLoading = false;
+      renderCurrentView();
+    }
   }
 }
 
@@ -4489,8 +4948,10 @@ async function handleRunLegendCheck(overrideTag = '') {
     showToast('请输入有效的传奇玩家 #标签（如 #QUCRRQJPJ）');
     return;
   }
+  const reqSeq = ++state.intel.legendReqSeq;
   state.intel.legendTag = tag;
   state.intel.legendInput = tag;
+  state.intel.legendProfile = null;
   state.intel.legendLoading = true;
   state.intel.legendError = '';
   renderCurrentView();
@@ -4501,6 +4962,8 @@ async function handleRunLegendCheck(overrideTag = '') {
       fetchPlayerLegendSeries(tag),
       fetchPlayerLegendHistory(tag)
     ]);
+
+    if (reqSeq !== state.intel.legendReqSeq) return;
 
     if (
       seasonRes.status === 'rejected' &&
@@ -4527,10 +4990,14 @@ async function handleRunLegendCheck(overrideTag = '') {
         : `${prof.playerName || tag} 近期暂无传奇杯活跃日`
     );
   } catch (err) {
+    if (reqSeq !== state.intel.legendReqSeq) return;
+    state.intel.legendProfile = null;
     state.intel.legendError = err.message || '查询传奇杯数据失败，请稍后重试';
   } finally {
-    state.intel.legendLoading = false;
-    renderCurrentView();
+    if (reqSeq === state.intel.legendReqSeq) {
+      state.intel.legendLoading = false;
+      renderCurrentView();
+    }
   }
 }
 
@@ -4540,8 +5007,10 @@ async function handleRunRecruitCheck() {
     showToast('请输入有效的玩家 #标签（如 #QCLJJRU08）');
     return;
   }
+  const reqSeq = ++state.intel.recruitReqSeq;
   state.intel.recruitTag = tag;
   state.intel.recruitInput = tag;
+  state.intel.recruitProfile = null;
   state.intel.recruitLoading = true;
   state.intel.recruitError = '';
   renderCurrentView();
@@ -4551,13 +5020,19 @@ async function handleRunRecruitCheck() {
       fetchPlayerWarHits(tag, 40),
       fetchPlayerJoinLeave(tag, 80)
     ]);
-    state.intel.recruitProfile = analyzePlayerWarProfile(hitsRes?.items || [], jlRes?.items || []);
-    showToast(`已完成 ${state.intel.recruitProfile.playerName || tag} 战力背调`);
+    if (reqSeq !== state.intel.recruitReqSeq) return;
+    const analyzed = analyzePlayerWarProfile(hitsRes?.items || [], jlRes?.items || []);
+    state.intel.recruitProfile = { ...analyzed, playerTag: tag };
+    showToast(`已完成 ${analyzed.playerName || tag} 战力背调`);
   } catch (err) {
+    if (reqSeq !== state.intel.recruitReqSeq) return;
+    state.intel.recruitProfile = null;
     state.intel.recruitError = err.message || '玩家背调失败，请检查网络后重试';
   } finally {
-    state.intel.recruitLoading = false;
-    renderCurrentView();
+    if (reqSeq === state.intel.recruitReqSeq) {
+      state.intel.recruitLoading = false;
+      renderCurrentView();
+    }
   }
 }
 
@@ -4727,6 +5202,14 @@ document.addEventListener('click', (e) => {
     state.armyFilter.townHall = 'all';
     state.armyFilter.style = 'all';
     state.armyFilter.hideMissing = false;
+    state.armyPage = 1;
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnClearArmyThStyle')) {
+    state.armyFilter.townHall = 'all';
+    state.armyFilter.style = 'all';
     state.armyPage = 1;
     renderCurrentView();
     return;
@@ -5364,6 +5847,7 @@ document.addEventListener('click', (e) => {
   const blDelBtn = e.target.closest('[data-bl-del]');
   if (blDelBtn) {
     state.blacklist = state.blacklist.filter((b) => b.id !== blDelBtn.dataset.blDel);
+    recomputeSpyResultsWithBlacklist();
     persistState();
     renderCurrentView();
     showToast('已从黑名单移除');
@@ -5467,16 +5951,21 @@ document.addEventListener('click', (e) => {
       showToast(parsed.reason || '请输入有效链接');
       return;
     }
+    const safeUrl = sanitizeClashShareUrl(parsed.url);
+    if (!safeUrl) {
+      showToast('仅支持保存官方 https://link.clashofclans.com/ 分享链接');
+      return;
+    }
     state.customLinks.unshift({
       id: `vault_${Date.now()}`,
       title:
         state.vaultTitleDraft.trim() ||
         `${parsed.townHall ? `TH${parsed.townHall} ` : ''}${parsed.kind === 'army' ? '自存配兵' : '自存阵型'}`,
       note: state.vaultNoteDraft.trim(),
-      url: parsed.url,
+      url: safeUrl,
       kind: parsed.kind,
       village: parsed.village,
-      townHall: parsed.townHall || state.profile.townHall,
+      townHall: toSafeInt(parsed.townHall, 0, 19, toSafeInt(state.profile.townHall, 1, 19, 19)),
       createdAt: new Date().toISOString().slice(0, 10)
     });
     state.vaultPasteDraft = '';
@@ -5506,29 +5995,34 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#btnApplyRestoreBackup')) {
     try {
       const obj = JSON.parse(state.restoreJsonDraft.trim());
-      if (!obj || typeof obj !== 'object') throw new Error('无效备份格式');
-      if (obj.profile && typeof obj.profile === 'object') {
-        state.profile = { ...state.profile, ...obj.profile };
+      const clean = sanitizeBackupPayload(obj, state.profile);
+      if (clean.profile) {
+        state.profile = clean.profile;
         state.parsedVillage = buildParsedVillageSnapshot(state.profile);
       }
-      if (Array.isArray(obj.favoriteIds)) state.favoriteIds = obj.favoriteIds;
-      if (Array.isArray(obj.customLinks)) state.customLinks = obj.customLinks;
-      if (typeof obj.clanTag === 'string') {
-        state.clanTag = obj.clanTag;
-        state.intel.warSearchTag = obj.clanTag;
+      if (Array.isArray(clean.favoriteIds)) state.favoriteIds = clean.favoriteIds;
+      if (Array.isArray(clean.customLinks)) state.customLinks = clean.customLinks;
+      if (typeof clean.clanTag === 'string') {
+        state.clanTag = clean.clanTag;
+        state.intel.warSearchTag = clean.clanTag;
       }
-      if (typeof obj.enemyClanTag === 'string') state.enemyClanTag = obj.enemyClanTag;
-      if (Array.isArray(obj.blacklist)) state.blacklist = obj.blacklist;
-      if (Array.isArray(obj.warPlans)) state.warPlans = obj.warPlans;
-      if (Array.isArray(obj.donationRecords)) state.donationRecords = obj.donationRecords;
-      if (Number.isFinite(Number(obj.donationMinGoal)) && Number(obj.donationMinGoal) >= 0) {
-        state.donationMinGoal = Number(obj.donationMinGoal);
+      if (typeof clean.enemyClanTag === 'string') state.enemyClanTag = clean.enemyClanTag;
+      if (Array.isArray(clean.blacklist)) state.blacklist = clean.blacklist;
+      if (Array.isArray(clean.warPlans)) state.warPlans = clean.warPlans;
+      if (Array.isArray(clean.donationRecords)) state.donationRecords = clean.donationRecords;
+      if (clean.donationMinGoal !== undefined) {
+        state.donationMinGoal = clean.donationMinGoal;
       }
+      recomputeSpyResultsWithBlacklist();
       state.restoreJsonDraft = '';
       state.showRestoreBox = false;
       persistState();
       renderCurrentView();
-      showToast('个人配置与首领管理备份已全部恢复！');
+      showToast(
+        clean.rejectedLinksCount > 0
+          ? `备份已恢复（已拦截清洗 ${clean.rejectedLinksCount} 条非法链接）`
+          : '个人配置与首领管理备份已全部恢复！'
+      );
     } catch (err) {
       showToast('备份 JSON 无效，请确认完整粘贴');
     }

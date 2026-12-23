@@ -4,7 +4,7 @@
   "count": 27,
   "items": [
     {
-      "id": "live_army_warreport_p_e_k_k_a_titan_squad_1",
+      "id": "live_army_wr_bfb775a9c5",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -59,6 +59,31 @@
           "name": "炸弹小队",
           "count": 1,
           "icon": "./assets/units/u_197.png"
+        },
+        {
+          "name": "瓦基丽武神",
+          "count": 1,
+          "icon": "./assets/units/u_12.png"
+        },
+        {
+          "name": "猎头英雄",
+          "count": 1,
+          "icon": "./assets/units/u_82.png"
+        },
+        {
+          "name": "气球兵",
+          "count": 1,
+          "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "法师",
+          "count": 1,
+          "icon": "./assets/units/u_6.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 3,
+          "icon": "./assets/units/u_1.png"
         }
       ],
       "spells": [
@@ -66,6 +91,16 @@
           "name": "隐身法术",
           "count": 3,
           "icon": "./assets/units/s_35.png"
+        },
+        {
+          "name": "召回法术",
+          "count": 1,
+          "icon": "./assets/units/s_53.png"
+        },
+        {
+          "name": "狂暴法术",
+          "count": 1,
+          "icon": "./assets/units/s_2.png"
         },
         {
           "name": "骷髅法术",
@@ -78,14 +113,14 @@
           "icon": "./assets/units/s_5.png"
         },
         {
-          "name": "召回法术",
-          "count": 1,
-          "icon": "./assets/units/s_53.png"
-        },
-        {
           "name": "毒药法术",
           "count": 1,
           "icon": "./assets/units/s_9.png"
+        },
+        {
+          "name": "图腾法术",
+          "count": 1,
+          "icon": "./assets/units/s_120.png"
         }
       ],
       "siegeMachine": "部队发射器",
@@ -105,7 +140,7 @@
       }
     },
     {
-      "id": "live_army_warreport_balloon_squad_2",
+      "id": "live_army_wr_026c12ad90",
       "townHall": 19,
       "style": "air",
       "difficulty": "进阶",
@@ -158,6 +193,16 @@
           "name": "野蛮人",
           "count": 2,
           "icon": "./assets/units/u_0.png"
+        },
+        {
+          "name": "亡灵",
+          "count": 1,
+          "icon": "./assets/units/u_10.png"
+        },
+        {
+          "name": "哥布林",
+          "count": 1,
+          "icon": "./assets/units/u_2.png"
         }
       ],
       "spells": [
@@ -199,7 +244,7 @@
       }
     },
     {
-      "id": "live_army_warreport_dragons_squad_3",
+      "id": "live_army_wr_93d468f95c",
       "townHall": 19,
       "style": "air",
       "difficulty": "进阶",
@@ -252,14 +297,14 @@
           "icon": "./assets/units/s_120.png"
         },
         {
+          "name": "冰冻法术",
+          "count": 3,
+          "icon": "./assets/units/s_5.png"
+        },
+        {
           "name": "狂暴法术",
           "count": 1,
           "icon": "./assets/units/s_2.png"
-        },
-        {
-          "name": "毒药法术",
-          "count": 1,
-          "icon": "./assets/units/s_9.png"
         },
         {
           "name": "复活法术",
@@ -267,9 +312,9 @@
           "icon": "./assets/units/s_98.png"
         },
         {
-          "name": "冰冻法术",
-          "count": 3,
-          "icon": "./assets/units/s_5.png"
+          "name": "毒药法术",
+          "count": 1,
+          "icon": "./assets/units/s_9.png"
         }
       ],
       "siegeMachine": "天空战车",
@@ -289,7 +334,7 @@
       }
     },
     {
-      "id": "live_army_warreport_rocket_balloon_4",
+      "id": "live_army_wr_76a8d49bf9",
       "townHall": 19,
       "style": "air",
       "difficulty": "进阶",
@@ -344,28 +389,58 @@
           "name": "蛮弓小队",
           "count": 2,
           "icon": "./assets/units/u_195.png"
+        },
+        {
+          "name": "雪怪",
+          "count": 1,
+          "icon": "./assets/units/u_53.png"
+        },
+        {
+          "name": "猎头英雄",
+          "count": 2,
+          "icon": "./assets/units/u_82.png"
+        },
+        {
+          "name": "炸弹人",
+          "count": 4,
+          "icon": "./assets/units/u_4.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 5,
+          "icon": "./assets/units/u_1.png"
+        },
+        {
+          "name": "亡灵",
+          "count": 1,
+          "icon": "./assets/units/u_10.png"
+        },
+        {
+          "name": "哥布林",
+          "count": 1,
+          "icon": "./assets/units/u_2.png"
         }
       ],
       "spells": [
-        {
-          "name": "隐身法术",
-          "count": 3,
-          "icon": "./assets/units/s_35.png"
-        },
         {
           "name": "地震法术",
           "count": 5,
           "icon": "./assets/units/s_10.png"
         },
         {
-          "name": "毒药法术",
-          "count": 1,
-          "icon": "./assets/units/s_9.png"
+          "name": "隐身法术",
+          "count": 3,
+          "icon": "./assets/units/s_35.png"
         },
         {
           "name": "复活法术",
           "count": 1,
           "icon": "./assets/units/s_98.png"
+        },
+        {
+          "name": "毒药法术",
+          "count": 1,
+          "icon": "./assets/units/s_9.png"
         }
       ],
       "siegeMachine": "烈焰战车",
@@ -385,7 +460,7 @@
       }
     },
     {
-      "id": "live_army_warreport_miner_squad_5",
+      "id": "live_army_wr_e9dd721aaa",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -439,6 +514,41 @@
           "name": "气球兵",
           "count": 3,
           "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "冰人",
+          "count": 1,
+          "icon": "./assets/units/u_58.png"
+        },
+        {
+          "name": "飞龙宝宝",
+          "count": 1,
+          "icon": "./assets/units/u_23.png"
+        },
+        {
+          "name": "炸弹小队",
+          "count": 1,
+          "icon": "./assets/units/u_197.png"
+        },
+        {
+          "name": "瓦基丽武神",
+          "count": 1,
+          "icon": "./assets/units/u_12.png"
+        },
+        {
+          "name": "隐秘哥布林",
+          "count": 2,
+          "icon": "./assets/units/u_55.png"
+        },
+        {
+          "name": "猎头英雄",
+          "count": 1,
+          "icon": "./assets/units/u_82.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 4,
+          "icon": "./assets/units/u_1.png"
         }
       ],
       "spells": [
@@ -485,7 +595,7 @@
       }
     },
     {
-      "id": "live_army_warreport_hog_rider_squad_6",
+      "id": "live_army_wr_2237909dad",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -536,6 +646,21 @@
           "name": "亡灵",
           "count": 3,
           "icon": "./assets/units/u_10.png"
+        },
+        {
+          "name": "炸弹人",
+          "count": 2,
+          "icon": "./assets/units/u_4.png"
+        },
+        {
+          "name": "法师",
+          "count": 1,
+          "icon": "./assets/units/u_6.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 3,
+          "icon": "./assets/units/u_1.png"
         }
       ],
       "spells": [
@@ -550,14 +675,14 @@
           "icon": "./assets/units/s_1.png"
         },
         {
-          "name": "图腾法术",
-          "count": 1,
-          "icon": "./assets/units/s_120.png"
-        },
-        {
           "name": "冰冻法术",
           "count": 2,
           "icon": "./assets/units/s_5.png"
+        },
+        {
+          "name": "图腾法术",
+          "count": 1,
+          "icon": "./assets/units/s_120.png"
         }
       ],
       "siegeMachine": "部队发射器",
@@ -577,7 +702,7 @@
       }
     },
     {
-      "id": "live_army_warreport_healer_7",
+      "id": "live_army_wr_8949e786d5",
       "townHall": 19,
       "style": "air",
       "difficulty": "进阶",
@@ -632,18 +757,48 @@
           "name": "猎头英雄",
           "count": 3,
           "icon": "./assets/units/u_82.png"
+        },
+        {
+          "name": "炸弹人",
+          "count": 5,
+          "icon": "./assets/units/u_4.png"
+        },
+        {
+          "name": "气球兵",
+          "count": 1,
+          "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "野猪骑士",
+          "count": 1,
+          "icon": "./assets/units/u_11.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 3,
+          "icon": "./assets/units/u_1.png"
+        },
+        {
+          "name": "亡灵",
+          "count": 1,
+          "icon": "./assets/units/u_10.png"
+        },
+        {
+          "name": "哥布林",
+          "count": 1,
+          "icon": "./assets/units/u_2.png"
         }
       ],
       "spells": [
         {
-          "name": "隐身法术",
-          "count": 4,
-          "icon": "./assets/units/s_35.png"
-        },
-        {
           "name": "地震法术",
           "count": 6,
           "icon": "./assets/units/s_10.png"
+        },
+        {
+          "name": "隐身法术",
+          "count": 4,
+          "icon": "./assets/units/s_35.png"
         },
         {
           "name": "冰冻法术",
@@ -668,7 +823,7 @@
       }
     },
     {
-      "id": "live_army_warreport_barch_squad_8",
+      "id": "live_army_wr_0f4eed0c77",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -721,6 +876,11 @@
           "name": "亡灵",
           "count": 2,
           "icon": "./assets/units/u_10.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 3,
+          "icon": "./assets/units/u_1.png"
         }
       ],
       "spells": [
@@ -728,16 +888,6 @@
           "name": "隐身法术",
           "count": 5,
           "icon": "./assets/units/s_35.png"
-        },
-        {
-          "name": "毒药法术",
-          "count": 1,
-          "icon": "./assets/units/s_9.png"
-        },
-        {
-          "name": "地震法术",
-          "count": 1,
-          "icon": "./assets/units/s_10.png"
         },
         {
           "name": "图腾法术",
@@ -748,6 +898,16 @@
           "name": "冰冻法术",
           "count": 2,
           "icon": "./assets/units/s_5.png"
+        },
+        {
+          "name": "毒药法术",
+          "count": 1,
+          "icon": "./assets/units/s_9.png"
+        },
+        {
+          "name": "地震法术",
+          "count": 1,
+          "icon": "./assets/units/s_10.png"
         }
       ],
       "siegeMachine": "部队发射器",
@@ -767,7 +927,7 @@
       }
     },
     {
-      "id": "live_army_warreport_ruin_witch_thrower_9",
+      "id": "live_army_wr_52ec43b7c3",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -830,9 +990,9 @@
           "icon": "./assets/units/s_120.png"
         },
         {
-          "name": "毒药法术",
-          "count": 1,
-          "icon": "./assets/units/s_9.png"
+          "name": "冰块法术",
+          "count": 2,
+          "icon": "./assets/units/s_109.png"
         },
         {
           "name": "根蔓覆地法术",
@@ -840,14 +1000,19 @@
           "icon": "./assets/units/s_70.png"
         },
         {
-          "name": "冰冻法术",
-          "count": 1,
-          "icon": "./assets/units/s_5.png"
-        },
-        {
           "name": "复活法术",
           "count": 1,
           "icon": "./assets/units/s_98.png"
+        },
+        {
+          "name": "毒药法术",
+          "count": 1,
+          "icon": "./assets/units/s_9.png"
+        },
+        {
+          "name": "冰冻法术",
+          "count": 1,
+          "icon": "./assets/units/s_5.png"
         }
       ],
       "siegeMachine": "攻城滚木车",
@@ -867,7 +1032,7 @@
       }
     },
     {
-      "id": "live_army_warreport_electro_dragon_10",
+      "id": "live_army_wr_0904030393",
       "townHall": 19,
       "style": "air",
       "difficulty": "进阶",
@@ -920,19 +1085,9 @@
       ],
       "spells": [
         {
-          "name": "冰块法术",
-          "count": 1,
-          "icon": "./assets/units/s_109.png"
-        },
-        {
           "name": "图腾法术",
           "count": 3,
           "icon": "./assets/units/s_120.png"
-        },
-        {
-          "name": "狂暴法术",
-          "count": 1,
-          "icon": "./assets/units/s_2.png"
         },
         {
           "name": "冰冻法术",
@@ -940,9 +1095,19 @@
           "icon": "./assets/units/s_5.png"
         },
         {
+          "name": "狂暴法术",
+          "count": 1,
+          "icon": "./assets/units/s_2.png"
+        },
+        {
           "name": "复活法术",
           "count": 1,
           "icon": "./assets/units/s_98.png"
+        },
+        {
+          "name": "冰块法术",
+          "count": 1,
+          "icon": "./assets/units/s_109.png"
         }
       ],
       "siegeMachine": "天空战车",
@@ -962,7 +1127,7 @@
       }
     },
     {
-      "id": "live_army_warreport_healer_thrower_11",
+      "id": "live_army_wr_e0b3c1ece1",
       "townHall": 19,
       "style": "hybrid",
       "difficulty": "进阶",
@@ -1010,14 +1175,14 @@
       ],
       "spells": [
         {
-          "name": "图腾法术",
-          "count": 2,
-          "icon": "./assets/units/s_120.png"
-        },
-        {
           "name": "复活法术",
           "count": 4,
           "icon": "./assets/units/s_98.png"
+        },
+        {
+          "name": "图腾法术",
+          "count": 2,
+          "icon": "./assets/units/s_120.png"
         },
         {
           "name": "冰块法术",
@@ -1042,7 +1207,7 @@
       }
     },
     {
-      "id": "live_army_itzu_2026-12-21_12",
+      "id": "live_army_yt_1a32cf075f",
       "townHall": 19,
       "style": "air",
       "difficulty": "进阶",
@@ -1090,11 +1255,6 @@
       ],
       "spells": [
         {
-          "name": "冰块法术",
-          "count": 1,
-          "icon": "./assets/units/s_109.png"
-        },
-        {
           "name": "冰冻法术",
           "count": 3,
           "icon": "./assets/units/s_5.png"
@@ -1113,6 +1273,11 @@
           "name": "复活法术",
           "count": 1,
           "icon": "./assets/units/s_98.png"
+        },
+        {
+          "name": "冰块法术",
+          "count": 1,
+          "icon": "./assets/units/s_109.png"
         }
       ],
       "siegeMachine": "天空战车",
@@ -1125,7 +1290,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_itzu_2026-12-18_13",
+      "id": "live_army_yt_4d8c860435",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -1176,14 +1341,14 @@
       ],
       "spells": [
         {
-          "name": "地震法术",
-          "count": 3,
-          "icon": "./assets/units/s_10.png"
-        },
-        {
           "name": "治疗法术",
           "count": 2,
           "icon": "./assets/units/s_1.png"
+        },
+        {
+          "name": "地震法术",
+          "count": 3,
+          "icon": "./assets/units/s_10.png"
         },
         {
           "name": "冰冻法术",
@@ -1206,7 +1371,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_itzu_2026-12-17_14",
+      "id": "live_army_yt_c82a5e520f",
       "townHall": 19,
       "style": "hybrid",
       "difficulty": "进阶",
@@ -1264,9 +1429,9 @@
       ],
       "spells": [
         {
-          "name": "冰冻法术",
+          "name": "复活法术",
           "count": 2,
-          "icon": "./assets/units/s_5.png"
+          "icon": "./assets/units/s_98.png"
         },
         {
           "name": "图腾法术",
@@ -1274,9 +1439,9 @@
           "icon": "./assets/units/s_120.png"
         },
         {
-          "name": "复活法术",
+          "name": "冰冻法术",
           "count": 2,
-          "icon": "./assets/units/s_98.png"
+          "icon": "./assets/units/s_5.png"
         },
         {
           "name": "冰块法术",
@@ -1299,7 +1464,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_itzu_2026-12-16_15",
+      "id": "live_army_yt_4b8f5bbe3a",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -1352,18 +1517,48 @@
           "name": "火箭气球",
           "count": 2,
           "icon": "./assets/units/u_57.png"
+        },
+        {
+          "name": "冰人",
+          "count": 1,
+          "icon": "./assets/units/u_58.png"
+        },
+        {
+          "name": "气球兵",
+          "count": 2,
+          "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "飞龙宝宝",
+          "count": 1,
+          "icon": "./assets/units/u_23.png"
+        },
+        {
+          "name": "猎头英雄",
+          "count": 1,
+          "icon": "./assets/units/u_82.png"
+        },
+        {
+          "name": "亡灵",
+          "count": 2,
+          "icon": "./assets/units/u_10.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 3,
+          "icon": "./assets/units/u_1.png"
         }
       ],
       "spells": [
         {
-          "name": "隐身法术",
-          "count": 3,
-          "icon": "./assets/units/s_35.png"
-        },
-        {
           "name": "狂暴法术",
           "count": 2,
           "icon": "./assets/units/s_2.png"
+        },
+        {
+          "name": "隐身法术",
+          "count": 3,
+          "icon": "./assets/units/s_35.png"
         },
         {
           "name": "冰冻法术",
@@ -1386,7 +1581,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_itzu_2026-12-16_16",
+      "id": "live_army_yt_95467fa691",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -1440,14 +1635,34 @@
           "name": "气球兵",
           "count": 2,
           "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "飞龙宝宝",
+          "count": 1,
+          "icon": "./assets/units/u_23.png"
+        },
+        {
+          "name": "超级炸弹人",
+          "count": 1,
+          "icon": "./assets/units/u_28.png"
+        },
+        {
+          "name": "炸弹小队",
+          "count": 1,
+          "icon": "./assets/units/u_197.png"
+        },
+        {
+          "name": "猎头英雄",
+          "count": 1,
+          "icon": "./assets/units/u_82.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 1,
+          "icon": "./assets/units/u_1.png"
         }
       ],
       "spells": [
-        {
-          "name": "地震法术",
-          "count": 1,
-          "icon": "./assets/units/s_10.png"
-        },
         {
           "name": "狂暴法术",
           "count": 2,
@@ -1467,6 +1682,11 @@
           "name": "冰冻法术",
           "count": 2,
           "icon": "./assets/units/s_5.png"
+        },
+        {
+          "name": "地震法术",
+          "count": 1,
+          "icon": "./assets/units/s_10.png"
         }
       ],
       "siegeMachine": "攻城钻机",
@@ -1479,7 +1699,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_itzu_2026-12-15_17",
+      "id": "live_army_yt_81131fd50f",
       "townHall": 17,
       "style": "air",
       "difficulty": "进阶",
@@ -1534,28 +1754,58 @@
           "name": "雪怪",
           "count": 1,
           "icon": "./assets/units/u_53.png"
+        },
+        {
+          "name": "猎头英雄",
+          "count": 2,
+          "icon": "./assets/units/u_82.png"
+        },
+        {
+          "name": "炸弹人",
+          "count": 5,
+          "icon": "./assets/units/u_4.png"
+        },
+        {
+          "name": "气球兵",
+          "count": 1,
+          "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "法师",
+          "count": 1,
+          "icon": "./assets/units/u_6.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 2,
+          "icon": "./assets/units/u_1.png"
+        },
+        {
+          "name": "野蛮人",
+          "count": 1,
+          "icon": "./assets/units/u_0.png"
         }
       ],
       "spells": [
-        {
-          "name": "隐身法术",
-          "count": 3,
-          "icon": "./assets/units/s_35.png"
-        },
         {
           "name": "地震法术",
           "count": 5,
           "icon": "./assets/units/s_10.png"
         },
         {
-          "name": "冰冻法术",
-          "count": 1,
-          "icon": "./assets/units/s_5.png"
+          "name": "隐身法术",
+          "count": 3,
+          "icon": "./assets/units/s_35.png"
         },
         {
           "name": "召回法术",
           "count": 1,
           "icon": "./assets/units/s_53.png"
+        },
+        {
+          "name": "冰冻法术",
+          "count": 1,
+          "icon": "./assets/units/s_5.png"
         }
       ],
       "siegeMachine": "部队发射器 / 攻城钻机",
@@ -1568,7 +1818,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_blueprintcoc_2026-12-13_18",
+      "id": "live_army_yt_5600350436",
       "townHall": 13,
       "style": "air",
       "difficulty": "进阶",
@@ -1621,18 +1871,33 @@
           "name": "超级炸弹人",
           "count": 1,
           "icon": "./assets/units/u_28.png"
+        },
+        {
+          "name": "气球兵",
+          "count": 1,
+          "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 4,
+          "icon": "./assets/units/u_1.png"
+        },
+        {
+          "name": "法师",
+          "count": 1,
+          "icon": "./assets/units/u_6.png"
         }
       ],
       "spells": [
         {
-          "name": "狂暴法术",
-          "count": 2,
-          "icon": "./assets/units/s_2.png"
-        },
-        {
           "name": "隐身法术",
           "count": 4,
           "icon": "./assets/units/s_35.png"
+        },
+        {
+          "name": "狂暴法术",
+          "count": 2,
+          "icon": "./assets/units/s_2.png"
         },
         {
           "name": "地震法术",
@@ -1650,7 +1915,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_blueprintcoc_2026-12-13_19",
+      "id": "live_army_yt_8afb5a1a0c",
       "townHall": 13,
       "style": "hybrid",
       "difficulty": "进阶",
@@ -1705,6 +1970,21 @@
           "name": "飞龙宝宝",
           "count": 1,
           "icon": "./assets/units/u_23.png"
+        },
+        {
+          "name": "法师",
+          "count": 2,
+          "icon": "./assets/units/u_6.png"
+        },
+        {
+          "name": "亡灵",
+          "count": 1,
+          "icon": "./assets/units/u_10.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 1,
+          "icon": "./assets/units/u_1.png"
         }
       ],
       "spells": [
@@ -1734,7 +2014,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_blueprintcoc_2026-12-13_20",
+      "id": "live_army_yt_55e6697dcf",
       "townHall": 13,
       "style": "air",
       "difficulty": "中等",
@@ -1793,7 +2073,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_itzu_2026-12-11_21",
+      "id": "live_army_yt_034ea430a5",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -1875,7 +2155,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_itzu_2026-12-11_22",
+      "id": "live_army_yt_1b3caede0b",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -1957,7 +2237,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_blueprintcoc_2026-12-07_23",
+      "id": "live_army_yt_85e5ba7b94",
       "townHall": 16,
       "style": "hybrid",
       "difficulty": "中等",
@@ -2013,14 +2293,14 @@
       ],
       "spells": [
         {
+          "name": "图腾法术",
+          "count": 5,
+          "icon": "./assets/units/s_120.png"
+        },
+        {
           "name": "地震法术",
           "count": 3,
           "icon": "./assets/units/s_10.png"
-        },
-        {
-          "name": "毒药法术",
-          "count": 1,
-          "icon": "./assets/units/s_9.png"
         },
         {
           "name": "狂暴法术",
@@ -2028,9 +2308,9 @@
           "icon": "./assets/units/s_2.png"
         },
         {
-          "name": "图腾法术",
-          "count": 5,
-          "icon": "./assets/units/s_120.png"
+          "name": "毒药法术",
+          "count": 1,
+          "icon": "./assets/units/s_9.png"
         }
       ],
       "siegeMachine": "烈焰战车 / 攻城滚木车",
@@ -2043,7 +2323,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_judosloth_2026-11-16_24",
+      "id": "live_army_yt_f3bf3a927c",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -2098,13 +2378,28 @@
           "name": "气球兵",
           "count": 2,
           "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "瓦基丽武神",
+          "count": 1,
+          "icon": "./assets/units/u_12.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 2,
+          "icon": "./assets/units/u_1.png"
+        },
+        {
+          "name": "亡灵",
+          "count": 1,
+          "icon": "./assets/units/u_10.png"
         }
       ],
       "spells": [
         {
-          "name": "召回法术",
-          "count": 1,
-          "icon": "./assets/units/s_53.png"
+          "name": "狂暴法术",
+          "count": 2,
+          "icon": "./assets/units/s_2.png"
         },
         {
           "name": "隐身法术",
@@ -2112,9 +2407,9 @@
           "icon": "./assets/units/s_35.png"
         },
         {
-          "name": "毒药法术",
+          "name": "召回法术",
           "count": 1,
-          "icon": "./assets/units/s_9.png"
+          "icon": "./assets/units/s_53.png"
         },
         {
           "name": "英勇法术",
@@ -2122,9 +2417,9 @@
           "icon": "./assets/units/s_153.png"
         },
         {
-          "name": "狂暴法术",
-          "count": 2,
-          "icon": "./assets/units/s_2.png"
+          "name": "毒药法术",
+          "count": 1,
+          "icon": "./assets/units/s_9.png"
         }
       ],
       "siegeMachine": "烈焰战车 / 天空战车",
@@ -2137,7 +2432,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_judosloth_2026-11-16_25",
+      "id": "live_army_yt_7bcbbb7901",
       "townHall": 19,
       "style": "air",
       "difficulty": "进阶",
@@ -2200,24 +2495,24 @@
           "icon": "./assets/units/s_70.png"
         },
         {
-          "name": "复活法术",
-          "count": 1,
-          "icon": "./assets/units/s_98.png"
-        },
-        {
           "name": "冰冻法术",
           "count": 2,
           "icon": "./assets/units/s_5.png"
         },
         {
-          "name": "地震法术",
+          "name": "复活法术",
           "count": 1,
-          "icon": "./assets/units/s_10.png"
+          "icon": "./assets/units/s_98.png"
         },
         {
           "name": "狂暴法术",
           "count": 1,
           "icon": "./assets/units/s_2.png"
+        },
+        {
+          "name": "地震法术",
+          "count": 1,
+          "icon": "./assets/units/s_10.png"
         }
       ],
       "siegeMachine": "攻城大气球 / 天空战车",
@@ -2230,7 +2525,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_judosloth_2026-11-16_26",
+      "id": "live_army_yt_34575a0160",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -2291,11 +2586,6 @@
           "icon": "./assets/units/s_10.png"
         },
         {
-          "name": "召回法术",
-          "count": 1,
-          "icon": "./assets/units/s_53.png"
-        },
-        {
           "name": "隐身法术",
           "count": 3,
           "icon": "./assets/units/s_35.png"
@@ -2304,6 +2594,11 @@
           "name": "图腾法术",
           "count": 2,
           "icon": "./assets/units/s_120.png"
+        },
+        {
+          "name": "召回法术",
+          "count": 1,
+          "icon": "./assets/units/s_53.png"
         }
       ],
       "siegeMachine": "烈焰战车",
@@ -2316,7 +2611,7 @@
       "source": "live"
     },
     {
-      "id": "live_army_judosloth_2026-11-16_27",
+      "id": "live_army_yt_25d7a4866e",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
@@ -2372,6 +2667,21 @@
           "name": "气球兵",
           "count": 2,
           "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "飞龙宝宝",
+          "count": 1,
+          "icon": "./assets/units/u_23.png"
+        },
+        {
+          "name": "瓦基丽武神",
+          "count": 1,
+          "icon": "./assets/units/u_12.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 3,
+          "icon": "./assets/units/u_1.png"
         }
       ],
       "spells": [
@@ -2384,6 +2694,11 @@
           "name": "隐身法术",
           "count": 3,
           "icon": "./assets/units/s_35.png"
+        },
+        {
+          "name": "图腾法术",
+          "count": 2,
+          "icon": "./assets/units/s_120.png"
         },
         {
           "name": "冰块法术",

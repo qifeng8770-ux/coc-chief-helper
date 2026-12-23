@@ -15,8 +15,8 @@ import {
   BUILDINGS,
   getEarthquakeTotalPercent,
   calcEarthquakeDamage
-} from './zap-quake.js';
-import { formatSeconds } from './village-parser.js';
+} from './zap-quake.js?v=20261223-19';
+import { formatSeconds } from './village-parser.js?v=20261223-19';
 
 /** 咏王史诗装备「火球」Lv.1–Lv.27 官方伤害表 */
 export const FIREBALL_DAMAGE = Object.freeze({
@@ -272,22 +272,22 @@ export function calcFireballPlan({
  */
 export function calcGiantArrowTargets({
   arrowLevel = 18,
-  buildings = BUILDINGS
+  buildings = BUILDINGS,
+  includeExtraTargets = true
 } = {}) {
   const lv = clampInt(arrowLevel, 1, 18, 18);
   const arrowDamage = GIANT_ARROW_DAMAGE[lv];
 
   const sourceList = Array.isArray(buildings) ? buildings : BUILDINGS;
-  const useDefaultCatalog = sourceList === BUILDINGS;
 
-  // 默认目录自动补齐法术塔与战备工人小屋，并去重
+  // 按显式参数 includeExtraTargets 补齐法术塔与战备工人小屋，并去重
   const mergedMap = new Map();
   for (const item of sourceList) {
     if (item && item.id && Array.isArray(item.levels) && item.levels.length > 0) {
       mergedMap.set(item.id, item);
     }
   }
-  if (useDefaultCatalog) {
+  if (includeExtraTargets) {
     for (const extra of EXTRA_GIANT_ARROW_TARGETS) {
       if (!mergedMap.has(extra.id)) {
         mergedMap.set(extra.id, extra);
@@ -421,18 +421,15 @@ export function calcOreUpgradeCost({
 
   // 单场部落战期望收益（胜 100%，负 50%）
   const warExpectFactor = 0.5 + 0.5 * safeWinRate;
-  const dailyShiny = roundDecimal(
-    league.shiny + (safeWarsPerWeek * WAR_WIN_REWARD.shiny * warExpectFactor) / 7,
-    1
-  );
-  const dailyGlowy = roundDecimal(
-    league.glowy + (safeWarsPerWeek * WAR_WIN_REWARD.glowy * warExpectFactor) / 7,
-    1
-  );
-  const dailyStarry = roundDecimal(
-    league.starry + (safeWarsPerWeek * WAR_WIN_REWARD.starry * warExpectFactor) / 7,
-    2
-  );
+  const dailyShinyRaw =
+    league.shiny + (safeWarsPerWeek * WAR_WIN_REWARD.shiny * warExpectFactor) / 7;
+  const dailyGlowyRaw =
+    league.glowy + (safeWarsPerWeek * WAR_WIN_REWARD.glowy * warExpectFactor) / 7;
+  const dailyStarryRaw =
+    league.starry + (safeWarsPerWeek * WAR_WIN_REWARD.starry * warExpectFactor) / 7;
+  const dailyShiny = roundDecimal(dailyShinyRaw, 1);
+  const dailyGlowy = roundDecimal(dailyGlowyRaw, 1);
+  const dailyStarry = roundDecimal(dailyStarryRaw, 2);
 
   if (safeFrom >= safeTo) {
     return {
@@ -468,12 +465,12 @@ export function calcOreUpgradeCost({
   const calcDays = (needed, daily) => {
     if (needed <= 0) return 0;
     if (daily <= 0) return Infinity;
-    return Math.ceil(needed / daily);
+    return Math.ceil(needed / daily - 1e-9);
   };
 
-  const daysShiny = calcDays(shiny, dailyShiny);
-  const daysGlowy = calcDays(glowy, dailyGlowy);
-  const daysStarry = calcDays(starry, dailyStarry);
+  const daysShiny = calcDays(shiny, dailyShinyRaw);
+  const daysGlowy = calcDays(glowy, dailyGlowyRaw);
+  const daysStarry = calcDays(starry, dailyStarryRaw);
 
   const estimatedDays = Math.max(daysShiny, daysGlowy, daysStarry);
 

@@ -492,12 +492,16 @@ function buildFullStatsRows(members = []) {
   ]);
 }
 
+function formatInClanStatus(inClan) {
+  return inClan === true ? '在部' : (inClan === false ? '已离部' : '未核实');
+}
+
 function buildActiveLineupRows(members = []) {
   return members.map((m) => [
     cellText(m.name || ''),
     cellCenter(m.tag || ''),
     cellInt(m.th || 0),
-    cellCenter(m.inClan === false ? '已离部' : '在部'),
+    cellCenter(formatInClanStatus(m.inClan)),
     cellInt(m.latestRounds || 0),
     cellInt(m.warsParticipated || 0),
     cellInt(m.actualAttacks || 0),
@@ -557,7 +561,7 @@ export function buildWarReportXlsxBytes(report = {}) {
       [cellText('三星率 / 二星率 / 一星率 / 零星率'), cellText('对应星级刀数 ÷ 历史进攻数（保留 1 位小数百分比；0 刀时记 0.0%）。')],
       [cellText('平均摧毁率'), cellText('实际出刀摧毁率之和 ÷ 历史进攻数（保留 2 位小数百分比）。')],
       [cellText('近5场上场 / 当季上场轮数'), cellText('普通战表统计最近 5 场普通部落战中的上场次数；联赛战表统计最新一届 CWL 月份内的上场轮数（0~7）。')],
-      [cellText('在部状态与备注'), cellText('结合实时在部成员列表标注「已离部」与累计「漏N刀」提醒，方便管理层赛后复盘与发奖。')]
+      [cellText('在部状态与备注'), cellText('结合实时在部成员列表三态标注「在部 / 已离部 / 未核实」与累计「漏N刀」提醒，方便管理层赛后复盘与发奖。')]
     ]
   });
 
@@ -636,7 +640,7 @@ export function buildWarReportXlsxBytes(report = {}) {
       cellCenter(m.tag || ''),
       cellInt(m.th || 0),
       cellCenter(m.joinedAt || '-'),
-      cellCenter(m.inClan === false ? '已离部' : '在部'),
+      cellCenter(!safeReport.hasLiveRoster ? '未核实（回退最近战表）' : formatInClanStatus(m.inClan)),
       cellInt(m.regWars || 0),
       cellMissed(m.regMissed || 0),
       cellPct1(m.regTripleRate || 0),
@@ -694,7 +698,7 @@ export function buildWarReportXlsxBytes(report = {}) {
       cellText(m.name || ''),
       cellCenter(m.tag || ''),
       cellInt(m.th || 0),
-      cellCenter(m.inClan === false ? '已离部' : '在部'),
+      cellCenter(formatInClanStatus(m.inClan)),
       cellCenter(m.joinedAt || '-'),
       cellInt(m.regWars || 0),
       cellInt(m.regAttacks || 0),

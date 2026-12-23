@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  BUILDINGS as CALC_BUILDINGS,
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
   ROCKET_SPEAR_DATA,
@@ -15,7 +16,8 @@ import {
   calcHammerVsPotion,
   summarizeVillageTimers
 } from '../web/js/core/coc-calculators.js';
-import { SAMPLE_EXPORT_JSON, parseVillageExportJson } from '../web/js/core/village-parser.js';
+import { BUILDINGS as ZQ_VERSIONED_BUILDINGS } from '../web/js/core/zap-quake.js?v=20261223-19';
+import { SAMPLE_EXPORT_JSON, parseVillageExportJson } from '../web/js/core/village-parser.js?v=20261223-19';
 
 test('data tables: Fireball 1..27, Giant Arrow 1..18, Rocket Spear 1..27, and Ore totals match official values', () => {
   // Fireball 1..27 strictly monotonic & key anchors
@@ -145,6 +147,26 @@ test('calcGiantArrowTargets: covers Air Defense, Air Sweeper, Spell Tower, Build
   const clamped = calcGiantArrowTargets({ arrowLevel: 999 });
   assert.equal(clamped.arrowLevel, 18);
   assert.equal(clamped.arrowDamage, 1950);
+
+  // I1 regression: shared versioned zap-quake module instance + cloned buildings array still yields all 13 buildings
+  assert.equal(CALC_BUILDINGS, ZQ_VERSIONED_BUILDINGS);
+  assert.equal(lv18.results.length, 13);
+
+  const clonedBuildings = CALC_BUILDINGS.map((b) => ({ ...b, levels: [...b.levels] }));
+  const fromClone = calcGiantArrowTargets({ arrowLevel: 18, buildings: clonedBuildings });
+  assert.equal(fromClone.results.length, 13);
+  assert.ok(fromClone.results.some((r) => r.id === 'spell_tower'));
+  assert.ok(fromClone.results.some((r) => r.id === 'builder_hut'));
+
+  // Explicit includeExtraTargets: false excludes extra targets (11 buildings only)
+  const withoutExtra = calcGiantArrowTargets({
+    arrowLevel: 18,
+    buildings: clonedBuildings,
+    includeExtraTargets: false
+  });
+  assert.equal(withoutExtra.results.length, 11);
+  assert.equal(withoutExtra.results.some((r) => r.id === 'spell_tower'), false);
+  assert.equal(withoutExtra.results.some((r) => r.id === 'builder_hut'), false);
 });
 
 test('calcRocketSpearShots: calculates shots needed, leftover shots, failure remaining HP, and zero-DPS non-fallback', () => {
@@ -212,6 +234,20 @@ test('calcOreUpgradeCost: full costs, bottleneck detection, and boundary cases (
   assert.equal(noWars.dailyStarry, 0);
   assert.equal(noWars.daysStarry, Infinity);
   assert.equal(noWars.bottleneck, 'starry');
+
+  // M1 regression: unrounded dailyStarryRaw (9.6/7) gives exact 480 / (9.6/7) = 350 days, not 351 from rounded 1.37
+  const exact350 = calcOreUpgradeCost({
+    rarity: 'epic',
+    fromLevel: 1,
+    toLevel: 27,
+    leagueId: 'legend',
+    warsPerWeek: 1,
+    warWinRate: 0.6
+  });
+  assert.equal(exact350.starry, 480);
+  assert.equal(exact350.dailyStarry, 1.37);
+  assert.equal(exact350.daysStarry, 350);
+  assert.equal(exact350.estimatedDays, 350);
 });
 
 test('calcHammerVsPotion: exact 9-day break-even with 6 builders and clear recommendations on both sides', () => {
