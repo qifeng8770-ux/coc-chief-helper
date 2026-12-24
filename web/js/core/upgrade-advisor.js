@@ -3,7 +3,7 @@
  * 支持结合玩家真实导出的缺失防御、落后短板防御、未成型史诗装备动态生成 T0 -> T2 方案
  */
 
-import { KEY_DEFENSES } from '../data/game-data.js?v=20261224-19';
+import { KEY_DEFENSES } from '../data/game-data.js?v=20261224-20';
 
 export const STAGE_OPTIONS = [
   { key: 'fresh_th', label: '刚升本（0~14天）' },

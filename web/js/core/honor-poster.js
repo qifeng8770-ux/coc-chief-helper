@@ -5,7 +5,7 @@
  * - downloadPosterPng: 兼容桌面与移动端浏览器的一键 PNG 下载
  */
 
-import { getHeroIcon, getHeroFullIcon, getEquipmentIcon } from '../data/game-icons.js?v=20261224-19';
+import { getHeroIcon, getHeroFullIcon, getEquipmentIcon } from '../data/game-icons.js?v=20261224-20';
 
 export const POSTER_SHARE_URL = 'https://qifeng8770-ux.github.io/coc-chief-helper/';
 

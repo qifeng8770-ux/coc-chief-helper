@@ -28,7 +28,7 @@ import {
 import {
   SAMPLE_EXPORT_JSON,
   parseVillageExportJson
-} from '../web/js/core/village-parser.js?v=20261224-19';
+} from '../web/js/core/village-parser.js?v=20261224-20';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

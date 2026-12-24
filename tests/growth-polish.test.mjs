@@ -7,7 +7,7 @@ import {
   buildPosterViewModel,
   encodeQrMatrix,
   renderHonorPosterToDataUrl
-} from '../web/js/core/honor-poster.js?v=20261224-19';
+} from '../web/js/core/honor-poster.js?v=20261224-20';
 import {
   SHARE_FOOTER_LINE,
   appendShareFooter,
@@ -16,7 +16,7 @@ import {
   formatDonationReportText,
   formatAllianceRecruitText,
   formatInactiveRadarText
-} from '../web/js/core/clan-intel.js?v=20261224-19';
+} from '../web/js/core/clan-intel.js?v=20261224-20';
 
 const TARGET_URL = 'https://qifeng8770-ux.github.io/coc-chief-helper/';
 

@@ -4,32 +4,32 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-19';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-19';
+} from './data/game-data.js?v=20261224-20';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-20';
 import {
   getHeroIcon,
   getEquipmentIcon,
   uiIcon
-} from './data/game-icons.js?v=20261224-19';
+} from './data/game-icons.js?v=20261224-20';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson,
   parseOfficialPlayerToVillage
-} from './core/village-parser.js?v=20261224-19';
+} from './core/village-parser.js?v=20261224-20';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-19';
+} from './core/zap-quake.js?v=20261224-20';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-19';
-import { parseShareLink } from './core/link-parser.js?v=20261224-19';
+} from './core/upgrade-advisor.js?v=20261224-20';
+import { parseShareLink } from './core/link-parser.js?v=20261224-20';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -41,7 +41,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-19';
+} from './core/coc-calculators.js?v=20261224-20';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -79,8 +79,8 @@ import {
   formatInactiveRadarText,
   searchAllianceMembers,
   appendShareFooter
-} from './core/clan-intel.js?v=20261224-19';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-19';
+} from './core/clan-intel.js?v=20261224-20';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-20';
 import {
   computeVillageProgress8D,
   createGrowthSnapshot,
@@ -88,13 +88,13 @@ import {
   extractCareerHighlights,
   evaluateHonorBadges,
   generateChiefTitle
-} from './core/personal-honors.js?v=20261224-19';
+} from './core/personal-honors.js?v=20261224-20';
 import {
   POSTER_THEMES,
   buildPosterViewModel,
   renderHonorPosterToDataUrl,
   downloadPosterPng
-} from './core/honor-poster.js?v=20261224-19';
+} from './core/honor-poster.js?v=20261224-20';
 import {
   isCloudSyncConfigured,
   signUpWithEmailPassword,
@@ -126,11 +126,11 @@ import {
   deleteMyChiefHonorCard,
   mergeBlacklistWithAlliance,
   buildGrowthChartSeries
-} from './core/cloud-sync.js?v=20261224-19';
+} from './core/cloud-sync.js?v=20261224-20';
 import {
   getRecurringGameEvents,
   filterLiveSpecialEvents
-} from './core/game-events.js?v=20261224-19';
+} from './core/game-events.js?v=20261224-20';
 import {
   normalizeGlobalMeta,
   evaluateComboOwnership,
@@ -140,7 +140,17 @@ import {
   compareClanWithCwlBenchmark,
   filterLegendLeaderboard,
   translateWarLeagueName
-} from './core/global-meta.js?v=20261224-19';
+} from './core/global-meta.js?v=20261224-20';
+import {
+  AI_ADVISOR_PRESETS,
+  buildVillageAdvisorContext,
+  buildGlobalMetaAdvisorContext,
+  validateAdvisorQuestion,
+  sanitizeAdvisorHistory,
+  formatAdvisorAnswerHtml,
+  fetchAiAdvisorQuota,
+  askAiAdvisor
+} from './core/ai-advisor.js?v=20261224-20';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -1364,7 +1374,20 @@ const state = {
   globalMeta: normalizeGlobalMeta(null),
   equipMetaUi: { heroId: 2, sortBy: 'usage', onlyReady: false },
   cwlRefUi: { leagueId: null, warSize: 15, overviewOpen: false },
-  legendTopUi: { tab: 'players', query: '', page: 1 }
+  legendTopUi: { tab: 'players', query: '', page: 1 },
+
+  // 0 元实时问 AI 军师运行时状态（不持久化）
+  aiAdvisor: {
+    open: false,
+    loading: false,
+    includeVillage: true,
+    draft: '',
+    error: '',
+    quota: null,
+    quotaLoading: false,
+    messages: [],
+    reqSeq: 0
+  }
 };
 
 if (persisted && typeof persisted === 'object') {
@@ -2087,9 +2110,10 @@ function applyUrlHashRoute(rawHash = window.location.hash) {
 
 function openNewsModal() {
   state.openArmyModalId = null;
+  state.aiAdvisor.open = false;
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
-  body.classList.remove('modal-panel-army', 'modal-panel-poster');
+  body.classList.remove('modal-panel-army', 'modal-panel-poster', 'modal-panel-advisor');
   body.classList.add('modal-panel-wide', 'modal-panel-news');
 
   const allItems = state.officialNews;
@@ -2917,11 +2941,14 @@ function renderEquipmentMetaBoard() {
             <button type="button" class="seg-btn ${ui.sortBy !== 'threeStar' ? 'active' : ''}" data-equip-meta-sort="usage">最热门</button>
             <button type="button" class="seg-btn ${ui.sortBy === 'threeStar' ? 'active-gold' : ''}" data-equip-meta-sort="threeStar">三星率最高</button>
           </div>
-          ${
-            hasProfileSignal
-              ? `<button type="button" class="neu-pill-btn ${ui.onlyReady ? 'active' : ''}" id="btnToggleEquipMetaReady" aria-pressed="${ui.onlyReady ? 'true' : 'false'}">${ui.onlyReady ? '✓ 仅看已配齐' : '仅看已配齐'}</button>`
-              : ''
-          }
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            ${
+              hasProfileSignal
+                ? `<button type="button" class="neu-pill-btn ${ui.onlyReady ? 'active' : ''}" id="btnToggleEquipMetaReady" aria-pressed="${ui.onlyReady ? 'true' : 'false'}">${ui.onlyReady ? '✓ 仅看已配齐' : '仅看已配齐'}</button>`
+                : ''
+            }
+            <button type="button" class="neu-pill-btn top-ai-btn" data-open-advisor-preset="equip_priority">✨ 问军师升哪件</button>
+          </div>
         </div>
 
         ${
@@ -5691,13 +5718,13 @@ function renderLegendTop200ResultsHtml() {
           .map((ct) => {
             const pct = Math.round(((Number(ct.count) || 0) / totalPlayers) * 1000) / 10;
             return `
-              <div class="neu-card-sm legend-country-card">
-                <div class="legend-country-top">
+              <div class="legend-country-card">
+                <div class="legend-country-left">
                   <span class="legend-rank-badge${ct.origRank <= 3 ? ` rank-${ct.origRank}` : ''}">#${ct.origRank}</span>
-                  <span class="pill pill-muted">${escapeHtml(ct.code || '')}</span>
+                  <span class="legend-country-name">${escapeHtml(ct.nameZh || ct.nameEn || ct.code || '未知')}</span>
+                  ${ct.code ? `<span class="legend-country-code">${escapeHtml(ct.code)}</span>` : ''}
                 </div>
-                <div class="legend-country-name">${escapeHtml(ct.nameZh || ct.nameEn || ct.code || '未知')}</div>
-                <div class="legend-country-meta"><strong>${escapeHtml(ct.count)}</strong> 位上榜玩家 · 占 ${escapeHtml(pct)}%</div>
+                <div class="legend-country-meta"><strong>${escapeHtml(ct.count)}人</strong> · ${escapeHtml(pct)}%</div>
               </div>
             `;
           })
@@ -5739,7 +5766,7 @@ function renderLegendTop200ResultsHtml() {
                 const rankNum = Number(p.rank) || 0;
                 const rankCls = rankNum >= 1 && rankNum <= 3 ? ` rank-${rankNum}` : '';
                 return `
-                  <div class="neu-card-sm legend-top-row">
+                  <div class="legend-top-row">
                     <span class="legend-rank-badge${rankCls}">#${escapeHtml(rankNum)}</span>
                     ${renderDelta(p.rank, p.previousRank)}
                     <div class="legend-top-main">
@@ -5757,7 +5784,7 @@ function renderLegendTop200ResultsHtml() {
                 const rankNum = Number(c.rank) || 0;
                 const rankCls = rankNum >= 1 && rankNum <= 3 ? ` rank-${rankNum}` : '';
                 return `
-                  <div class="neu-card-sm legend-top-row">
+                  <div class="legend-top-row">
                     <span class="legend-rank-badge${rankCls}">#${escapeHtml(rankNum)}</span>
                     ${renderDelta(c.rank, c.previousRank)}
                     <div class="legend-top-main">
@@ -8696,6 +8723,7 @@ async function handleCloudAuthSubmit() {
     cloudPullMergedAuthSeq = -1;
     state.cloud.syncing = false;
     resetAllianceAuthedRuntimeState();
+    resetAiAdvisorSessionState();
     state.cloudSession = sanitizeCloudSession({
       ...session,
       lastSyncedAt: ''
@@ -8723,6 +8751,7 @@ async function handleCloudSignOut() {
   state.cloudSession = null;
   state.cloud.error = '';
   state.cloud.passwordDraft = '';
+  resetAiAdvisorSessionState();
   resetAllianceAuthedRuntimeState();
   clearTimeout(cloudSyncDebounceTimer);
   persistState({ skipCloudSync: true });
@@ -8858,9 +8887,10 @@ async function renderHonorPosterInModal(themeId) {
 
 async function openHonorPosterModal() {
   state.openArmyModalId = null;
+  state.aiAdvisor.open = false;
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
-  body.classList.remove('modal-panel-wide', 'modal-panel-army', 'modal-panel-news');
+  body.classList.remove('modal-panel-wide', 'modal-panel-army', 'modal-panel-news', 'modal-panel-advisor');
   body.classList.add('modal-panel-poster');
 
   const activeTheme = state.honors.posterTheme || 'imax_obsidian';
@@ -9204,6 +9234,13 @@ function renderVillageUpgradeContent() {
   });
 
   return `
+    <div class="neu-card ai-upgrade-entry-card">
+      <div>
+        <div style="font-size:15px;font-weight:800;margin-bottom:4px">✨ AI 军师定制升级诊断</div>
+        <div style="font-size:12.5px;color:var(--text-soft);line-height:1.5">自动结合当前 TH${escapeHtml(toSafeInt(p.townHall, 1, 19, 19))} 大本、六王、装备墙与施工队列，给出下一步升级优先级和矿石分配</div>
+      </div>
+      <button type="button" class="neu-btn neu-btn-elixir" id="btnDiagnoseMyVillage">一键问军师</button>
+    </div>
     <div class="bento-village-upgrade">
       <div class="bento-sticky-side">
         <div class="neu-card panel-card">
@@ -9347,7 +9384,7 @@ function renderVaultView() {
                     const safeTh = toSafeInt(c.townHall, 0, 19, 0);
                     const safePrefix = VILLAGE_PREFIX[c.village] || 'TH';
                     return `
-                    <div class="neu-card-sm" style="padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+                    <div class="custom-link-item">
                       <div style="display:flex;justify-content:space-between;align-items:center">
                         <div style="display:flex;gap:6px">
                           <span class="pill pill-gold">${escapeHtml(safePrefix)}${safeTh > 0 ? escapeHtml(safeTh) : '?'}</span>
@@ -9402,9 +9439,10 @@ function openPreviewModal(layoutId) {
   const item = state.layouts.find((l) => l.id === layoutId);
   if (!item) return;
   state.openArmyModalId = null;
+  state.aiAdvisor.open = false;
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
-  body.classList.remove('modal-panel-wide', 'modal-panel-army', 'modal-panel-news', 'modal-panel-poster');
+  body.classList.remove('modal-panel-wide', 'modal-panel-army', 'modal-panel-news', 'modal-panel-poster', 'modal-panel-advisor');
 
   body.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
@@ -9432,10 +9470,11 @@ function openArmyDetailModal(armyId) {
   const army = state.armies.find((a) => a.id === armyId);
   if (!army) return;
   state.openArmyModalId = army.id;
+  state.aiAdvisor.open = false;
 
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
-  body.classList.remove('modal-panel-news', 'modal-panel-poster');
+  body.classList.remove('modal-panel-news', 'modal-panel-poster', 'modal-panel-advisor');
   body.classList.add('modal-panel-wide', 'modal-panel-army');
 
   const missingSet = new Set(state.profile.missingItems);
@@ -9927,12 +9966,377 @@ function syncArmyModalFavButton(armyId) {
   if (span) span.textContent = isFav ? '已收藏' : '收藏';
 }
 
+function getTodayBeijingDateStr() {
+  return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+}
+
+function resetAiAdvisorSessionState() {
+  const adv = state.aiAdvisor;
+  adv.quota = null;
+  adv.quotaLoading = false;
+  adv.quotaSeq = (Number(adv.quotaSeq) || 0) + 1;
+  adv.reqSeq = (Number(adv.reqSeq) || 0) + 1;
+  adv.loading = false;
+  adv.error = '';
+  adv.draft = '';
+  adv.messages = [];
+  adv.includeVillage = true;
+}
+
+function getAiAdvisorQuotaDisplay() {
+  const isAuthed = Boolean(state.cloudSession?.accessToken);
+  if (!isAuthed) {
+    return { text: '登录后每日免费 8 次', toneCls: 'pill-muted' };
+  }
+  const q = state.aiAdvisor.quota;
+  if (q && typeof q === 'object') {
+    const remaining = Math.max(0, Number(q.remaining ?? 0));
+    const limit = Math.max(1, Number(q.limit ?? 8));
+    return {
+      text: `今日剩余 ${remaining}/${limit} 次`,
+      toneCls: remaining > 0 ? 'pill-emerald' : 'pill-crimson'
+    };
+  }
+  if (state.aiAdvisor.quotaLoading) {
+    return { text: '查询额度中...', toneCls: 'pill-sapphire' };
+  }
+  return { text: '每日免费 8 次', toneCls: 'pill-elixir' };
+}
+
+function syncAiAdvisorQuotaPill() {
+  if (!state.aiAdvisor.open) return;
+  const pill = document.getElementById('advisorQuotaPill');
+  if (!pill) return;
+  const { text, toneCls } = getAiAdvisorQuotaDisplay();
+  pill.className = `pill ${toneCls} advisor-quota-pill`;
+  pill.textContent = text;
+}
+
+async function refreshAiAdvisorQuota({ force = false } = {}) {
+  if (!isCloudSyncConfigured() || !state.cloudSession?.accessToken) return;
+  const adv = state.aiAdvisor;
+  const cachedDate = String(adv.quota?.usage_date || '').trim();
+  const isStaleDay = Boolean(cachedDate && cachedDate !== getTodayBeijingDateStr());
+  if (!force && !isStaleDay && (adv.quota || adv.quotaLoading)) return;
+  const authSeq = cloudAuthSeq;
+  const expectedUserId = state.cloudSession?.user?.id || '';
+  const myQuotaSeq = (Number(adv.quotaSeq) || 0) + 1;
+  adv.quotaSeq = myQuotaSeq;
+  adv.quotaLoading = true;
+  syncAiAdvisorQuotaPill();
+  try {
+    const quota = await withCloudAuthRetry((session) => fetchAiAdvisorQuota(session));
+    if (!isCurrentCloudAuth(authSeq, expectedUserId) || myQuotaSeq !== adv.quotaSeq) return;
+    if (quota && typeof quota === 'object') {
+      adv.quota = quota;
+    }
+  } catch (err) {
+    // 静默拉取额度失败不打断用户打开对话窗
+  } finally {
+    if (isCurrentCloudAuth(authSeq, expectedUserId) && myQuotaSeq === adv.quotaSeq) {
+      adv.quotaLoading = false;
+      syncAiAdvisorQuotaPill();
+    }
+  }
+}
+
+function renderAiAdvisorModal({ scrollToBottom = false } = {}) {
+  const modal = document.getElementById('previewModal');
+  const body = document.getElementById('previewModalBody');
+  const adv = state.aiAdvisor;
+  const isAuthed = Boolean(state.cloudSession?.accessToken);
+  const previewCtx = buildVillageAdvisorContext(state.profile, getCurrentOfficialPlayer(), null);
+  const hasRealProfile = Boolean(previewCtx?.hasProfile);
+  const th = hasRealProfile ? toSafeInt(previewCtx.townHall || state.profile?.townHall, 1, 19, 19) : null;
+  const { text: quotaText, toneCls: quotaToneCls } = getAiAdvisorQuotaDisplay();
+
+  body.className = 'modal-panel neu-card modal-panel-wide modal-panel-advisor';
+
+  const presetsHtml = `
+    <div class="advisor-preset-chips">
+      ${AI_ADVISOR_PRESETS.map(
+        (p) =>
+          `<button type="button" class="chip advisor-preset-chip" data-advisor-preset="${escapeHtml(p.id)}" ${adv.loading ? 'disabled' : ''}>${escapeHtml(p.label)}</button>`
+      ).join('')}
+    </div>
+  `;
+
+  const welcomeHtml =
+    adv.messages.length === 0 && !adv.loading
+      ? `<div class="neu-inset advisor-welcome-box">
+           <p><strong>首领好，有什么战术或养成难题尽管问我</strong></p>
+           <p>${
+             hasRealProfile
+               ? `军师会自动读取你导入的 TH${escapeHtml(th)} 大本、六王等级、英雄装备墙与施工队列，并结合最新传奇杯全服装备胜率大数据为你量身答疑。`
+               : '军师会结合最新传奇杯全服装备胜率大数据为你答疑；在「我的村庄」导入 JSON 或一键同步后，还能针对你的大本和装备墙做专属诊断。'
+           }</p>
+         </div>`
+      : '';
+
+  const messagesHtml =
+    adv.messages.length > 0 || adv.loading
+      ? `<div class="advisor-msg-list">
+           ${adv.messages
+             .map((m, idx) => {
+               if (m.role === 'user') {
+                 return `
+                   <div class="advisor-msg-row is-user">
+                     <div class="advisor-bubble user-bubble">${escapeHtml(m.content)}</div>
+                   </div>
+                 `;
+               }
+               const followUps = Array.isArray(m.followUps) ? m.followUps.filter((q) => typeof q === 'string' && q.trim()) : [];
+               return `
+                 <div class="advisor-msg-row is-assistant">
+                   <div class="neu-card-sm advisor-bubble assistant-bubble">
+                     <div class="advisor-msg-html">${formatAdvisorAnswerHtml(m.content)}</div>
+                     <div class="advisor-msg-foot">
+                       <button type="button" class="neu-pill-btn advisor-copy-btn" data-copy-advisor-idx="${idx}">复制回答</button>
+                     </div>
+                     ${
+                       followUps.length > 0
+                         ? `<div class="advisor-followups">
+                              ${followUps
+                                .map(
+                                  (q) =>
+                                    `<button type="button" class="chip advisor-followup-chip" data-advisor-followup="${escapeHtml(q)}" ${adv.loading ? 'disabled' : ''}>${escapeHtml(q)}</button>`
+                                )
+                                .join('')}
+                            </div>`
+                         : ''
+                     }
+                   </div>
+                 </div>
+               `;
+             })
+             .join('')}
+           ${
+             adv.loading
+               ? `<div class="advisor-msg-row is-assistant">
+                    <div class="neu-card-sm advisor-bubble assistant-bubble">
+                      <div class="advisor-typing">军师正在结合你的村庄与全服数据推演...</div>
+                    </div>
+                  </div>`
+               : ''
+           }
+         </div>`
+      : '';
+
+  const errorHtml = adv.error
+    ? `<div class="error-banner advisor-error-banner">${escapeHtml(adv.error)}</div>`
+    : '';
+
+  const inputBarHtml = isAuthed
+    ? `<textarea id="advisorPromptInput" class="neu-inset advisor-textarea" rows="1" maxlength="600" placeholder="问配兵、装备矿石优先级、部落战打法...（回车发送，Shift+回车换行）" ${adv.loading ? 'disabled' : ''}>${escapeHtml(adv.draft)}</textarea>
+       <button type="button" class="neu-btn neu-btn-elixir advisor-send-btn" id="btnSendAdvisorPrompt" ${adv.loading ? 'disabled' : ''}>${adv.loading ? '思考中' : '发送'}</button>`
+    : `<div class="neu-inset advisor-auth-gate">
+         <div class="advisor-auth-gate-text">登录 0 元邮箱云同步账号后，每天可免费向 AI 军师提问 8 次（防恶意刷接口保护免费额度）</div>
+         <button type="button" class="neu-btn neu-btn-gold" id="btnAdvisorGoLogin">去登录 / 免费注册</button>
+       </div>`;
+
+  body.innerHTML = `
+    <div class="advisor-modal-head">
+      <div class="advisor-head-left" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
+        <strong class="advisor-head-title">🧠 AI 首领军师</strong>
+        <span class="pill ${quotaToneCls} advisor-quota-pill" id="advisorQuotaPill">${escapeHtml(quotaText)}</span>
+      </div>
+      <div class="advisor-head-actions" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0">
+        <button type="button" class="neu-pill-btn ${adv.includeVillage && hasRealProfile ? 'active' : ''}" data-toggle-advisor-ctx title="切换是否带入当前村庄档案给 AI 军师">${!hasRealProfile ? '未导入档案' : adv.includeVillage ? `✓ 带入TH${escapeHtml(th)}档案` : '不带档案'}</button>
+        ${adv.messages.length > 0 ? '<button type="button" class="neu-pill-btn" id="btnClearAdvisorChat" title="清空当前对话记录">清空</button>' : ''}
+        <button type="button" class="neu-pill-btn" id="btnCloseModal" aria-label="关闭弹窗" title="关闭">×</button>
+      </div>
+    </div>
+    <div class="advisor-chat-scroll" id="advisorChatScroll">
+      ${presetsHtml}
+      ${welcomeHtml}
+      ${messagesHtml}
+      ${errorHtml}
+    </div>
+    <div class="advisor-input-bar">
+      ${inputBarHtml}
+    </div>
+  `;
+
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+
+  const scrollEl = document.getElementById('advisorChatScroll');
+  if (scrollEl && scrollToBottom) {
+    scrollEl.scrollTop = scrollEl.scrollHeight;
+  }
+
+  const promptEl = document.getElementById('advisorPromptInput');
+  if (promptEl && promptEl.value) {
+    promptEl.style.height = 'auto';
+    promptEl.style.height = `${Math.min(108, Math.max(40, promptEl.scrollHeight))}px`;
+  }
+}
+
+async function handleSendAdvisorQuestion({ presetId = '', question = '' } = {}) {
+  const adv = state.aiAdvisor;
+  const rawQuestion = typeof question === 'string' && question.trim() ? question : adv.draft;
+
+  if (!state.cloudSession?.accessToken) {
+    if (rawQuestion && rawQuestion.trim()) {
+      adv.draft = rawQuestion.trim();
+    }
+    showToast('请先登录云端邮箱账号后免费提问');
+    if (adv.open) {
+      renderAiAdvisorModal({ scrollToBottom: true });
+      const loginBtn = document.getElementById('btnAdvisorGoLogin');
+      if (loginBtn) loginBtn.focus();
+    }
+    return;
+  }
+
+  if (!isCloudSyncConfigured()) {
+    adv.error = '云端服务暂未配置，无法连接 AI 军师';
+    if (adv.open) renderAiAdvisorModal({ scrollToBottom: true });
+    return;
+  }
+
+  if (adv.loading) return;
+
+  const checked = validateAdvisorQuestion(rawQuestion, presetId);
+  if (!checked.ok) {
+    adv.error = checked.error || '请输入你想咨询的问题';
+    showToast(adv.error);
+    if (adv.open) renderAiAdvisorModal({ scrollToBottom: true });
+    return;
+  }
+
+  const history = sanitizeAdvisorHistory(adv.messages);
+  const fullVillageCtx = adv.includeVillage
+    ? buildVillageAdvisorContext(state.profile, getCurrentOfficialPlayer(), null)
+    : null;
+  const villageContext = fullVillageCtx?.hasProfile ? fullVillageCtx : null;
+  const metaContext = buildGlobalMetaAdvisorContext(state.globalMeta);
+
+  const authSeq = cloudAuthSeq;
+  const expectedUserId = state.cloudSession?.user?.id || '';
+  const reqSeq = ++adv.reqSeq;
+  const userMsgIdx = adv.messages.length;
+  adv.inFlightCount = (Number(adv.inFlightCount) || 0) + 1;
+  const hadOverlapAtStart = adv.inFlightCount > 1;
+  adv.error = '';
+  adv.draft = '';
+  adv.loading = true;
+  adv.messages = [...adv.messages, { role: 'user', content: checked.text }];
+  if (adv.open) {
+    renderAiAdvisorModal({ scrollToBottom: true });
+  }
+
+  try {
+    const res = await withCloudAuthRetry((session) =>
+      askAiAdvisor(session, {
+        preset: presetId || '',
+        question: checked.text,
+        history,
+        villageContext,
+        metaContext
+      })
+    );
+    if (!isCurrentCloudAuth(authSeq, expectedUserId)) return;
+    if (reqSeq !== adv.reqSeq) {
+      // 旧请求滞后返回：不采用旧配额快照防止覆盖新请求余额，直接重查权威余额
+      refreshAiAdvisorQuota({ force: true });
+      return;
+    }
+    if (res?.quota && typeof res.quota === 'object') {
+      adv.quotaSeq = (Number(adv.quotaSeq) || 0) + 1;
+      adv.quotaLoading = false;
+      adv.quota = res.quota;
+      syncAiAdvisorQuotaPill();
+    }
+    if (hadOverlapAtStart || (Number(adv.inFlightCount) || 0) > 1) {
+      // 存在清空后的并发重叠请求：再向服务端校准一次最终权威余额
+      refreshAiAdvisorQuota({ force: true });
+    }
+    const answerText = String(res?.answer || '').trim() || '军师暂时没有返回有效内容，请换个方式再问一次。';
+    adv.messages = [
+      ...adv.messages,
+      {
+        role: 'assistant',
+        content: answerText,
+        followUps: Array.isArray(res?.followUps) ? res.followUps : [],
+        model: res?.model || ''
+      }
+    ];
+  } catch (err) {
+    if (!isCurrentCloudAuth(authSeq, expectedUserId)) return;
+    if (reqSeq !== adv.reqSeq) {
+      refreshAiAdvisorQuota({ force: true });
+      return;
+    }
+    if (err?.quota && typeof err.quota === 'object') {
+      adv.quotaSeq = (Number(adv.quotaSeq) || 0) + 1;
+      adv.quotaLoading = false;
+      adv.quota = err.quota;
+      syncAiAdvisorQuotaPill();
+    }
+    const shouldForceRefreshQuota =
+      hadOverlapAtStart ||
+      (Number(adv.inFlightCount) || 0) > 1 ||
+      err?.code === 'timeout' ||
+      (Number(err?.status) >= 500 && err?.refunded !== true);
+    if (shouldForceRefreshQuota) {
+      refreshAiAdvisorQuota({ force: true });
+    }
+    // 标记失败消息并恢复草稿，避免失败问题污染下一轮对话历史且便于直接重试
+    if (adv.messages[userMsgIdx] && adv.messages[userMsgIdx].role === 'user') {
+      adv.messages = adv.messages.map((m, idx) =>
+        idx === userMsgIdx ? { ...m, failed: true } : m
+      );
+    }
+    if (!adv.draft) {
+      adv.draft = checked.text;
+    }
+    adv.error = err?.message || 'AI 军师暂时开小差了，请稍后重试';
+    showToast(adv.error);
+  } finally {
+    adv.inFlightCount = Math.max(0, (Number(adv.inFlightCount) || 0) - 1);
+    if (reqSeq === adv.reqSeq && isCurrentCloudAuth(authSeq, expectedUserId)) {
+      adv.loading = false;
+      if (adv.open) {
+        renderAiAdvisorModal({ scrollToBottom: true });
+      }
+    }
+  }
+}
+
+function openAiAdvisorModal({ presetId = '' } = {}) {
+  state.openArmyModalId = null;
+  state.aiAdvisor.open = true;
+  state.aiAdvisor.error = '';
+  renderAiAdvisorModal({ scrollToBottom: true });
+
+  const cachedDate = String(state.aiAdvisor.quota?.usage_date || '').trim();
+  const isStaleDay = Boolean(cachedDate && cachedDate !== getTodayBeijingDateStr());
+  if (state.cloudSession?.accessToken && (!state.aiAdvisor.quota || isStaleDay)) {
+    refreshAiAdvisorQuota({ force: isStaleDay });
+  }
+
+  if (presetId) {
+    const preset = AI_ADVISOR_PRESETS.find((p) => p.id === presetId);
+    if (preset) {
+      if (state.cloudSession?.accessToken) {
+        handleSendAdvisorQuestion({ presetId: preset.id, question: preset.prompt });
+      } else {
+        state.aiAdvisor.draft = preset.prompt || '';
+        showToast('请先登录云端邮箱账号后免费提问');
+        renderAiAdvisorModal({ scrollToBottom: true });
+      }
+    }
+  }
+}
+
 function closePreviewModal() {
   state.openArmyModalId = null;
+  state.aiAdvisor.open = false;
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
   modal.classList.add('hidden');
-  body.classList.remove('modal-panel-wide', 'modal-panel-army', 'modal-panel-poster', 'modal-panel-news');
+  body.classList.remove('modal-panel-wide', 'modal-panel-army', 'modal-panel-poster', 'modal-panel-news', 'modal-panel-advisor');
   document.body.style.overflow = '';
 }
 
@@ -11249,6 +11653,90 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#btnOpenNewsModal') || e.target.closest('#btnTopNews')) {
     state.newsPage = 1;
     openNewsModal();
+    return;
+  }
+
+  if (e.target.closest('#btnTopAiAdvisor')) {
+    openAiAdvisorModal();
+    return;
+  }
+
+  if (e.target.closest('#btnDiagnoseMyVillage')) {
+    openAiAdvisorModal({ presetId: 'diagnose_village' });
+    return;
+  }
+
+  const openAdvisorPresetBtn = e.target.closest('[data-open-advisor-preset]');
+  if (openAdvisorPresetBtn) {
+    openAiAdvisorModal({ presetId: openAdvisorPresetBtn.dataset.openAdvisorPreset || '' });
+    return;
+  }
+
+  if (e.target.closest('[data-toggle-advisor-ctx]')) {
+    state.aiAdvisor.includeVillage = !state.aiAdvisor.includeVillage;
+    renderAiAdvisorModal();
+    return;
+  }
+
+  if (e.target.closest('#btnClearAdvisorChat')) {
+    const hadInFlight = Boolean(state.aiAdvisor.loading);
+    state.aiAdvisor.reqSeq += 1;
+    state.aiAdvisor.loading = false;
+    state.aiAdvisor.messages = [];
+    state.aiAdvisor.error = '';
+    renderAiAdvisorModal();
+    if (hadInFlight && state.cloudSession?.accessToken) {
+      refreshAiAdvisorQuota({ force: true });
+    }
+    return;
+  }
+
+  if (e.target.closest('#btnAdvisorGoLogin')) {
+    closePreviewModal();
+    state.activeTab = 'village';
+    state.villageSubTab = 'vault';
+    persistState();
+    renderCurrentView();
+    requestAnimationFrame(() => {
+      const emailEl = document.getElementById('cloudEmailInput');
+      if (emailEl) {
+        emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        emailEl.focus({ preventScroll: true });
+      }
+    });
+    return;
+  }
+
+  if (e.target.closest('#btnSendAdvisorPrompt')) {
+    handleSendAdvisorQuestion();
+    return;
+  }
+
+  const advisorPresetBtn = e.target.closest('[data-advisor-preset]');
+  if (advisorPresetBtn && !advisorPresetBtn.disabled) {
+    const presetId = advisorPresetBtn.dataset.advisorPreset || '';
+    const preset = AI_ADVISOR_PRESETS.find((p) => p.id === presetId);
+    handleSendAdvisorQuestion({
+      presetId,
+      question: preset?.prompt || advisorPresetBtn.textContent.trim()
+    });
+    return;
+  }
+
+  const advisorFollowupBtn = e.target.closest('[data-advisor-followup]');
+  if (advisorFollowupBtn && !advisorFollowupBtn.disabled) {
+    const followQ = advisorFollowupBtn.dataset.advisorFollowup || '';
+    handleSendAdvisorQuestion({ question: followQ });
+    return;
+  }
+
+  const copyAdvisorBtn = e.target.closest('[data-copy-advisor-idx]');
+  if (copyAdvisorBtn) {
+    const idx = Number(copyAdvisorBtn.dataset.copyAdvisorIdx);
+    const msg = state.aiAdvisor.messages[idx];
+    if (msg?.content) {
+      copyText(appendShareFooter(msg.content), '军师建议已复制，可直接发群！');
+    }
     return;
   }
 
@@ -12936,10 +13424,21 @@ document.addEventListener('change', (e) => {
   }
 });
 
-// 键盘 ESC 关闭预览弹窗 & 回车/空格打开聚焦配兵详情
+// 键盘 ESC 关闭预览弹窗 & 回车发送 AI 军师提问 & 回车/空格打开聚焦配兵详情
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closePreviewModal();
+    return;
+  }
+  if (
+    e.target?.id === 'advisorPromptInput' &&
+    e.key === 'Enter' &&
+    !e.shiftKey &&
+    !e.isComposing &&
+    !state.isComposing
+  ) {
+    e.preventDefault();
+    handleSendAdvisorQuestion();
     return;
   }
   if ((e.key === 'Enter' || e.key === ' ') && e.target?.matches?.('.army-card-clickzone[data-open-army-detail]')) {
@@ -13080,6 +13579,10 @@ document.addEventListener('input', (e) => {
     state.cloud.emailDraft = t.value;
   } else if (t.id === 'cloudPasswordInput') {
     state.cloud.passwordDraft = t.value;
+  } else if (t.id === 'advisorPromptInput') {
+    state.aiAdvisor.draft = t.value;
+    t.style.height = 'auto';
+    t.style.height = `${Math.min(108, Math.max(40, t.scrollHeight))}px`;
   } else if (t.id === 'rangeSpearDps') {
     state.equipCalc.championDps = Number(t.value);
     const lbl = document.getElementById('spearDpsLabel');
