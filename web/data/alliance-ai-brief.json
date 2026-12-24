@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T07:19:11.401Z",
+  "updatedAt": "2026-12-24T07:24:55.308Z",
   "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2026-12-24",
@@ -37,6 +37,30 @@
       "focusTag": "优势平推",
       "tip": "我方高本基数占优，整体实力领先，首轮进攻务必全力追求三星高价值目标。高本主力优先压制敌方核心防线，中低本紧跟节奏清边，确保建立比分优势。",
       "updatedAt": "2026-12-24T07:19:11.401Z"
+    },
+    "#2J9JYQG8L": {
+      "warStartTime": "20261224T121846.000Z",
+      "preparationStartTime": "20261223T131846.000Z",
+      "opponentName": "Spongebob",
+      "focusTag": "优势平推",
+      "tip": "我方高本战力与英雄等级占优，首轮进攻务必全力追求三星。高本全清对方主力，留出主力部队处理残局。",
+      "updatedAt": "2026-12-24T07:24:55.308Z"
+    },
+    "#2RYPGJ90Y": {
+      "warStartTime": "20261224T100657.000Z",
+      "preparationStartTime": "20261223T110657.000Z",
+      "opponentName": "3 con cu",
+      "focusTag": "优势平推",
+      "tip": "本局整体本位压制，一号位主力直接硬解敌方高本阵型。高本成员务必稳拿三星，次轮全员清边防漏星。",
+      "updatedAt": "2026-12-24T07:24:55.308Z"
+    },
+    "#2JLULVYUR": {
+      "warStartTime": "20261224T140626.000Z",
+      "preparationStartTime": "20261223T150626.000Z",
+      "opponentName": "Rai king",
+      "focusTag": "拼细节",
+      "tip": "本场均本与装备劣势，首轮必须追求极致的高破与全清。主力高本优先收割对位三星，中低本严禁盲目探路，确保容错率。",
+      "updatedAt": "2026-12-24T07:24:55.308Z"
     }
   }
 }
