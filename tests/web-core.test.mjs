@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { SAMPLE_EXPORT_JSON, parseVillageExportJson } from '../web/js/core/village-parser.js';
 import { calcEarthquakeDamage, calculatePlan } from '../web/js/core/zap-quake.js';
@@ -14,6 +17,11 @@ import {
   buildStableArmyId,
   fetchWarReportArmies
 } from '../scripts/sync-live-armies.mjs';
+import {
+  transformClanProfileAndMembers,
+  transformCurrentWar,
+  transformRaidSeason
+} from '../scripts/sync-alliance-live.mjs';
 import { GLOBAL_ARMIES } from '../web/js/data/game-data.js';
 
 test('village-parser: accurately parses real TH19 JSON structure (900000xx equipment, 6 heroes, timers, weak defense)', () => {
@@ -403,4 +411,143 @@ test('sync-live-armies: stable content-hash IDs stay invariant across order, ran
   } finally {
     globalThis.fetch = origFetch;
   }
+});
+
+test('alliance-clans: contains all 13 verified brother clans with unique #tags', () => {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const clans = JSON.parse(fs.readFileSync(path.resolve(dir, '../web/data/alliance-clans.json'), 'utf8'));
+  assert.equal(clans.length, 13);
+  const tags = new Set();
+  for (const c of clans) {
+    assert.ok(c.name && c.name.trim().length > 0);
+    assert.match(c.tag, /^#[0-9A-Z]+$/);
+    assert.ok(!tags.has(c.tag), `Duplicate tag ${c.tag}`);
+    tags.add(c.tag);
+  }
+  assert.ok(clans.some((c) => c.name === '梦回大唐' && c.tag === '#2RUUUJ8JJ'));
+  assert.ok(clans.some((c) => c.name === 'AWPT WARRlOR' && c.tag === '#2VGYV22V'));
+  assert.ok(clans.some((c) => c.name === '绵雨不落长安' && c.tag === '#2JYLU0Y2G'));
+
+  const live = JSON.parse(fs.readFileSync(path.resolve(dir, '../web/data/alliance-live.json'), 'utf8'));
+  assert.equal(live.clanCount, 13);
+  assert.equal(Object.keys(live.clans || {}).length, 13);
+  for (const c of clans) {
+    assert.ok(live.clans[c.tag], `Missing ${c.tag} in alliance-live.json`);
+  }
+});
+
+test('sync-alliance-live: transformClanProfileAndMembers computes sorted donations and zero-received safely', () => {
+  const res = transformClanProfileAndMembers({
+    tag: '2ruuuj8jj',
+    name: '梦回大唐',
+    clanLevel: 26,
+    members: 3,
+    clanPoints: 48200,
+    warWins: 365,
+    warWinStreak: 9,
+    isWarLogPublic: true,
+    warLeague: { name: 'Master League I' },
+    badgeUrls: { small: 'https://example.com/badge.png' },
+    memberList: [
+      { tag: '#A1', name: '甲', role: 'member', townHallLevel: 18, trophies: 5100, clanRank: 2, donations: 0, donationsReceived: 0 },
+      { tag: '#A2', name: '乙', role: 'coLeader', townHallLevel: 19, trophies: 5600, clanRank: 1, donations: 3500, donationsReceived: 0 },
+      { tag: '#A3', name: '丙', role: 'leader', townHallLevel: 19, trophies: 5400, clanRank: 3, donations: 2400, donationsReceived: 1200 }
+    ]
+  });
+
+  assert.equal(res.tag, '#2RUUUJ8JJ');
+  assert.equal(res.clanLevel, 26);
+  assert.equal(res.totalDonations, 5900);
+  assert.equal(res.totalReceived, 1200);
+  assert.equal(res.members.length, 3);
+  assert.equal(res.members[0].name, '乙');
+  assert.equal(res.members[0].roleLabel, '副首领');
+  assert.equal(res.members[0].ratioLabel, '纯捐无收');
+  assert.equal(res.members[1].name, '丙');
+  assert.equal(res.members[1].ratio, 2);
+  assert.equal(res.members[1].ratioLabel, '2.00');
+  assert.equal(res.members[2].name, '甲');
+  assert.equal(res.members[2].ratio, 0);
+  assert.equal(res.members[2].ratioLabel, '0.00');
+});
+
+test('sync-alliance-live: transformCurrentWar extracts live score and sorted unattackedMembers', () => {
+  const war = transformCurrentWar({
+    state: 'inWar',
+    teamSize: 15,
+    attacksPerMember: 2,
+    startTime: '20261224T010000.000Z',
+    endTime: '20261225T010000.000Z',
+    clan: {
+      tag: '#2RUUUJ8JJ',
+      name: '梦回大唐',
+      stars: 39,
+      destructionPercentage: 93.467,
+      attacks: 25,
+      members: [
+        { tag: '#P2', name: '二号', townhallLevel: 19, mapPosition: 2, attacks: [{ stars: 3 }] },
+        { tag: '#P1', name: '一号', townhallLevel: 19, mapPosition: 1, attacks: [{ stars: 3 }, { stars: 2 }] },
+        { tag: '#P5', name: '五号', townhallLevel: 18, mapPosition: 5 }
+      ]
+    },
+    opponent: {
+      tag: '#OPP',
+      name: '对手部落',
+      stars: 36,
+      destructionPercentage: 89.1,
+      attacks: 27
+    }
+  });
+
+  assert.equal(war.state, 'inWar');
+  assert.equal(war.totalPossibleAttacks, 30);
+  assert.equal(war.clan.stars, 39);
+  assert.equal(war.clan.destructionPercentage, 93.47);
+  assert.equal(war.clan.remainingAttacks, 5);
+  assert.equal(war.opponent.remainingAttacks, 3);
+  assert.equal(war.unattackedMembers.length, 2);
+  assert.deepEqual(
+    war.unattackedMembers.map((m) => `${m.mapPosition}:${m.name}:${m.attacksUsed}/${m.attacksRemaining}`),
+    ['2:二号:1/1', '5:五号:0/2']
+  );
+
+  // notInWar 边界不返回残留成员
+  const idle = transformCurrentWar({ state: 'notInWar' });
+  assert.equal(idle.state, 'notInWar');
+  assert.deepEqual(idle.unattackedMembers, []);
+});
+
+test('sync-alliance-live: transformRaidSeason calculates remainingAttacks and estimatedMedals', () => {
+  const raid = transformRaidSeason({
+    items: [
+      {
+        state: 'ongoing',
+        startTime: '20261218T070000.000Z',
+        endTime: '20261221T070000.000Z',
+        capitalTotalLoot: 1420000,
+        raidsCompleted: 16,
+        totalAttacks: 240,
+        enemyDistrictsDestroyed: 98,
+        offensiveReward: 220,
+        defensiveReward: 310,
+        members: [
+          { tag: '#M1', name: '大侠', attacks: 4, attackLimit: 5, bonusAttackLimit: 1, capitalResourcesLooted: 21500 },
+          { tag: '#M2', name: '满刀王', attacks: 6, attackLimit: 5, bonusAttackLimit: 1, capitalResourcesLooted: 36800 }
+        ]
+      }
+    ]
+  });
+
+  assert.ok(raid);
+  assert.equal(raid.state, 'ongoing');
+  assert.equal(raid.estimatedMedals, 220 * 6 + 310);
+  assert.equal(raid.participantCount, 2);
+  assert.equal(raid.unfinishedCount, 1);
+  assert.equal(raid.members[0].name, '满刀王');
+  assert.equal(raid.members[0].remainingAttacks, 0);
+  assert.equal(raid.members[1].name, '大侠');
+  assert.equal(raid.members[1].totalAttackLimit, 6);
+  assert.equal(raid.members[1].remainingAttacks, 2);
+
+  assert.equal(transformRaidSeason({ items: [] }), null);
 });

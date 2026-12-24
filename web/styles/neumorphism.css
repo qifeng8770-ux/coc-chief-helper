@@ -204,17 +204,17 @@ a {
   width: 100%;
   min-height: 100vh;
   display: flex;
-  max-width: 1320px;
+  max-width: 1520px;
   margin: 0 auto;
 }
 
 .side-rail {
-  width: 268px;
+  width: 208px;
   flex-shrink: 0;
-  padding: 28px 20px;
+  padding: 18px 12px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   position: sticky;
   top: 0;
   height: 100vh;
@@ -223,8 +223,8 @@ a {
 .brand-block {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 6px 4px;
+  gap: 10px;
+  padding: 4px 2px;
 }
 
 .brand-emblem {
@@ -232,18 +232,18 @@ a {
 }
 
 .brand-emblem svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 
 .brand-name {
-  font-size: 18px;
+  font-size: 16.5px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .brand-sub {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-muted);
   font-weight: 500;
 }
@@ -251,19 +251,19 @@ a {
 .rail-nav {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 13px 16px;
-  border-radius: 16px;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-soft);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.16s ease;
@@ -271,8 +271,8 @@ a {
 }
 
 .nav-item svg {
-  width: 19px;
-  height: 19px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
@@ -290,15 +290,15 @@ a {
 
 .rail-profile {
   margin-top: auto;
-  padding: 16px;
-  font-size: 12.5px;
+  padding: 12px;
+  font-size: 12px;
   color: var(--text-soft);
 }
 
 .rail-profile-title {
   font-weight: 700;
   color: var(--text);
-  margin-bottom: 6px;
+  margin-bottom: 5px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -307,16 +307,16 @@ a {
 .main-stage {
   flex: 1;
   min-width: 0;
-  padding: 24px 28px 64px;
+  padding: 16px 22px 44px;
 }
 
 .top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 58px;
-  margin-bottom: 24px;
+  gap: 14px;
+  min-height: 46px;
+  margin-bottom: 12px;
 }
 
 .top-bar-left {
@@ -383,11 +383,11 @@ a {
 /* ==================== 筛选条与胶囊 ==================== */
 
 .filter-shell {
-  padding: 18px 20px;
-  margin-bottom: 22px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 9px;
 }
 
 .search-wrap {
@@ -549,9 +549,9 @@ a {
 }
 
 .news-ticker {
-  margin-bottom: 14px;
-  padding: 10px 14px;
-  border-radius: 16px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 15px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -721,8 +721,46 @@ a {
 
 .grid-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+
+@media (min-width: 1040px) and (max-width: 1359px) {
+  .grid-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+@media (min-width: 1360px) {
+  .grid-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .army-card {
+    padding: 13px;
+    gap: 8px;
+  }
+
+  .army-card-actions {
+    gap: 6px;
+  }
+
+  .army-detail-btn {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .army-card-actions .primary-link {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
+  .army-card-actions .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
 }
 
 .search-toolbar {
@@ -1347,14 +1385,14 @@ a {
 .calc-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: 22px;
+  gap: 14px;
   align-items: start;
 }
 
 .calc-grid-3 {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: 20px 22px;
+  gap: 14px;
   align-items: start;
 }
 
@@ -1501,15 +1539,15 @@ a {
 .two-col {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 22px;
+  gap: 14px;
   align-items: start;
 }
 
 .panel-card {
-  padding: 22px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 11px;
 }
 
 .panel-head {
@@ -2139,9 +2177,9 @@ a {
 
 .subtab-bar {
   display: grid;
-  gap: 8px;
-  padding: 10px;
-  margin-bottom: 18px;
+  gap: 7px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
   border-radius: var(--radius-lg);
   min-width: 0;
 }
@@ -2628,10 +2666,217 @@ a {
 
 /* ==================== 部落情报与首领管理台 ==================== */
 
+.alliance-switcher-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-lg);
+}
+
+.alliance-switcher-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.alliance-clan-select {
+  height: 38px;
+  font-size: 13px;
+  padding: 0 11px;
+  min-width: 0;
+}
+
+.alliance-sync-pill {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.alliance-setup-banner {
+  padding: 12px 14px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #F5F8FE, #E8EFFC);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+  line-height: 1.55;
+}
+
+.alliance-setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.alliance-setup-pill-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #F5F8FE, #EAF0FA);
+  border: 1px solid rgba(37, 99, 235, 0.18);
+  box-shadow: var(--shadow-out-sm);
+  cursor: pointer;
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--text-soft);
+  transition: transform 0.12s ease;
+}
+
+.alliance-setup-pill-bar:active {
+  box-shadow: var(--shadow-in-sm);
+}
+
+.alliance-setup-pill-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.alliance-setup-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+
+.alliance-setup-steps {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+  line-height: 1.55;
+}
+
+.alliance-setup-steps ol {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.alliance-setup-steps code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(37, 99, 235, 0.1);
+  color: #1E40AF;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* 兄弟部落实时战况比分卡 & 周末都城突袭 */
+.live-war-vs-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+}
+
+.live-war-side {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.live-war-side.opponent {
+  text-align: right;
+  align-items: flex-end;
+}
+
+.live-war-clan-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.live-war-score-big {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.live-war-side.opponent .live-war-score-big {
+  color: var(--text-soft);
+}
+
+.live-war-meta-line {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.live-war-vs-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #F6F9FD, #E4EAF3);
+  border: var(--border-glow);
+  box-shadow: var(--shadow-out-sm);
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--sapphire);
+}
+
+.unattacked-box {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(225, 29, 72, 0.06);
+  border: 1px solid rgba(225, 29, 72, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.unattacked-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.live-role-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(100, 116, 139, 0.12);
+  color: var(--text-soft);
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-left: 4px;
+}
+
 .intel-stack {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -2929,10 +3174,10 @@ a {
   width: 100%;
   max-width: 100%;
   overflow: auto;
-  max-height: min(68vh, 640px);
+  max-height: min(74vh, 720px);
   overscroll-behavior: auto;
   -webkit-overflow-scrolling: touch;
-  border-radius: 16px;
+  border-radius: 14px;
   background: #EEF2F8;
   box-shadow: var(--shadow-in-sm);
   border: 1px solid rgba(255, 255, 255, 0.72);
@@ -2956,7 +3201,7 @@ a {
   color: var(--text-soft);
   font-size: 11.5px;
   font-weight: 750;
-  padding: 10px 10px;
+  padding: 8px 9px;
   text-align: right;
   white-space: nowrap;
   cursor: pointer;
@@ -2984,7 +3229,7 @@ a {
 }
 
 .pro-data-table tbody td {
-  padding: 9px 10px;
+  padding: 7px 9px;
   text-align: right;
   white-space: nowrap;
   border-bottom: 1px solid rgba(148, 163, 184, 0.16);
@@ -3745,14 +3990,20 @@ a {
   }
 
   .main-stage {
-    padding: calc(14px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+    padding: calc(10px + env(safe-area-inset-top)) 10px calc(76px + env(safe-area-inset-bottom));
   }
 
   .top-bar {
-    min-height: 44px;
-    margin-bottom: 14px;
-    gap: 10px;
+    min-height: 40px;
+    margin-bottom: 8px;
+    gap: 8px;
     align-items: center;
+  }
+
+  .news-ticker {
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    border-radius: 13px;
   }
 
   .top-bar-left {
@@ -3789,10 +4040,10 @@ a {
   }
 
   .filter-shell {
-    padding: 12px 14px;
-    margin-bottom: 14px;
-    gap: 10px;
-    border-radius: 20px;
+    padding: 9px 10px;
+    margin-bottom: 10px;
+    gap: 7px;
+    border-radius: 18px;
   }
 
   .search-wrap {
@@ -3828,11 +4079,11 @@ a {
 
   .grid-cards {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 12px;
   }
 
   .neu-card {
-    border-radius: 22px;
+    border-radius: 18px;
   }
 
   .layout-thumb-box {
@@ -3872,7 +4123,12 @@ a {
   .army-card,
   .panel-card,
   .calc-result-hero {
-    padding: 14px;
+    padding: 11px 12px;
+    gap: 9px;
+    border-radius: 18px;
+  }
+
+  .intel-stack {
     gap: 10px;
   }
 
@@ -3964,13 +4220,13 @@ a {
     right: 10px;
     max-width: 500px;
     margin: 0 auto;
-    bottom: calc(10px + env(safe-area-inset-bottom));
+    bottom: calc(6px + env(safe-area-inset-bottom));
     z-index: 60;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 4px;
-    padding: 6px 8px;
-    border-radius: 22px;
+    padding: 4px 6px;
+    border-radius: 18px;
     background: rgba(237, 241, 247, 0.94);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -4020,8 +4276,8 @@ a {
 
   /* 移动端顶部子标签严整 CSS Grid（废除截断横滑） */
   .subtab-bar {
-    padding: 8px;
-    margin-bottom: 14px;
+    padding: 6px 8px;
+    margin-bottom: 10px;
     gap: 6px;
   }
 
@@ -4086,7 +4342,7 @@ a {
   }
 
   .stat-tile {
-    padding: 10px 8px;
+    padding: 8px 10px;
   }
 
   .stat-tile-val {
@@ -4354,7 +4610,7 @@ a {
 /* 华为 Pura X 1:1 外屏 / 超窄屏（<= 380px）：收紧顶栏防止挤压标题 */
 @media (max-width: 380px) {
   .main-stage {
-    padding: calc(10px + env(safe-area-inset-top)) 10px calc(84px + env(safe-area-inset-bottom));
+    padding: calc(8px + env(safe-area-inset-top)) 8px calc(74px + env(safe-area-inset-bottom));
   }
 
   .page-heading {
@@ -4609,6 +4865,31 @@ a {
   .army-modal-sub-actions .neu-btn {
     width: 100%;
     padding: 0 8px;
+  }
+
+  .alliance-switcher-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    padding: 9px 11px;
+    margin-bottom: 12px;
+  }
+
+  .alliance-sync-pill {
+    grid-column: 1 / -1;
+    justify-self: flex-start;
+  }
+
+  .live-war-vs-grid {
+    padding: 10px;
+    gap: 6px;
+  }
+
+  .live-war-clan-name {
+    font-size: 13px;
+  }
+
+  .live-war-score-big {
+    font-size: 18px;
   }
 }
 

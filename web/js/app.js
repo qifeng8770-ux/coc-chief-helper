@@ -4,26 +4,26 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-1';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-1';
+} from './data/game-data.js?v=20261224-2';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-2';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson
-} from './core/village-parser.js?v=20261224-1';
+} from './core/village-parser.js?v=20261224-2';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-1';
+} from './core/zap-quake.js?v=20261224-2';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-1';
-import { parseShareLink } from './core/link-parser.js?v=20261224-1';
+} from './core/upgrade-advisor.js?v=20261224-2';
+import { parseShareLink } from './core/link-parser.js?v=20261224-2';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -35,7 +35,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-1';
+} from './core/coc-calculators.js?v=20261224-2';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -68,8 +68,8 @@ import {
   parseDonationImportText,
   analyzeDonations,
   formatDonationReportText
-} from './core/clan-intel.js?v=20261224-1';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-1';
+} from './core/clan-intel.js?v=20261224-2';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-2';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -601,6 +601,9 @@ const state = {
   syncMeta: { source: '内置精选', updatedAt: '待云端首次同步' },
   officialNews: [],
   newsUpdatedAt: '',
+  allianceClans: [],
+  allianceLive: null,
+  showAllianceSetupGuide: false,
   statsUpdatedAt: '',
   troopBalanceMap: {},
   equipmentBalanceMap: {},
@@ -937,6 +940,40 @@ async function loadOfficialNews() {
     }
   } catch (err) {
     // 忽略无公告文件
+  }
+}
+
+async function loadAllianceData() {
+  try {
+    const [clansRes, liveRes] = await Promise.allSettled([
+      fetch('./data/alliance-clans.json', { cache: 'no-cache' }),
+      fetch('./data/alliance-live.json', { cache: 'no-cache' })
+    ]);
+    let changed = false;
+    if (clansRes.status === 'fulfilled' && clansRes.value.ok) {
+      const list = await clansRes.value.json();
+      if (Array.isArray(list)) {
+        state.allianceClans = list
+          .filter((c) => c && typeof c === 'object' && c.tag)
+          .map((c) => ({
+            name: String(c.name || c.tag).trim(),
+            tag: normalizeTag(c.tag)
+          }));
+        changed = true;
+      }
+    }
+    if (liveRes.status === 'fulfilled' && liveRes.value.ok) {
+      const live = await liveRes.value.json();
+      if (live && typeof live === 'object') {
+        state.allianceLive = live;
+        changed = true;
+      }
+    }
+    if (changed && state.activeTab === 'clan') {
+      renderCurrentView();
+    }
+  } catch (err) {
+    // 静默忽略离线或文件缺失
   }
 }
 
@@ -3235,6 +3272,279 @@ function renderCwlArchiveCard(cwl) {
     </div>
   `;
 }
+function getActiveAllianceClanTag() {
+  if (state.clanSubTab === 'war') {
+    return normalizeTag(state.intel.warSearchTag || state.clanTag);
+  }
+  return normalizeTag(state.clanTag || state.intel.warSearchTag);
+}
+
+function getActiveClanLive() {
+  const live = state.allianceLive;
+  if (!live || !live.clans || typeof live.clans !== 'object') return null;
+  const tag = getActiveAllianceClanTag();
+  if (!tag) return null;
+  return live.clans[tag] || null;
+}
+
+function formatAllianceUpdatedAt(isoStr) {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return String(isoStr).slice(0, 16);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function renderAllianceSetupStepsHtml() {
+  return `
+    <div class="neu-inset alliance-setup-steps">
+      <strong style="color:var(--text)">3 步免费开启 13 个兄弟部落每 2 小时自动同步（0 元 GitHub Actions）：</strong>
+      <ol>
+        <li>登录官方开发者后台 <code>developer.clashofclans.com</code> 新建 Key，白名单 IP 填写 RoyaleAPI 代理固定出口 IP <code>45.79.218.79</code>。</li>
+        <li>打开本仓库 GitHub → <code>Settings</code> → <code>Secrets and variables</code> → <code>Actions</code> → <code>New repository secret</code>，名称填 <code>COC_API_TOKEN</code> 并粘贴 Token。</li>
+        <li>切到仓库 <code>Actions</code> 页运行一次 <code>Sync Alliance Live Data</code> 即可立即同步（之后每 2 小时自动拉取全员捐兵、部落战直播与周末都城 6 刀）。</li>
+      </ol>
+    </div>
+  `;
+}
+
+function formatLiveWarRemindText(clanLive) {
+  const cw = clanLive?.currentWar;
+  if (!cw) return '';
+  const ownName = cw.clan?.name || clanLive.name || clanLive.tag;
+  const oppName = cw.opponent?.name || '对手部落';
+  const lines = [
+    `【部落战实时催刀】${ownName} vs ${oppName}（${cw.teamSize}v${cw.teamSize}）`,
+    `当前比分：${cw.clan?.stars ?? 0}★ (${cw.clan?.destructionPercentage ?? 0}%) : ${cw.opponent?.stars ?? 0}★ (${cw.opponent?.destructionPercentage ?? 0}%)`,
+    `我方剩余出刀：${cw.clan?.remainingAttacks ?? 0} / ${cw.totalPossibleAttacks ?? 0} 刀`
+  ];
+  const unattacked = Array.isArray(cw.unattackedMembers) ? cw.unattackedMembers : [];
+  if (unattacked.length === 0) {
+    lines.push('全员已出完刀，辛苦大家！');
+  } else {
+    lines.push(`尚未出完刀名单（${unattacked.length} 人）：`);
+    unattacked.forEach((m) => {
+      lines.push(`#${m.mapPosition} ${m.name}（TH${m.townHallLevel || '?'}）· 剩 ${m.attacksRemaining} 刀`);
+    });
+  }
+  return lines.join('\n');
+}
+
+function formatRaidRemindText(clanLive) {
+  const rw = clanLive?.raidWeekend;
+  if (!rw) return '';
+  const clanName = clanLive.name || clanLive.tag;
+  const members = Array.isArray(rw.members) ? rw.members : [];
+  const unfinished = members
+    .filter((m) => m.remainingAttacks > 0)
+    .sort((a, b) => b.remainingAttacks - a.remainingAttacks || a.capitalResourcesLooted - b.capitalResourcesLooted);
+  const lines = [
+    `【周末都城突袭催刀榜】${clanName}`,
+    `总掠夺：${Number(rw.capitalTotalLoot || 0).toLocaleString()} 都城币 · 总出刀：${rw.totalAttacks || 0} 刀 · 预估突袭奖章：${Number(rw.estimatedMedals || 0).toLocaleString()}`
+  ];
+  if (unfinished.length === 0) {
+    lines.push('已参战成员全部打满 6 刀，感谢兄弟们！');
+  } else {
+    lines.push(`未打满成员（${unfinished.length} 人）：`);
+    unfinished.forEach((m, idx) => {
+      lines.push(`${idx + 1}. ${m.name}：已打 ${m.attacks}/${m.totalAttackLimit} 刀（剩 ${m.remainingAttacks} 刀 · 掠夺 ${Number(m.capitalResourcesLooted || 0).toLocaleString()}）`);
+    });
+  }
+  return lines.join('\n');
+}
+
+function renderAllianceLiveWarAndRaidBlock() {
+  const live = state.allianceLive;
+  if (!live) return '';
+
+  if (!live.configured) {
+    return `
+      <div>
+        <button type="button" class="alliance-setup-pill-bar" id="btnToggleAllianceSetup" aria-expanded="${state.showAllianceSetupGuide ? 'true' : 'false'}">
+          <span class="alliance-setup-pill-left">
+            <span class="pill pill-sapphire">0元云端同步</span>
+            <span class="alliance-setup-pill-text">配置免费 COC_API_TOKEN 解锁 13 部落实时战况、都城 6 刀与捐兵</span>
+          </span>
+          <span style="font-size:11.5px;font-weight:800;color:var(--sapphire);flex-shrink:0">${state.showAllianceSetupGuide ? '收起 ▲' : '3步配置 ▼'}</span>
+        </button>
+        ${state.showAllianceSetupGuide ? renderAllianceSetupStepsHtml() : ''}
+      </div>
+    `;
+  }
+
+  const clanLive = getActiveClanLive();
+  if (!clanLive) return '';
+
+  const parts = [];
+  const cw = clanLive.currentWar;
+  if (cw && (cw.state === 'inWar' || cw.state === 'preparation')) {
+    const isPrep = cw.state === 'preparation';
+    const unattacked = Array.isArray(cw.unattackedMembers) ? cw.unattackedMembers : [];
+    const updText = formatAllianceUpdatedAt(live.updatedAt);
+
+    parts.push(`
+      <div class="neu-card panel-card">
+        <div class="panel-head">
+          <div style="min-width:0">
+            <h3 class="panel-title">兄弟部落实时战况 · ${escapeHtml(clanLive.name || clanLive.tag)}</h3>
+            <div style="font-size:11.5px;color:var(--text-muted)">${cw.teamSize}v${cw.teamSize} · 云端更新于 ${escapeHtml(updText)}</div>
+          </div>
+          <span class="pill ${isPrep ? 'pill-gold' : 'pill-crimson'}">${isPrep ? '准备日' : '战斗日直播'}</span>
+        </div>
+
+        <div class="neu-inset live-war-vs-grid">
+          <div class="live-war-side">
+            <span class="live-war-clan-name">${escapeHtml(cw.clan?.name || clanLive.name || '我方')}</span>
+            <span class="live-war-score-big">${cw.clan?.stars ?? 0}★</span>
+            <span class="live-war-meta-line">${cw.clan?.destructionPercentage ?? 0}% · 剩 ${cw.clan?.remainingAttacks ?? 0}/${cw.totalPossibleAttacks ?? 0} 刀</span>
+          </div>
+          <span class="live-war-vs-badge">VS</span>
+          <div class="live-war-side opponent">
+            <span class="live-war-clan-name">${escapeHtml(cw.opponent?.name || '对手')}</span>
+            <span class="live-war-score-big">${cw.opponent?.stars ?? 0}★</span>
+            <span class="live-war-meta-line">${cw.opponent?.destructionPercentage ?? 0}% · 已出 ${cw.opponent?.attacks ?? 0} 刀</span>
+          </div>
+        </div>
+
+        ${
+          !isPrep && unattacked.length > 0
+            ? `<div class="unattacked-box">
+                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                   <strong style="font-size:12.5px;color:var(--crimson)">尚未出完刀（${unattacked.length} 人）</strong>
+                   <button type="button" class="neu-pill-btn" id="btnCopyLiveWarRemind" style="padding:4px 12px;font-size:12px;color:var(--crimson)">一键复制催刀</button>
+                 </div>
+                 <div class="unattacked-chips">
+                   ${unattacked
+                     .map(
+                       (m) => `<span class="pill pill-crimson">#${escapeHtml(m.mapPosition)} ${escapeHtml(m.name)} · 剩${escapeHtml(m.attacksRemaining)}刀</span>`
+                     )
+                     .join('')}
+                 </div>
+               </div>`
+            : !isPrep
+              ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="pill pill-emerald">✓ 全员已出完刀</span></div>'
+              : ''
+        }
+      </div>
+    `);
+  }
+
+  const rw = clanLive.raidWeekend;
+  if (rw && (rw.participantCount > 0 || rw.capitalTotalLoot > 0 || (rw.members && rw.members.length > 0))) {
+    const raidRows = [...(rw.members || [])].sort(
+      (a, b) =>
+        (b.remainingAttacks || 0) - (a.remainingAttacks || 0) ||
+        (a.capitalResourcesLooted || 0) - (b.capitalResourcesLooted || 0)
+    );
+    const isOngoing = rw.state === 'ongoing';
+
+    parts.push(`
+      <div class="neu-card panel-card">
+        <div class="panel-head">
+          <div style="min-width:0">
+            <h3 class="panel-title">周末都城突袭 6 刀 · ${escapeHtml(clanLive.name || clanLive.tag)}</h3>
+            <div style="font-size:11.5px;color:var(--text-muted)">${rw.participantCount || raidRows.length} 人参战 · ${rw.unfinishedCount > 0 ? `未打完 ${rw.unfinishedCount} 人` : '参战全员满勤'}</div>
+          </div>
+          <span class="pill ${isOngoing ? 'pill-gold' : 'pill-muted'}">${isOngoing ? '突袭进行中' : '最近一期'}</span>
+        </div>
+
+        <div class="stat-grid-3">
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">总掠夺都城币</span>
+            <span class="stat-tile-val" style="color:var(--gold)">${Number(rw.capitalTotalLoot || 0).toLocaleString()}</span>
+            <span class="stat-tile-sub">摧毁 ${rw.enemyDistrictsDestroyed || 0} 卫城</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">总出刀数</span>
+            <span class="stat-tile-val" style="color:var(--sapphire)">${rw.totalAttacks || 0} 刀</span>
+            <span class="stat-tile-sub">${rw.unfinishedCount > 0 ? `缺 ${rw.unfinishedCount} 人未满` : '满勤 0 缺刀'}</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">预估突袭奖章</span>
+            <span class="stat-tile-val" style="color:var(--emerald)">${Number(rw.estimatedMedals || 0).toLocaleString()}</span>
+            <span class="stat-tile-sub">攻${rw.offensiveReward || 0}×6 + 防${rw.defensiveReward || 0}</span>
+          </div>
+        </div>
+
+        ${
+          raidRows.length > 0
+            ? `<div class="pro-table-wrap" style="max-height:min(42vh, 320px)">
+                 <table class="pro-data-table" aria-label="周末都城突袭成员出刀明细表">
+                   <thead>
+                     <tr>
+                       <th class="col-sticky"># / 成员</th>
+                       <th>已打/上限</th>
+                       <th>剩余刀</th>
+                       <th>掠夺都城币</th>
+                     </tr>
+                   </thead>
+                   <tbody>
+                     ${raidRows
+                       .map(
+                         (m, idx) => `
+                         <tr>
+                           <td class="col-sticky">
+                             <div class="tbl-player-cell">
+                               <span class="tbl-rank">${idx + 1}</span>
+                               <span class="tbl-player-name" title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</span>
+                             </div>
+                           </td>
+                           <td>${m.attacks}/${m.totalAttackLimit}</td>
+                           <td><span class="pill ${m.remainingAttacks > 0 ? 'pill-crimson' : 'pill-emerald'}">${m.remainingAttacks > 0 ? `剩 ${m.remainingAttacks} 刀` : '满刀'}</span></td>
+                           <td><strong>${Number(m.capitalResourcesLooted || 0).toLocaleString()}</strong></td>
+                         </tr>
+                       `
+                       )
+                       .join('')}
+                   </tbody>
+                 </table>
+               </div>`
+            : ''
+        }
+
+        <button type="button" class="neu-btn neu-btn-gold btn-full" id="btnCopyRaidRemind">
+          一键复制都城催刀榜
+        </button>
+      </div>
+    `);
+  }
+
+  return parts.join('');
+}
+
+function renderAllianceSwitcherBar() {
+  if (!Array.isArray(state.allianceClans) || state.allianceClans.length === 0) return '';
+  const activeTag = getActiveAllianceClanTag();
+  const matched = state.allianceClans.some((c) => c.tag === activeTag);
+  const configured = Boolean(state.allianceLive?.configured);
+  const updText = configured ? formatAllianceUpdatedAt(state.allianceLive.updatedAt) : '';
+
+  return `
+    <div class="neu-card alliance-switcher-bar">
+      <span class="alliance-switcher-label">
+        <span class="pill pill-gold">13盟</span>
+        <span>兄弟部落</span>
+      </span>
+      <select class="neu-select alliance-clan-select" id="selectAllianceClan" aria-label="快捷切换13个兄弟部落">
+        ${
+          !matched
+            ? `<option value="" selected>${activeTag ? `当前自定义：${escapeHtml(activeTag)}（点此切换兄弟部落）` : '选择 13 个兄弟部落一键切换...'}</option>`
+            : ''
+        }
+        ${state.allianceClans
+          .map(
+            (c) =>
+              `<option value="${escapeHtml(c.tag)}" ${c.tag === activeTag ? 'selected' : ''}>${escapeHtml(c.name)} (${escapeHtml(c.tag)})</option>`
+          )
+          .join('')}
+      </select>
+      <span class="pill ${configured ? 'pill-emerald' : 'pill-muted'} alliance-sync-pill">
+        ${configured ? `云端同步 · ${escapeHtml(updText)}` : '快捷切换'}
+      </span>
+    </div>
+  `;
+}
+
 function renderClanWarSubtab() {
   const it = state.intel;
   const report = it.warReport;
@@ -3482,6 +3792,8 @@ function renderClanWarSubtab() {
 
   return `
     <div class="intel-stack">
+      ${renderAllianceLiveWarAndRaidBlock()}
+
       <div class="neu-card panel-card">
         <div class="panel-head">
           <h3 class="panel-title">部落战 & CWL 联赛专业报表</h3>
@@ -4018,9 +4330,115 @@ function renderDonationKpiAndRows() {
 function renderClanDonationsSubtab() {
   const it = state.intel;
   const { analysis, kpiHtml } = renderDonationKpiAndRows();
+  const isConfigured = Boolean(state.allianceLive?.configured);
+  const clanLive = getActiveClanLive();
+  const hasLiveMembers = Boolean(isConfigured && clanLive && Array.isArray(clanLive.members) && clanLive.members.length > 0);
+  const minGoal = Math.max(0, Number(state.donationMinGoal) || 0);
+
+  let allianceLiveDonationHtml = '';
+  if (hasLiveMembers) {
+    const members = clanLive.members;
+    const unqualifiedCount = members.filter((m) => (Number(m.donations) || 0) < minGoal).length;
+    const updText = formatAllianceUpdatedAt(state.allianceLive.updatedAt);
+
+    allianceLiveDonationHtml = `
+      <div class="neu-card panel-card">
+        <div class="panel-head">
+          <div style="min-width:0">
+            <h3 class="panel-title">官方云端实时捐兵榜 · ${escapeHtml(clanLive.name || clanLive.tag)}</h3>
+            <div style="font-size:12px;color:var(--text-muted)">每 2 小时自动同步 · 更新于 ${escapeHtml(updText)}</div>
+          </div>
+          <span class="pill pill-emerald">${members.length} 人</span>
+        </div>
+
+        <div class="stat-grid-3">
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">实时总捐兵</span>
+            <span class="stat-tile-val" style="color:var(--emerald)">${Number(clanLive.totalDonations || 0).toLocaleString()}</span>
+            <span class="stat-tile-sub">官方 API 全员汇总</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">实时总收兵</span>
+            <span class="stat-tile-val" style="color:var(--sapphire)">${Number(clanLive.totalReceived || 0).toLocaleString()}</span>
+            <span class="stat-tile-sub">在部 ${clanLive.memberCount || members.length} 人</span>
+          </div>
+          <div class="neu-card-sm stat-tile">
+            <span class="stat-tile-label">未达标红牌</span>
+            <span class="stat-tile-val" style="color:${unqualifiedCount > 0 ? 'var(--crimson)' : 'var(--emerald)'}">${unqualifiedCount} 人</span>
+            <span class="stat-tile-sub">达标线 ≥ ${minGoal}</span>
+          </div>
+        </div>
+
+        <div class="pro-table-wrap">
+          <table class="pro-data-table" aria-label="官方云端实时捐兵全员大表">
+            <thead>
+              <tr>
+                <th class="col-sticky"># / 成员</th>
+                <th>捐兵</th>
+                <th>收兵</th>
+                <th>捐收比</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${members
+                .map((m, idx) => {
+                  const ok = (Number(m.donations) || 0) >= minGoal;
+                  return `
+                    <tr>
+                      <td class="col-sticky">
+                        <div class="tbl-player-cell">
+                          <span class="tbl-rank">${idx + 1}</span>
+                          <span class="tbl-player-name" title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</span>
+                          ${m.townHallLevel ? `<span class="tbl-th-tag">TH${escapeHtml(m.townHallLevel)}</span>` : ''}
+                          ${m.roleLabel ? `<span class="live-role-tag">${escapeHtml(m.roleLabel)}</span>` : ''}
+                        </div>
+                      </td>
+                      <td><strong style="color:var(--emerald)">${Number(m.donations || 0).toLocaleString()}</strong></td>
+                      <td>${Number(m.donationsReceived || 0).toLocaleString()}</td>
+                      <td>${escapeHtml(m.ratioLabel || '0.00')}</td>
+                      <td><span class="pill ${ok ? 'pill-emerald' : 'pill-crimson'}">${ok ? '已达标' : '未达标'}</span></td>
+                    </tr>
+                  `;
+                })
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="btn-grid-2">
+          <button type="button" class="neu-btn neu-btn-sapphire" id="btnLoadAllianceDonToLedger">一键载入到自定义台账</button>
+          <button type="button" class="neu-btn neu-btn-gold" id="btnCopyAllianceDonReport">一键复制真实捐兵红黑榜</button>
+        </div>
+      </div>
+    `;
+  } else if (!isConfigured) {
+    allianceLiveDonationHtml = `
+      <div class="alliance-setup-banner">
+        <div class="alliance-setup-head">
+          <span class="pill pill-sapphire">官方 2 小时自动同步未开启</span>
+          <button type="button" class="neu-pill-btn" id="btnToggleAllianceSetup" style="padding:4px 11px;font-size:11.5px;color:var(--sapphire)">
+            ${state.showAllianceSetupGuide ? '收起配置说明 ▲' : '查看 3 步免费配置 ▼'}
+          </button>
+        </div>
+        <div>
+          当前未开启官方 2 小时自动同步（ClashKing 未绑定机器人时下方概况会显示 <strong>0</strong>，「从部落战载入全员」仅导入成员名单需手动填数）；在 GitHub Secrets 填入免费 <code>COC_API_TOKEN</code> 后，13 个兄弟部落全员真实捐兵、正在打的部落战与周末都城突袭将每 2 小时自动刷新。
+        </div>
+        ${state.showAllianceSetupGuide ? renderAllianceSetupStepsHtml() : ''}
+      </div>
+    `;
+  } else {
+    allianceLiveDonationHtml = `
+      <div class="alliance-setup-banner">
+        <div>当前所选部落（${escapeHtml(getActiveAllianceClanTag() || '未选择')}）暂无实时成员快照，请在上方「兄弟部落」下拉框切换至 13 个已同步的兄弟部落之一查看全员真实捐兵榜。</div>
+      </div>
+    `;
+  }
 
   return `
     <div class="intel-stack">
+      ${allianceLiveDonationHtml}
+
       <div class="neu-card panel-card">
         <div class="panel-head">
           <div style="min-width:0">
@@ -4241,8 +4659,9 @@ function renderClanView() {
         (t) => `<button type="button" class="subtab-btn ${state.clanSubTab === t.id ? 'active-gold' : ''}" data-clan-subtab="${t.id}">${escapeHtml(t.label)}</button>`
       ).join('')}
     </div>
+    ${renderAllianceSwitcherBar()}
     ${content}
-    <div class="intel-footer-note">实时战绩与轨迹数据由 ClashKing API &amp; War Report 提供</div>
+    <div class="intel-footer-note">实时战绩与轨迹数据由 ClashKing API、War Report &amp; 官方 2 小时云端同步提供</div>
   `;
 }
 
@@ -5968,6 +6387,68 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  if (e.target.closest('#btnToggleAllianceSetup')) {
+    state.showAllianceSetupGuide = !state.showAllianceSetupGuide;
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnCopyLiveWarRemind')) {
+    const clanLive = getActiveClanLive();
+    const txt = formatLiveWarRemindText(clanLive);
+    if (txt) copyText(txt, '实时部落战催刀名单已复制，可直接发群！');
+    return;
+  }
+
+  if (e.target.closest('#btnCopyRaidRemind')) {
+    const clanLive = getActiveClanLive();
+    const txt = formatRaidRemindText(clanLive);
+    if (txt) copyText(txt, '周末都城突袭催刀榜已复制，可直接发群！');
+    return;
+  }
+
+  if (e.target.closest('#btnLoadAllianceDonToLedger')) {
+    const clanLive = getActiveClanLive();
+    if (!clanLive || !Array.isArray(clanLive.members) || clanLive.members.length === 0) {
+      showToast('当前部落暂无云端实时成员数据');
+      return;
+    }
+    const baseTs = Date.now();
+    state.donationRecords = clanLive.members.map((m, idx) => ({
+      id: `don_live_${baseTs}_${idx}`,
+      tag: normalizeTag(m.tag || ''),
+      name: String(m.name || m.tag || `成员 ${idx + 1}`).trim(),
+      donated: toSafeInt(m.donations, 0, 10000000, 0),
+      received: toSafeInt(m.donationsReceived, 0, 10000000, 0),
+      note: m.roleLabel || ''
+    }));
+    persistState();
+    renderCurrentView();
+    showToast(`已载入 ${state.donationRecords.length} 位成员真实捐收数据到自定义台账`);
+    return;
+  }
+
+  if (e.target.closest('#btnCopyAllianceDonReport')) {
+    const clanLive = getActiveClanLive();
+    if (!clanLive || !Array.isArray(clanLive.members) || clanLive.members.length === 0) {
+      showToast('当前部落暂无云端实时捐兵数据');
+      return;
+    }
+    const records = clanLive.members.map((m) => ({
+      tag: m.tag || '',
+      name: m.name || '',
+      donated: Number(m.donations) || 0,
+      received: Number(m.donationsReceived) || 0
+    }));
+    const liveAnalysis = analyzeDonations(records, state.donationMinGoal);
+    copyText(
+      `【${clanLive.name || clanLive.tag} 官方实时捐兵榜】\n` +
+        formatDonationReportText(liveAnalysis, state.donationMinGoal),
+      '官方真实捐兵红黑榜已复制，可直接发群！'
+    );
+    return;
+  }
+
   // 查间谍操作
   if (e.target.closest('#btnAutoDetectOpponent')) {
     handleAutoDetectOpponent();
@@ -6558,6 +7039,21 @@ document.addEventListener('change', (e) => {
     renderCurrentView();
   } else if (t.id === 'blCatSelect') {
     state.intel.blCatDraft = t.value;
+  } else if (t.id === 'selectAllianceClan') {
+    const normTag = normalizeTag(t.value);
+    if (!normTag) return;
+    state.clanTag = normTag;
+    state.intel.warSearchTag = normTag;
+    state.intel.donSummary = null;
+    state.intel.donSummaryError = '';
+    persistState();
+    const matchedClan = state.allianceClans.find((c) => c.tag === normTag);
+    if (state.clanSubTab === 'war') {
+      handleFetchClanWar();
+    } else {
+      renderCurrentView();
+    }
+    showToast(`已切换兄弟部落：${matchedClan ? matchedClan.name : normTag} (${normTag})`);
   } else if (t.id === 'selectCwlSeason') {
     handleSelectCwlSeason(t.value);
   } else if (t.id === 'donationGoalInput') {
@@ -6714,3 +7210,4 @@ loadDynamicGameStats();
 loadCloudSyncedLayouts();
 loadCloudSyncedArmies();
 loadOfficialNews();
+loadAllianceData();
