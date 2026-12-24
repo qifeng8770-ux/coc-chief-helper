@@ -1,10 +1,10 @@
 {
-  "configured": false,
-  "updatedAt": "2026-12-24T01:25:51.090Z",
+  "configured": true,
+  "updatedAt": "2026-12-24T01:41:48.565Z",
   "apiBase": "https://cocproxy.royaleapi.dev/v1",
   "clanCount": 13,
   "syncedCount": 0,
-  "note": "尚未配置 COC_API_TOKEN（GitHub Secrets），已生成 13 个兄弟部落基础骨架；配置后将每 2 小时自动同步实时捐兵、部落战直播与周末都城 6 刀。",
+  "note": "已从官方 API 自动同步 0/13 个兄弟部落的实时捐兵、部落战与周末都城突袭数据。",
   "clans": {
     "#2RUUUJ8JJ": {
       "tag": "#2RUUUJ8JJ",
@@ -23,7 +23,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     },
     "#20JU2U998": {
       "tag": "#20JU2U998",
@@ -42,7 +42,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     },
     "#2VGYV22V": {
       "tag": "#2VGYV22V",
@@ -61,7 +61,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     },
     "#2J9JYQG8L": {
       "tag": "#2J9JYQG8L",
@@ -80,7 +80,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     },
     "#2RYPGJ90Y": {
       "tag": "#2RYPGJ90Y",
@@ -99,7 +99,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     },
     "#2JLULVYUR": {
       "tag": "#2JLULVYUR",
@@ -118,7 +118,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     },
     "#9P9LRVY0": {
       "tag": "#9P9LRVY0",
@@ -137,7 +137,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     },
     "#2QUJRPC0J": {
       "tag": "#2QUJRPC0J",
@@ -156,7 +156,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     },
     "#2C8VY8Y8P": {
       "tag": "#2C8VY8Y8P",
@@ -175,7 +175,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     },
     "#V0JJYCYP": {
       "tag": "#V0JJYCYP",
@@ -194,7 +194,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     },
     "#2CLUJUPLR": {
       "tag": "#2CLUJUPLR",
@@ -213,7 +213,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     },
     "#2U90Y9R29": {
       "tag": "#2U90Y9R29",
@@ -232,7 +232,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     },
     "#2JYLU0Y2G": {
       "tag": "#2JYLU0Y2G",
@@ -251,7 +251,7 @@
       "members": [],
       "currentWar": null,
       "raidWeekend": null,
-      "error": ""
+      "error": "HTTP 403 (accessDenied)"
     }
   }
 }
