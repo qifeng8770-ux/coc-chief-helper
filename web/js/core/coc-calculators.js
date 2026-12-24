@@ -15,8 +15,8 @@ import {
   BUILDINGS,
   getEarthquakeTotalPercent,
   calcEarthquakeDamage
-} from './zap-quake.js?v=20261224-10';
-import { formatSeconds } from './village-parser.js?v=20261224-10';
+} from './zap-quake.js?v=20261224-11';
+import { formatSeconds } from './village-parser.js?v=20261224-11';
 
 /** 咏王史诗装备「火球」Lv.1–Lv.27 官方伤害表 */
 export const FIREBALL_DAMAGE = Object.freeze({

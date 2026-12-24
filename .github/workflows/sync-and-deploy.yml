@@ -68,6 +68,19 @@ jobs:
             done
           fi
 
+      - name: Keep Supabase project awake (optional)
+        if: vars.SUPABASE_URL != '' && vars.SUPABASE_ANON_KEY != ''
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          BASE_URL="${SUPABASE_URL%/}"
+          curl -fsS --max-time 10 \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            "${BASE_URL}/auth/v1/settings" >/dev/null \
+            && echo "Supabase keepalive ping succeeded"
+
   deploy-pages:
     needs: sync-data
     if: always() && (needs.sync-data.result == 'success' || needs.sync-data.result == 'skipped')

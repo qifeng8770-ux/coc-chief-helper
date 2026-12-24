@@ -4,32 +4,32 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-10';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-10';
+} from './data/game-data.js?v=20261224-11';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-11';
 import {
   getHeroIcon,
   getEquipmentIcon,
   uiIcon
-} from './data/game-icons.js?v=20261224-10';
+} from './data/game-icons.js?v=20261224-11';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson,
   parseOfficialPlayerToVillage
-} from './core/village-parser.js?v=20261224-10';
+} from './core/village-parser.js?v=20261224-11';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-10';
+} from './core/zap-quake.js?v=20261224-11';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-10';
-import { parseShareLink } from './core/link-parser.js?v=20261224-10';
+} from './core/upgrade-advisor.js?v=20261224-11';
+import { parseShareLink } from './core/link-parser.js?v=20261224-11';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -41,7 +41,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-10';
+} from './core/coc-calculators.js?v=20261224-11';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -78,8 +78,33 @@ import {
   formatAllianceRecruitText,
   formatInactiveRadarText,
   searchAllianceMembers
-} from './core/clan-intel.js?v=20261224-10';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-10';
+} from './core/clan-intel.js?v=20261224-11';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-11';
+import {
+  computeVillageProgress8D,
+  createGrowthSnapshot,
+  diffGrowthSnapshots,
+  extractCareerHighlights,
+  evaluateHonorBadges,
+  generateChiefTitle
+} from './core/personal-honors.js?v=20261224-11';
+import {
+  buildPosterViewModel,
+  renderHonorPosterToDataUrl,
+  downloadPosterPng
+} from './core/honor-poster.js?v=20261224-11';
+import {
+  isCloudSyncConfigured,
+  signUpWithEmailPassword,
+  signInWithEmailPassword,
+  refreshCloudSession,
+  signOutCloud,
+  pullCloudProfile,
+  pushCloudProfile,
+  pushGrowthSnapshot,
+  fetchGrowthSnapshots,
+  mergeLocalAndCloudState
+} from './core/cloud-sync.js?v=20261224-11';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -123,8 +148,8 @@ const NAV_ITEMS = [
     id: 'village',
     label: '我的村庄',
     shortLabel: '我的',
-    heading: '村庄与私藏',
-    sub: '村庄升级规划 · 私藏链接、收藏夹与整库备份共享',
+    heading: '村庄与荣誉',
+    sub: '村庄档案 · 荣誉成长殿堂、升级规划与私藏备份',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>'
   }
 ];
@@ -157,6 +182,7 @@ const CLAN_AUDIT_TABS = [
 
 const VILLAGE_SUBTABS = [
   { id: 'profile', label: '我的村庄', icon: 'home' },
+  { id: 'honors', label: '荣誉成长', icon: 'trophy' },
   { id: 'upgrade', label: '升级规划', icon: 'arrowUp' },
   { id: 'vault', label: '私藏备份', icon: 'star' }
 ];
@@ -452,6 +478,149 @@ function sanitizeStringArray(arr, maxLen = 80, maxItems = 200) {
   return out;
 }
 
+function sanitizeProgressStats(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  if (raw.heroes && typeof raw.heroes === 'object') {
+    out.heroes = {
+      levelSum: toSafeInt(raw.heroes.levelSum, 0, 10000, 0),
+      maxSum: toSafeInt(raw.heroes.maxSum, 0, 10000, 0),
+      count: toSafeInt(raw.heroes.count, 0, 20, 0)
+    };
+  }
+  if (raw.equipment && typeof raw.equipment === 'object') {
+    const avg = Number(raw.equipment.avgEpicLevel);
+    out.equipment = {
+      readyEpics: toSafeInt(raw.equipment.readyEpics, 0, 100, 0),
+      totalEpics: toSafeInt(raw.equipment.totalEpics, 0, 100, 0),
+      mythicCount: toSafeInt(raw.equipment.mythicCount, 0, 50, 0),
+      avgEpicLevel: Number.isFinite(avg) ? Math.max(0, Math.min(60, Math.round(avg * 10) / 10)) : 0
+    };
+  }
+  if (raw.defenses && typeof raw.defenses === 'object') {
+    out.defenses = {
+      totalLevel: toSafeInt(raw.defenses.totalLevel, 0, 100000, 0),
+      maxEstimate: toSafeInt(raw.defenses.maxEstimate, 0, 100000, 0),
+      buildingCount: toSafeInt(raw.defenses.buildingCount, 0, 500, 0)
+    };
+  }
+  if (raw.walls && typeof raw.walls === 'object') {
+    out.walls = {
+      totalCount: toSafeInt(raw.walls.totalCount, 0, 1000, 0),
+      maxCount: toSafeInt(raw.walls.maxCount, 0, 1000, 0),
+      highLevelCount: toSafeInt(raw.walls.highLevelCount, 0, 1000, 0),
+      maxWallLevel: toSafeInt(raw.walls.maxWallLevel, 0, 50, 0),
+      levelSum: toSafeInt(raw.walls.levelSum, 0, 50000, 0)
+    };
+  }
+  if (raw.pets && typeof raw.pets === 'object') {
+    out.pets = {
+      levelSum: toSafeInt(raw.pets.levelSum, 0, 5000, 0),
+      maxSum: toSafeInt(raw.pets.maxSum, 0, 5000, 0),
+      unlockedCount: toSafeInt(raw.pets.unlockedCount, 0, 50, 0)
+    };
+  }
+  if (raw.units && typeof raw.units === 'object') {
+    out.units = {
+      levelSum: toSafeInt(raw.units.levelSum, 0, 10000, 0),
+      maxSum: toSafeInt(raw.units.maxSum, 0, 10000, 0),
+      unlockedCount: toSafeInt(raw.units.unlockedCount, 0, 200, 0)
+    };
+  }
+  if (raw.spells && typeof raw.spells === 'object') {
+    out.spells = {
+      levelSum: toSafeInt(raw.spells.levelSum, 0, 5000, 0),
+      maxSum: toSafeInt(raw.spells.maxSum, 0, 5000, 0),
+      unlockedCount: toSafeInt(raw.spells.unlockedCount, 0, 100, 0)
+    };
+  }
+  if (raw.builderBase && typeof raw.builderBase === 'object') {
+    out.builderBase = {
+      bhLevel: toSafeInt(raw.builderBase.bhLevel, 0, 20, 0),
+      heroSum: toSafeInt(raw.builderBase.heroSum, 0, 1000, 0),
+      buildingAvgPct: toSafeInt(raw.builderBase.buildingAvgPct, 0, 100, 0)
+    };
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function sanitizeGrowthSnapshots(arr) {
+  if (!Array.isArray(arr)) return [];
+  const out = [];
+  const seen = new Set();
+  for (let i = 0; i < arr.length; i += 1) {
+    const s = arr[i];
+    if (!s || typeof s !== 'object' || Array.isArray(s)) continue;
+    const tag = normalizeTag(toSafeString(s.tag, 32));
+    const at = toSafeString(s.at, 40) || new Date().toISOString();
+    const id = toSafeString(s.id, 80) || `snap_${(tag ? tag.slice(1) : 'MANUAL')}_${at.slice(0, 10)}`;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      id,
+      at,
+      tag,
+      th: toSafeInt(s.th, 0, 19, 0),
+      heroSum: toSafeInt(s.heroSum, 0, 10000, 0),
+      readyEpics: toSafeInt(s.readyEpics, 0, 100, 0),
+      mythicCount: toSafeInt(s.mythicCount, 0, 50, 0),
+      maxWalls: toSafeInt(s.maxWalls, 0, 1000, 0),
+      overallPct: toSafeInt(s.overallPct, 0, 100, 0),
+      warStars: toSafeInt(s.warStars, 0, 1000000, 0),
+      bestTrophies: toSafeInt(s.bestTrophies, 0, 20000, 0)
+    });
+    if (out.length >= 40) break;
+  }
+  out.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  return out;
+}
+
+function sanitizeCustomMoments(arr) {
+  if (!Array.isArray(arr)) return [];
+  const out = [];
+  const seen = new Set();
+  const today = new Date().toISOString().slice(0, 10);
+  const ts = Date.now();
+  for (let i = 0; i < arr.length; i += 1) {
+    const m = arr[i];
+    if (!m || typeof m !== 'object' || Array.isArray(m)) continue;
+    const title = toSafeString(m.title, 100);
+    if (!title) continue;
+    const id = toSafeString(m.id, 80) || `mom_${ts}_${i}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const date = toSafeString(m.date, 20) || today;
+    const createdAt = toSafeString(m.createdAt, 40) || `${date}T00:00:00.000Z`;
+    out.push({
+      id,
+      title,
+      date,
+      note: toSafeString(m.note, 300),
+      createdAt,
+      updatedAt: toSafeString(m.updatedAt, 40) || createdAt
+    });
+    if (out.length >= 200) break;
+  }
+  out.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  return out;
+}
+
+function sanitizeCloudSession(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const accessToken = toSafeString(raw.accessToken, 4096);
+  const refreshToken = toSafeString(raw.refreshToken, 1024);
+  const userId = toSafeString(raw.user?.id || raw.userId, 128);
+  const email = toSafeString(raw.user?.email || raw.email, 200).toLowerCase();
+  if (!accessToken || !userId) return null;
+  return {
+    accessToken,
+    refreshToken,
+    expiresAt: toSafeInt(raw.expiresAt, 0, 9999999999999, 0),
+    lastSyncedAt: toSafeString(raw.lastSyncedAt, 40),
+    user: { id: userId, email }
+  };
+}
+
 function sanitizeProfilePayload(raw, base = null) {
   const fallback = base && typeof base === 'object' ? base : {};
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -568,8 +737,25 @@ function sanitizeProfilePayload(raw, base = null) {
   const fallbackStage = VALID_STAGES.has(fallback.stage) ? fallback.stage : 'fresh_th';
   const fallbackStyle = VALID_PLAYSTYLES.has(fallback.playstyle) ? fallback.playstyle : 'war';
 
+  const spellSrc = src.spellLevels && typeof src.spellLevels === 'object' ? src.spellLevels : null;
+  const spellFb = fallback.spellLevels && typeof fallback.spellLevels === 'object' ? fallback.spellLevels : null;
+  const spellLevels = spellSrc || spellFb
+    ? {
+        lightning:
+          spellSrc && 'lightning' in spellSrc
+            ? (spellSrc.lightning === null ? null : toSafeInt(spellSrc.lightning, 0, 30, 0))
+            : (spellFb?.lightning ?? null),
+        earthquake:
+          spellSrc && 'earthquake' in spellSrc
+            ? (spellSrc.earthquake === null ? null : toSafeInt(spellSrc.earthquake, 0, 30, 0))
+            : (spellFb?.earthquake ?? null)
+      }
+    : null;
+
   return {
     tag: 'tag' in src ? normalizeTag(toSafeString(src.tag, 32)) : normalizeTag(toSafeString(fallback.tag, 32)),
+    name: 'name' in src ? toSafeString(src.name, 80) : toSafeString(fallback.name, 80),
+    clanName: 'clanName' in src ? toSafeString(src.clanName, 80) : toSafeString(fallback.clanName, 80),
     townHall: 'townHall' in src ? toSafeInt(src.townHall, 1, 19, fallbackTh) : fallbackTh,
     stage: 'stage' in src && VALID_STAGES.has(src.stage) ? src.stage : fallbackStage,
     playstyle: 'playstyle' in src && VALID_PLAYSTYLES.has(src.playstyle) ? src.playstyle : fallbackStyle,
@@ -585,6 +771,19 @@ function sanitizeProfilePayload(raw, base = null) {
     lowLevelEpics,
     underleveledDefenses,
     unknownNewEquipments,
+    warStars:
+      'warStars' in src
+        ? toSafeInt(src.warStars, 0, 1000000, 0)
+        : toSafeInt(fallback.warStars, 0, 1000000, 0),
+    bestTrophies:
+      'bestTrophies' in src
+        ? toSafeInt(src.bestTrophies, 0, 20000, 0)
+        : toSafeInt(fallback.bestTrophies, 0, 20000, 0),
+    spellLevels,
+    progressStats:
+      'progressStats' in src
+        ? (src.progressStats === null ? null : sanitizeProgressStats(src.progressStats))
+        : sanitizeProgressStats(fallback.progressStats),
     source:
       'source' in src
         ? toSafeString(src.source, 32)
@@ -592,7 +791,11 @@ function sanitizeProfilePayload(raw, base = null) {
     importedAt:
       'importedAt' in src
         ? toSafeInt(src.importedAt, 0, 9999999999999, 0)
-        : toSafeInt(fallback.importedAt, 0, 9999999999999, 0)
+        : toSafeInt(fallback.importedAt, 0, 9999999999999, 0),
+    updatedAt:
+      'updatedAt' in src
+        ? toSafeInt(src.updatedAt, 0, 9999999999999, 0)
+        : toSafeInt(fallback.updatedAt, 0, 9999999999999, 0)
   };
 }
 
@@ -733,6 +936,14 @@ function sanitizeBackupPayload(obj, baseProfile = null) {
     out.donationMinGoal = toSafeInt(obj.donationMinGoal, 0, 1000000, 500);
   }
 
+  if (Array.isArray(obj.growthSnapshots)) {
+    out.growthSnapshots = sanitizeGrowthSnapshots(obj.growthSnapshots);
+  }
+
+  if (Array.isArray(obj.customMoments)) {
+    out.customMoments = sanitizeCustomMoments(obj.customMoments);
+  }
+
   return out;
 }
 
@@ -761,7 +972,7 @@ const VALID_CALC_SUBTABS = new Set(CALC_SUBTABS.map((t) => t.id));
 const VALID_CLAN_SUBTABS = new Set(CLAN_SUBTABS.map((t) => t.id));
 const VALID_CLAN_MEMBER_TABS = new Set(CLAN_MEMBER_TABS.map((t) => t.id));
 const VALID_CLAN_AUDIT_TABS = new Set(CLAN_AUDIT_TABS.map((t) => t.id));
-const VALID_VILLAGE_SUBTABS = new Set(['profile', 'upgrade', 'vault']);
+const VALID_VILLAGE_SUBTABS = new Set(['profile', 'honors', 'upgrade', 'vault']);
 
 function resolveInitialClanTabs(raw) {
   const rawSub = raw?.clanSubTab;
@@ -988,6 +1199,41 @@ const state = {
   profile: initialProfile,
   parsedVillage: buildParsedVillageSnapshot(initialProfile),
 
+  // 荣誉成长快照与手写高光手账（持久化）
+  growthSnapshots: Array.isArray(sanitizedPersisted.growthSnapshots) ? sanitizedPersisted.growthSnapshots : [],
+  customMoments: Array.isArray(sanitizedPersisted.customMoments) ? sanitizedPersisted.customMoments : [],
+
+  // 静默就绪云同步会话（仅存必要会话字段，注销清空）
+  cloudSession: sanitizeCloudSession(persisted.cloudSession),
+
+  // 荣誉成长殿堂运行时状态（不持久化）
+  honors: {
+    reqSeq: 0,
+    posterReqSeq: 0,
+    loading: false,
+    error: '',
+    cacheByTag: {},
+    selectedBadgeId: '',
+    showMomentForm: false,
+    momentTitleDraft: '',
+    momentDateDraft: new Date().toISOString().slice(0, 10),
+    momentNoteDraft: '',
+    posterDataUrl: '',
+    posterFilename: '',
+    posterLoading: false,
+    posterError: ''
+  },
+
+  // 云同步交互运行时状态（不持久化）
+  cloud: {
+    mode: 'signin',
+    emailDraft: '',
+    passwordDraft: '',
+    loading: false,
+    syncing: false,
+    error: ''
+  },
+
   // 收藏与私藏链接（持久化）
   favoriteIds: Array.isArray(sanitizedPersisted.favoriteIds) ? sanitizedPersisted.favoriteIds : [],
   customLinks: Array.isArray(sanitizedPersisted.customLinks) ? sanitizedPersisted.customLinks : [],
@@ -1032,7 +1278,29 @@ function getLiveParsedVillage() {
   };
 }
 
-function persistState() {
+let cloudSyncDebounceTimer = null;
+
+function buildCloudSyncPayload() {
+  return {
+    profile: state.profile,
+    favoriteIds: state.favoriteIds,
+    customLinks: state.customLinks,
+    clanTag: state.clanTag,
+    blacklist: state.blacklist,
+    customMoments: state.customMoments,
+    growthSnapshots: state.growthSnapshots
+  };
+}
+
+function scheduleCloudBackgroundSync() {
+  if (!isCloudSyncConfigured() || !state.cloudSession?.accessToken) return;
+  clearTimeout(cloudSyncDebounceTimer);
+  cloudSyncDebounceTimer = setTimeout(() => {
+    runCloudPushSilent();
+  }, 2200);
+}
+
+function persistState(opts = {}) {
   try {
     localStorage.setItem(
       STORAGE_KEY,
@@ -1049,12 +1317,18 @@ function persistState() {
         donationRecords: state.donationRecords,
         donationMinGoal: state.donationMinGoal,
         profile: state.profile,
+        growthSnapshots: state.growthSnapshots,
+        customMoments: state.customMoments,
+        cloudSession: state.cloudSession,
         favoriteIds: state.favoriteIds,
         customLinks: state.customLinks
       })
     );
   } catch (err) {
     // 忽略隐私模式存储限制
+  }
+  if (!opts.skipCloudSync) {
+    scheduleCloudBackgroundSync();
   }
 }
 
@@ -5568,16 +5842,827 @@ function renderClanView() {
   `;
 }
 
-/* ==================== 我的村庄 / 升级规划 / 私藏备份（3 栏精简） ==================== */
+/* ==================== 我的村庄 / 荣誉成长 / 升级规划 / 私藏备份（4 栏对称） ==================== */
 
 function renderVillageSubtabBar() {
   return `
-    <div class="neu-card subtab-bar subtab-grid-3 subtab-compact-pc" role="tablist" aria-label="我的村庄子功能">
+    <div class="neu-card subtab-bar subtab-grid-4 subtab-compact-pc" role="tablist" aria-label="我的村庄子功能">
       ${VILLAGE_SUBTABS.map(
         (t) => `<button type="button" class="subtab-btn ${state.villageSubTab === t.id ? 'active-gold' : ''}" data-village-subtab="${t.id}">${uiIcon(t.icon, 14)}<span>${escapeHtml(t.label)}</span></button>`
       ).join('')}
     </div>
   `;
+}
+
+function getCurrentOfficialPlayer() {
+  const playersMap = state.alliancePlayers?.players;
+  if (!playersMap || typeof playersMap !== 'object') return null;
+  const selfTag = normalizeTag(state.profile.tag);
+  if (!selfTag) return null;
+  return (
+    playersMap[selfTag] ||
+    Object.values(playersMap).find((p) => p && normalizeTag(p.tag) === selfTag) ||
+    null
+  );
+}
+
+function recordGrowthSnapshotForCurrentProfile(officialPlayer = null) {
+  const resolvedOfficial = officialPlayer || getCurrentOfficialPlayer();
+  const progress8D = computeVillageProgress8D(state.profile, resolvedOfficial);
+  const snap = createGrowthSnapshot(state.profile, progress8D);
+  if (!snap.tag && snap.heroSum <= 0 && snap.overallPct <= 0) {
+    return { snap: null, diff: { hasDiff: false, summaryText: '', deltas: [] } };
+  }
+
+  const prevSameTag = snap.tag
+    ? state.growthSnapshots.find(
+        (s) => s && normalizeTag(s.tag) === snap.tag && s.id !== snap.id
+      ) || null
+    : null;
+
+  const nextList = [
+    snap,
+    ...state.growthSnapshots.filter((s) => s && s.id !== snap.id)
+  ];
+  nextList.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  state.growthSnapshots = nextList.slice(0, 40);
+
+  if (isCloudSyncConfigured() && state.cloudSession?.accessToken && snap.tag) {
+    pushGrowthSnapshot(state.cloudSession, snap).catch(() => {
+      // 静默忽略离线或未配置快照表
+    });
+  }
+
+  const diff = prevSameTag ? diffGrowthSnapshots(prevSameTag, snap) : { hasDiff: false, summaryText: '', deltas: [] };
+  return { snap, diff };
+}
+
+function getHonorsComputedBundle() {
+  const officialPlayer = getCurrentOfficialPlayer();
+  const normTag = normalizeTag(state.profile.tag || officialPlayer?.tag || '');
+  const progress8D = computeVillageProgress8D(state.profile, officialPlayer);
+  const cached = normTag ? state.honors.cacheByTag[normTag] || null : null;
+  const highlights = cached
+    ? cached.highlights
+    : extractCareerHighlights({
+        playerTag: normTag,
+        officialPlayer,
+        ownClanTag: state.clanTag
+      });
+  const badges = evaluateHonorBadges({
+    profile: state.profile,
+    progress8D,
+    highlights,
+    officialPlayer
+  });
+  const titleInfo = generateChiefTitle({
+    profile: state.profile,
+    progress8D,
+    highlights,
+    badges
+  });
+  const clanName =
+    String(
+      highlights.currentClanName ||
+        state.profile.clanName ||
+        officialPlayer?.clanName ||
+        ''
+    ).trim();
+
+  let growthDiff = { hasDiff: false, daysApart: 0, summaryText: '', deltas: [] };
+  if (normTag) {
+    const sameTagSnaps = state.growthSnapshots.filter(
+      (s) => s && normalizeTag(s.tag) === normTag
+    );
+    if (sameTagSnaps.length >= 2) {
+      growthDiff = diffGrowthSnapshots(sameTagSnaps[1], sameTagSnaps[0]);
+    } else if (sameTagSnaps.length === 1) {
+      const liveSnap = createGrowthSnapshot(state.profile, progress8D);
+      growthDiff = diffGrowthSnapshots(sameTagSnaps[0], liveSnap);
+    }
+  }
+
+  return {
+    officialPlayer,
+    normTag,
+    progress8D,
+    cached,
+    highlights,
+    badges,
+    titleInfo,
+    clanName,
+    growthDiff
+  };
+}
+
+function formatHonorsModeLabel(mode, availableCount) {
+  if (mode === 'full_json') return `8 维全览 (${availableCount}/8)`;
+  if (mode === 'official_api') return `官方档案 (${availableCount}/8)`;
+  return '待同步档案';
+}
+
+function getDimTone(key) {
+  switch (key) {
+    case 'heroes':
+    case 'walls':
+      return 'gold';
+    case 'equipment':
+    case 'pets':
+      return 'purple';
+    case 'defenses':
+    case 'units':
+      return 'sapphire';
+    default:
+      return 'emerald';
+  }
+}
+
+function renderVillageHonorsContent() {
+  const {
+    officialPlayer,
+    normTag,
+    progress8D,
+    cached,
+    highlights,
+    badges,
+    titleInfo,
+    clanName,
+    growthDiff
+  } = getHonorsComputedBundle();
+
+  const p = state.profile;
+  const nickname =
+    String(p.name || officialPlayer?.name || '').trim() ||
+    (normTag ? normTag : '未同步首领');
+  const safeTh = toSafeInt(p.townHall || officialPlayer?.th, 1, 19, 19);
+  const overallPct = toSafeInt(progress8D.overallPct, 0, 100, 0);
+  const ringR = 34;
+  const ringCirc = 2 * Math.PI * ringR;
+  const ringOffset = ringCirc * (1 - overallPct / 100);
+  const unlockedCount = badges.filter((b) => b.unlocked).length;
+  const selectedBadge = badges.find((b) => b.id === state.honors.selectedBadgeId) || null;
+
+  const warStarsVal = Math.max(
+    0,
+    Number(highlights.warStars || officialPlayer?.warStars || p.warStars || 0) || 0
+  );
+  const hasTripleData = Number(highlights.totalAttacks || 0) > 0;
+  const fastestSec = highlights.fastestTripleSec;
+  const maxStreak = Math.max(0, Number(highlights.maxTripleStreak || 0) || 0);
+  const clanDays = Math.max(0, Number(highlights.currentClanDays || 0) || 0);
+  const bestTrophies = Math.max(
+    0,
+    Number(highlights.bestLegendTrophies || officialPlayer?.bestTrophies || p.bestTrophies || 0) || 0
+  );
+
+  const kpiCards = [
+    {
+      label: '累计战星',
+      val: warStarsVal > 0 ? warStarsVal.toLocaleString('en-US') : '--',
+      sub: warStarsVal > 0 ? '官方部落战战星' : '同步官方档案解锁',
+      tone: 'gold',
+      icon: 'star'
+    },
+    {
+      label: '历史三星率',
+      val: hasTripleData ? `${Number(highlights.tripleRate || 0).toFixed(1).replace(/\.0$/, '')}%` : '--',
+      sub: hasTripleData ? `${highlights.totalTriples} / ${highlights.totalAttacks} 场三星` : '点击拉取生涯高光',
+      tone: 'sapphire',
+      icon: 'war'
+    },
+    fastestSec && fastestSec > 0
+      ? {
+          label: '最快三星',
+          val: `${fastestSec}秒`,
+          sub: `${highlights.fastestTripleTarget ? `平 ${highlights.fastestTripleTarget}` : '极速平推'}${maxStreak >= 3 ? ` · 最长 ${maxStreak} 连三` : ''}`,
+          tone: 'purple',
+          icon: 'bolt'
+        }
+      : {
+          label: '最长连三',
+          val: maxStreak > 0 ? `${maxStreak} 连三` : '--',
+          sub: maxStreak > 0 ? '公开战绩连续三星' : '点击拉取生涯高光',
+          tone: 'purple',
+          icon: 'flame'
+        },
+    clanDays > 0
+      ? {
+          label: '在盟坚守',
+          val: `${clanDays} 天`,
+          sub: bestTrophies >= 5000 ? `最高 ${bestTrophies.toLocaleString('en-US')} 杯` : (clanName || '部落常青树'),
+          tone: 'emerald',
+          icon: 'castle'
+        }
+      : {
+          label: '历史最高杯',
+          val: bestTrophies > 0 ? bestTrophies.toLocaleString('en-US') : '--',
+          sub: bestTrophies >= 5000 ? '传奇杯荣誉殿堂' : '同步档案或拉取高光',
+          tone: 'emerald',
+          icon: 'trophy'
+        }
+  ];
+
+  const autoMilestones = Array.isArray(highlights.autoMilestones) ? highlights.autoMilestones : [];
+  const customMoments = Array.isArray(state.customMoments) ? state.customMoments : [];
+
+  return `
+    <div class="honors-stage">
+      <!-- 顶部首领荣誉横幅卡 -->
+      <div class="neu-card honors-hero-card">
+        <div class="honors-hero-top">
+          <div class="honors-identity">
+            <div class="honors-name-row">
+              <h2 class="honors-nickname">${escapeHtml(nickname)}</h2>
+              <span class="pill pill-gold">TH${escapeHtml(safeTh)}</span>
+              ${normTag ? `<span class="pill pill-muted">${escapeHtml(normTag)}</span>` : ''}
+              ${clanName ? `<span class="pill pill-sapphire">${uiIcon('castle', 12)}<span>${escapeHtml(clanName)}</span></span>` : ''}
+            </div>
+            <div class="honors-title-row">
+              <span class="honors-title-badge tone-${escapeHtml(titleInfo.tone || 'gold')}">
+                ${uiIcon('medal', 14)}
+                <span>${escapeHtml(titleInfo.title)}</span>
+              </span>
+              <div class="honors-title-sub">${escapeHtml(titleInfo.subtitle)}</div>
+            </div>
+          </div>
+
+          <div class="honors-ring-box" aria-label="综合满本率 ${escapeHtml(overallPct)}%">
+            <div class="honors-ring-wrap">
+              <svg class="honors-ring-svg" viewBox="0 0 80 80" aria-hidden="true">
+                <defs>
+                  <linearGradient id="honorsRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#F7B334" />
+                    <stop offset="100%" stop-color="#2563EB" />
+                  </linearGradient>
+                </defs>
+                <circle class="honors-ring-track" cx="40" cy="40" r="${ringR}" />
+                <circle class="honors-ring-fill" cx="40" cy="40" r="${ringR}" stroke-dasharray="${ringCirc.toFixed(2)}" stroke-dashoffset="${ringOffset.toFixed(2)}" />
+              </svg>
+              <div class="honors-ring-center">
+                <span class="honors-ring-pct">${escapeHtml(overallPct)}%</span>
+                <span class="honors-ring-label">满本率</span>
+              </div>
+            </div>
+            <span class="honors-ring-mode">${escapeHtml(formatHonorsModeLabel(progress8D.mode, progress8D.availableCount))}</span>
+          </div>
+        </div>
+
+        ${
+          growthDiff.hasDiff && growthDiff.summaryText
+            ? `<div class="honors-growth-bar">
+                 <span>🎉</span>
+                 <span>${escapeHtml(growthDiff.summaryText)}</span>
+               </div>`
+            : ''
+        }
+
+        <div class="honors-hero-actions">
+          <button type="button" class="neu-btn neu-btn-sapphire" id="btnFetchHonorsHighlights" ${state.honors.loading ? 'disabled' : ''}>
+            ${uiIcon('sync', 15)}
+            <span>${state.honors.loading ? '拉取生涯中...' : '拉取生涯高光'}</span>
+          </button>
+          <button type="button" class="neu-btn neu-btn-gold" id="btnOpenHonorPoster">
+            ${uiIcon('trophy', 15)}
+            <span>生成战绩海报</span>
+          </button>
+          ${
+            state.honors.error
+              ? `<span class="honors-fetch-note" style="color:var(--crimson)">${escapeHtml(state.honors.error)}</span>`
+              : cached
+                ? `<span class="honors-fetch-note">已同步公开战绩 · ${escapeHtml(highlights.totalAttacks)} 刀</span>`
+                : `<span class="honors-fetch-note">${normTag ? '点击拉取连三、最快三星与在盟天数' : '请先在「我的村庄」导入 JSON 或一键同步'}</span>`
+          }
+        </div>
+      </div>
+
+      <!-- PC 双栏 Bento（左 1.15fr + 右 1fr） / 手机单列 -->
+      <div class="bento-honors">
+        <!-- 左列：8 维满本进度仪表盘 + 12 枚荣誉勋章墙 -->
+        <div class="bento-col">
+          <div class="neu-card panel-card">
+            <div class="panel-head">
+              <div class="title-with-help">
+                <h3 class="panel-title">8 维满本进度</h3>
+                ${renderHelpTipBtn('导入游戏 JSON 可全亮 8 个维度；仅使用官方一键同步时展示六王、史诗装备与法术真实进度')}
+              </div>
+              <span class="pill ${progress8D.availableCount >= 8 ? 'pill-emerald' : 'pill-gold'}">${escapeHtml(progress8D.availableCount)} / 8 维已解锁</span>
+            </div>
+
+            <div class="honors-8d-grid">
+              ${progress8D.dimensions
+                .map((dim) => {
+                  const tone = getDimTone(dim.key);
+                  const pct = toSafeInt(dim.pct, 0, 100, 0);
+                  return `
+                    <div class="honors-dim-tile ${dim.available ? '' : 'is-locked'}" title="${escapeHtml(dim.label)} · ${escapeHtml(dim.detail)}">
+                      <div class="honors-dim-top">
+                        <span class="honors-dim-label">${escapeHtml(dim.label)}</span>
+                        ${
+                          dim.available
+                            ? `<span class="honors-dim-pct tone-${tone}">${escapeHtml(pct)}%</span>`
+                            : '<span class="honors-dim-pct tone-muted">导 JSON 解锁</span>'
+                        }
+                      </div>
+                      <div class="honors-dim-track">
+                        <div class="honors-dim-fill tone-${tone}" style="width:${dim.available ? pct : 0}%"></div>
+                      </div>
+                      <div class="honors-dim-detail">${escapeHtml(dim.available ? dim.detail : '导入游戏导出 JSON 解锁')}</div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <div class="neu-card panel-card">
+            <div class="panel-head">
+              <div class="title-with-help">
+                <h3 class="panel-title">荣誉勋章墙</h3>
+                ${renderHelpTipBtn('点击任意勋章查看达成条件与实时进度；炽金/鎏金/紫晶/翡翠代表不同稀有度')}
+              </div>
+              <span class="pill pill-elixir">已点亮 ${escapeHtml(unlockedCount)} / ${escapeHtml(badges.length)}</span>
+            </div>
+
+            <div class="honors-badge-grid" role="list" aria-label="12 枚荣誉勋章墙">
+              ${badges
+                .map((b) => {
+                  const pct = toSafeInt(b.progressPct, 0, 100, 0);
+                  const tier = ['mythic', 'gold', 'purple', 'emerald'].includes(b.tier) ? b.tier : 'gold';
+                  const isSel = selectedBadge && selectedBadge.id === b.id;
+                  const tip = `${b.name}：${b.requirement}（${b.progressText}）`;
+                  return `
+                    <button
+                      type="button"
+                      class="honor-badge-card ${b.unlocked ? `is-unlocked tier-${tier}` : 'is-locked'} ${isSel ? 'is-selected' : ''}"
+                      data-honor-badge="${escapeHtml(b.id)}"
+                      title="${escapeHtml(tip)}"
+                      aria-label="${escapeHtml(tip)}"
+                    >
+                      <span class="honor-badge-icon" aria-hidden="true">${escapeHtml(b.icon)}</span>
+                      <span class="honor-badge-name">${escapeHtml(b.name)}</span>
+                      <span class="honor-badge-prog">${escapeHtml(b.progressText)}</span>
+                      <span class="honor-badge-bar" aria-hidden="true">
+                        <span class="honor-badge-bar-fill tier-${tier}" style="width:${pct}%"></span>
+                      </span>
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+
+            ${
+              selectedBadge
+                ? `<div class="neu-inset honor-badge-detail-box">
+                     <div style="min-width:0">
+                       <strong>${escapeHtml(selectedBadge.icon)} ${escapeHtml(selectedBadge.name)}</strong>
+                       <span style="margin-left:6px">${escapeHtml(selectedBadge.requirement)}</span>
+                     </div>
+                     <span class="pill ${selectedBadge.unlocked ? 'pill-emerald' : 'pill-muted'}" style="flex-shrink:0">${selectedBadge.unlocked ? '已达成' : escapeHtml(selectedBadge.progressText)}</span>
+                   </div>`
+                : ''
+            }
+          </div>
+        </div>
+
+        <!-- 右列：生涯高光 4 宫格 KPI + 关键时刻高光编年史与手写手账 -->
+        <div class="bento-col">
+          <div class="neu-card panel-card">
+            <div class="panel-head">
+              <h3 class="panel-title">生涯高光</h3>
+              <span class="pill ${cached ? 'pill-emerald' : 'pill-muted'}">${cached ? '已同步生涯' : '档案概览'}</span>
+            </div>
+
+            <div class="honors-kpi-grid">
+              ${kpiCards
+                .map(
+                  (k) => `
+                  <div class="neu-card-sm honors-kpi-tile">
+                    <div class="honors-kpi-label">${uiIcon(k.icon, 13)}<span>${escapeHtml(k.label)}</span></div>
+                    <div class="honors-kpi-val tone-${k.tone}">${escapeHtml(k.val)}</div>
+                    <div class="honors-kpi-sub" title="${escapeHtml(k.sub)}">${escapeHtml(k.sub)}</div>
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <div class="neu-card panel-card">
+            <div class="panel-head">
+              <div class="title-with-help">
+                <h3 class="panel-title">关键时刻</h3>
+                ${renderHelpTipBtn('自动归档连三、最快三星、入盟坚守等高光里程碑；也可手写记录升本、首三、联赛晋级时刻')}
+              </div>
+              <button type="button" class="neu-pill-btn" style="padding:5px 11px;font-size:12px" id="btnToggleMomentForm">
+                ${uiIcon('plus', 13)}
+                <span>${state.honors.showMomentForm ? '收起记录' : '记一条高光'}</span>
+              </button>
+            </div>
+
+            ${
+              state.honors.showMomentForm
+                ? `<div class="neu-inset honors-moment-form">
+                     <div class="honors-moment-form-row">
+                       <input class="neu-card-sm text-input" style="background:#F5F8FD" id="momentTitleInput" maxlength="100" placeholder="高光标题（如：19本满墙达成 / 联赛七连三）" value="${escapeHtml(state.honors.momentTitleDraft)}" />
+                       <input class="neu-card-sm text-input" style="background:#F5F8FD" id="momentDateInput" type="date" value="${escapeHtml(state.honors.momentDateDraft)}" />
+                     </div>
+                     <input class="neu-card-sm text-input" style="background:#F5F8FD" id="momentNoteInput" maxlength="300" placeholder="备注细节（选填，例如：火球超弓平推满防19本）" value="${escapeHtml(state.honors.momentNoteDraft)}" />
+                     <button type="button" class="neu-btn neu-btn-emerald" style="height:38px;font-size:13px" id="btnAddCustomMoment">保存到我的高光手账</button>
+                   </div>`
+                : ''
+            }
+
+            <div class="honors-timeline">
+              ${
+                customMoments.length === 0 && autoMilestones.length === 0
+                  ? '<div class="neu-inset" style="padding:14px;font-size:12.5px;color:var(--text-muted);text-align:center">点击上方「拉取生涯高光」自动生成战绩里程碑，或点「记一条高光」手写你的首领日记。</div>'
+                  : ''
+              }
+              ${customMoments
+                .map(
+                  (m) => `
+                  <div class="neu-card-sm honors-moment-item">
+                    <span class="honors-moment-icon tone-custom" aria-hidden="true">📝</span>
+                    <div class="honors-moment-body">
+                      <div class="honors-moment-head">
+                        <span class="honors-moment-title">${escapeHtml(m.title)}</span>
+                        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+                          ${m.date ? `<span class="honors-moment-date">${escapeHtml(m.date)}</span>` : ''}
+                          <button type="button" class="icon-circle-btn sm tone-crimson" data-del-moment="${escapeHtml(m.id)}" title="删除此条手账" aria-label="删除此条手账">${uiIcon('trash', 12)}</button>
+                        </div>
+                      </div>
+                      ${m.note ? `<div class="honors-moment-detail">${escapeHtml(m.note)}</div>` : ''}
+                    </div>
+                  </div>
+                `
+                )
+                .join('')}
+              ${autoMilestones
+                .map(
+                  (ms) => `
+                  <div class="neu-card-sm honors-moment-item">
+                    <span class="honors-moment-icon tone-${escapeHtml(ms.tone || 'gold')}" aria-hidden="true">${escapeHtml(ms.icon || '⭐')}</span>
+                    <div class="honors-moment-body">
+                      <div class="honors-moment-head">
+                        <span class="honors-moment-title">${escapeHtml(ms.title)}</span>
+                        ${ms.date ? `<span class="honors-moment-date">${escapeHtml(ms.date)}</span>` : ''}
+                      </div>
+                      ${ms.detail ? `<div class="honors-moment-detail">${escapeHtml(ms.detail)}</div>` : ''}
+                    </div>
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCloudSyncCard() {
+  if (!isCloudSyncConfigured()) return '';
+  const session = state.cloudSession;
+  const email = session?.user?.email || '';
+  const lastSyncText = session?.lastSyncedAt
+    ? session.lastSyncedAt.replace('T', ' ').slice(0, 16)
+    : '等待同步';
+
+  if (session && session.accessToken) {
+    return `
+      <div class="neu-card panel-card cloud-sync-card">
+        <div class="panel-head">
+          <div class="title-with-help">
+            <h3 class="panel-title">邮箱云同步（0 元多端漫游）</h3>
+            ${renderHelpTipBtn('已登录账号会在本地改动后自动防抖静默同步，收藏夹、私藏链接、高光手账与成长快照跨设备漫游')}
+          </div>
+          <span class="pill pill-emerald">${state.cloud.syncing ? '同步中...' : '已登录'}</span>
+        </div>
+        <div class="cloud-sync-signed-bar">
+          <div class="cloud-sync-user-meta">
+            <span class="pill pill-sapphire">${escapeHtml(email || '已认证账号')}</span>
+            <span>上次同步：${escapeHtml(lastSyncText)}</span>
+          </div>
+          <div class="cloud-sync-actions">
+            <button type="button" class="neu-btn neu-btn-sapphire" style="height:36px;font-size:13px" id="btnCloudSyncNow" ${state.cloud.syncing ? 'disabled' : ''}>
+              ${uiIcon('sync', 14)}
+              <span>${state.cloud.syncing ? '同步中...' : '立即同步'}</span>
+            </button>
+            <button type="button" class="neu-btn" style="height:36px;font-size:13px" id="btnCloudSignOut">退出登录</button>
+          </div>
+        </div>
+        ${state.cloud.error ? `<div style="font-size:12px;color:var(--crimson)">${escapeHtml(state.cloud.error)}</div>` : ''}
+      </div>
+    `;
+  }
+
+  const isSignUp = state.cloud.mode === 'signup';
+  return `
+    <div class="neu-card panel-card cloud-sync-card">
+      <div class="panel-head">
+        <div class="title-with-help">
+          <h3 class="panel-title">邮箱云同步（0 元多端漫游）</h3>
+          ${renderHelpTipBtn('首次登录会自动把当前设备已有收藏、私藏链接、高光手账与成长快照无损合并上云')}
+        </div>
+        <div class="seg-switch" style="padding:3px;width:auto;display:inline-flex">
+          <button type="button" class="seg-btn ${!isSignUp ? 'active' : ''}" style="padding:4px 12px;font-size:12px" data-cloud-mode="signin">登录</button>
+          <button type="button" class="seg-btn ${isSignUp ? 'active' : ''}" style="padding:4px 12px;font-size:12px" data-cloud-mode="signup">注册</button>
+        </div>
+      </div>
+
+      <div class="cloud-sync-form-grid">
+        <input class="neu-inset text-input" id="cloudEmailInput" type="email" autocomplete="email" placeholder="输入邮箱地址" value="${escapeHtml(state.cloud.emailDraft)}" />
+        <input class="neu-inset text-input" id="cloudPasswordInput" type="password" autocomplete="${isSignUp ? 'new-password' : 'current-password'}" placeholder="${isSignUp ? '设置密码（至少 6 位）' : '输入密码'}" value="${escapeHtml(state.cloud.passwordDraft)}" />
+        <button type="button" class="neu-btn neu-btn-emerald" id="btnCloudAuthSubmit" ${state.cloud.loading ? 'disabled' : ''}>
+          ${state.cloud.loading ? '处理中...' : isSignUp ? '注册并同步' : '登录并合并'}
+        </button>
+      </div>
+      ${state.cloud.error ? `<div style="font-size:12px;color:var(--crimson)">${escapeHtml(state.cloud.error)}</div>` : ''}
+    </div>
+  `;
+}
+
+async function ensureValidCloudSession() {
+  if (!isCloudSyncConfigured() || !state.cloudSession?.accessToken) return null;
+  const now = Date.now();
+  const expiresAt = Number(state.cloudSession.expiresAt || 0);
+  if (expiresAt > 0 && expiresAt - now < 60000 && state.cloudSession.refreshToken) {
+    const refreshed = await refreshCloudSession(state.cloudSession.refreshToken);
+    state.cloudSession = sanitizeCloudSession({
+      ...refreshed,
+      lastSyncedAt: state.cloudSession.lastSyncedAt || ''
+    });
+    persistState({ skipCloudSync: true });
+  }
+  return state.cloudSession;
+}
+
+function applyMergedCloudState(merged) {
+  if (!merged || typeof merged !== 'object') return;
+  const clean = sanitizeBackupPayload(merged, state.profile);
+  if (clean.profile) {
+    state.profile = clean.profile;
+    state.parsedVillage = buildParsedVillageSnapshot(state.profile);
+  }
+  if (Array.isArray(clean.favoriteIds)) state.favoriteIds = clean.favoriteIds;
+  if (Array.isArray(clean.customLinks)) state.customLinks = clean.customLinks;
+  if (Array.isArray(clean.blacklist)) state.blacklist = clean.blacklist;
+  if (Array.isArray(clean.customMoments)) state.customMoments = clean.customMoments;
+  if (Array.isArray(clean.growthSnapshots)) state.growthSnapshots = clean.growthSnapshots;
+  if (typeof clean.clanTag === 'string' && clean.clanTag && !state.clanTag) {
+    switchActiveClan(clean.clanTag, { persist: false });
+  }
+  recomputeSpyResultsWithBlacklist();
+}
+
+async function runCloudSyncNow({ silent = false } = {}) {
+  if (!isCloudSyncConfigured() || !state.cloudSession?.accessToken) return;
+  if (state.cloud.syncing) return;
+  state.cloud.syncing = true;
+  state.cloud.error = '';
+  if (!silent) renderCurrentView();
+
+  try {
+    const session = await ensureValidCloudSession();
+    if (!session) return;
+    const [remoteProfileRes, remoteSnapsRes] = await Promise.allSettled([
+      pullCloudProfile(session),
+      fetchGrowthSnapshots(session, state.profile.tag || '')
+    ]);
+    const remotePayload =
+      remoteProfileRes.status === 'fulfilled' && remoteProfileRes.value?.payload
+        ? { ...remoteProfileRes.value.payload }
+        : {};
+    if (remoteSnapsRes.status === 'fulfilled' && Array.isArray(remoteSnapsRes.value) && remoteSnapsRes.value.length > 0) {
+      remotePayload.growthSnapshots = [
+        ...(Array.isArray(remotePayload.growthSnapshots) ? remotePayload.growthSnapshots : []),
+        ...remoteSnapsRes.value
+      ];
+    }
+
+    const merged = mergeLocalAndCloudState(buildCloudSyncPayload(), remotePayload);
+    applyMergedCloudState(merged);
+    await pushCloudProfile(session, buildCloudSyncPayload());
+    if (state.growthSnapshots.length > 0 && state.growthSnapshots[0].tag) {
+      pushGrowthSnapshot(session, state.growthSnapshots[0]).catch(() => {});
+    }
+    if (state.cloudSession) {
+      state.cloudSession = {
+        ...state.cloudSession,
+        lastSyncedAt: new Date().toISOString()
+      };
+    }
+    persistState({ skipCloudSync: true });
+    if (!silent) showToast('云端数据已无损合并并同步完成');
+  } catch (err) {
+    state.cloud.error = err?.message || '云同步失败，请稍后重试';
+    if (!silent) showToast(state.cloud.error);
+  } finally {
+    state.cloud.syncing = false;
+    if (!silent) renderCurrentView();
+  }
+}
+
+async function runCloudPushSilent() {
+  if (!isCloudSyncConfigured() || !state.cloudSession?.accessToken) return;
+  try {
+    const session = await ensureValidCloudSession();
+    if (!session) return;
+    await pushCloudProfile(session, buildCloudSyncPayload());
+    if (state.cloudSession) {
+      state.cloudSession = {
+        ...state.cloudSession,
+        lastSyncedAt: new Date().toISOString()
+      };
+      persistState({ skipCloudSync: true });
+    }
+  } catch (err) {
+    // 后台静默同步失败不打断用户操作
+  }
+}
+
+async function handleCloudAuthSubmit() {
+  if (!isCloudSyncConfigured() || state.cloud.loading) return;
+  state.cloud.loading = true;
+  state.cloud.error = '';
+  renderCurrentView();
+  try {
+    const isSignUp = state.cloud.mode === 'signup';
+    const session = isSignUp
+      ? await signUpWithEmailPassword(state.cloud.emailDraft, state.cloud.passwordDraft)
+      : await signInWithEmailPassword(state.cloud.emailDraft, state.cloud.passwordDraft);
+
+    if (session.needsEmailConfirm && !session.accessToken) {
+      state.cloud.passwordDraft = '';
+      showToast('注册成功，请查收邮箱验证邮件后再登录');
+      state.cloud.mode = 'signin';
+      return;
+    }
+
+    state.cloudSession = sanitizeCloudSession({
+      ...session,
+      lastSyncedAt: ''
+    });
+    state.cloud.passwordDraft = '';
+    persistState({ skipCloudSync: true });
+    await runCloudSyncNow({ silent: false });
+  } catch (err) {
+    state.cloud.error = err?.message || '账号验证失败，请重试';
+    showToast(state.cloud.error);
+  } finally {
+    state.cloud.loading = false;
+    renderCurrentView();
+  }
+}
+
+async function handleCloudSignOut() {
+  const token = state.cloudSession?.accessToken || '';
+  state.cloudSession = null;
+  state.cloud.error = '';
+  state.cloud.passwordDraft = '';
+  clearTimeout(cloudSyncDebounceTimer);
+  persistState({ skipCloudSync: true });
+  renderCurrentView();
+  showToast('已退出云同步账号，本地数据已完整保留');
+  if (token && isCloudSyncConfigured()) {
+    signOutCloud(token).catch(() => {});
+  }
+}
+
+async function handleFetchHonorsHighlights() {
+  const officialPlayer = getCurrentOfficialPlayer();
+  const normTag = normalizeTag(state.profile.tag || officialPlayer?.tag || '');
+  if (!normTag) {
+    showToast('请先在「我的村庄」导入游戏 JSON 或一键同步你的玩家标签');
+    return;
+  }
+
+  const reqSeq = ++state.honors.reqSeq;
+  state.honors.loading = true;
+  state.honors.error = '';
+  renderCurrentView();
+
+  try {
+    const [warRes, jlRes, legendRes] = await Promise.allSettled([
+      fetchPlayerWarHits(normTag, 50),
+      fetchPlayerJoinLeave(normTag, 100),
+      fetchPlayerLegendHistory(normTag)
+    ]);
+
+    if (reqSeq !== state.honors.reqSeq) return;
+
+    const allFailed =
+      warRes.status === 'rejected' &&
+      jlRes.status === 'rejected' &&
+      legendRes.status === 'rejected';
+
+    if (allFailed) {
+      state.honors.error = '生涯高光接口暂不可达，请稍后重试';
+      showToast(state.honors.error);
+      return;
+    }
+
+    const warHits = warRes.status === 'fulfilled' ? warRes.value : [];
+    const joinLeave = jlRes.status === 'fulfilled' ? jlRes.value : [];
+    const legendHistory = legendRes.status === 'fulfilled' ? legendRes.value : [];
+
+    const highlights = extractCareerHighlights({
+      playerTag: normTag,
+      warHits,
+      joinLeave,
+      legendHistory,
+      officialPlayer,
+      ownClanTag: state.clanTag
+    });
+
+    state.honors.cacheByTag[normTag] = {
+      fetchedAt: Date.now(),
+      highlights
+    };
+    showToast(
+      `生涯高光已更新：${highlights.totalAttacks} 刀 ${highlights.totalTriples} 三${highlights.maxTripleStreak > 0 ? ` · 最长 ${highlights.maxTripleStreak} 连三` : ''}`
+    );
+  } catch (err) {
+    if (reqSeq !== state.honors.reqSeq) return;
+    state.honors.error = err?.message || '拉取生涯高光失败';
+    showToast(state.honors.error);
+  } finally {
+    if (reqSeq !== state.honors.reqSeq) return;
+    state.honors.loading = false;
+    renderCurrentView();
+  }
+}
+
+async function openHonorPosterModal() {
+  state.openArmyModalId = null;
+  const modal = document.getElementById('previewModal');
+  const body = document.getElementById('previewModalBody');
+  body.classList.remove('modal-panel-wide', 'modal-panel-army');
+  body.classList.add('modal-panel-poster');
+
+  const posterReqSeq = ++state.honors.posterReqSeq;
+  const bundle = getHonorsComputedBundle();
+  const safeFileBase = (bundle.normTag ? bundle.normTag.slice(1) : 'chief') + '-honor-poster.png';
+  state.honors.posterLoading = true;
+  state.honors.posterError = '';
+  state.honors.posterDataUrl = '';
+  state.honors.posterFilename = safeFileBase;
+
+  body.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0">
+        <span class="pill pill-gold">1080×1440 高清战绩海报</span>
+      </div>
+      <button type="button" class="neu-pill-btn" id="btnCloseModal" style="padding:6px 14px;flex-shrink:0">关闭</button>
+    </div>
+    <div class="neu-inset poster-preview-stage" id="honorPosterStage">
+      <div style="font-size:13px;color:var(--text-muted)">正在本地渲染高清 PNG 海报...</div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button type="button" class="neu-btn neu-btn-gold" style="flex:1" id="btnDownloadHonorPoster" disabled>
+        ${uiIcon('external', 15)}
+        <span>一键下载高清 PNG</span>
+      </button>
+    </div>
+  `;
+
+  modal.classList.remove('hidden');
+  body.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+
+  try {
+    const vm = buildPosterViewModel({
+      profile: state.profile,
+      progress8D: bundle.progress8D,
+      highlights: bundle.highlights,
+      badges: bundle.badges,
+      titleInfo: bundle.titleInfo,
+      clanName: bundle.clanName,
+      officialPlayer: bundle.officialPlayer
+    });
+    const dataUrl = await renderHonorPosterToDataUrl(vm);
+    if (posterReqSeq !== state.honors.posterReqSeq) return;
+    state.honors.posterDataUrl = dataUrl;
+    state.honors.posterLoading = false;
+
+    const stage = document.getElementById('honorPosterStage');
+    const dlBtn = document.getElementById('btnDownloadHonorPoster');
+    if (stage) {
+      stage.innerHTML = `<img id="honorPosterImg" src="${escapeHtml(dataUrl)}" alt="首领荣誉战绩海报" />`;
+    }
+    if (dlBtn) {
+      dlBtn.disabled = false;
+    }
+  } catch (err) {
+    if (posterReqSeq !== state.honors.posterReqSeq) return;
+    state.honors.posterLoading = false;
+    state.honors.posterError = err?.message || '战绩海报渲染失败';
+    const stage = document.getElementById('honorPosterStage');
+    if (stage) {
+      stage.innerHTML = `<div style="font-size:13px;color:var(--crimson)">${escapeHtml(state.honors.posterError)}</div>`;
+    }
+  }
 }
 
 function matchOfficialSyncPlayers(queryStr) {
@@ -5949,7 +7034,9 @@ function renderVillageUpgradeContent() {
 
 function renderVillageView() {
   let content = '';
-  if (state.villageSubTab === 'vault') {
+  if (state.villageSubTab === 'honors') {
+    content = renderVillageHonorsContent();
+  } else if (state.villageSubTab === 'vault') {
     content = renderVaultView();
   } else if (state.villageSubTab === 'upgrade') {
     content = renderVillageUpgradeContent();
@@ -5982,12 +7069,13 @@ function renderVaultView() {
   const favArmies = state.armies.filter((a) => favSet.has(a.id));
 
   return `
+    ${renderCloudSyncCard()}
     <div class="two-col">
       <div class="neu-card panel-card">
         <div class="panel-head">
           <div class="title-with-help">
             <h3 class="panel-title">粘贴链接秒归档</h3>
-            ${renderHelpTipBtn(`导出/导入备份包含：村庄画像、收藏夹、私藏链接、部落标签、黑名单(${state.blacklist.length})、排兵(${state.warPlans.length})、捐兵台账(${state.donationRecords.length})，方便与副首领同步`)}
+            ${renderHelpTipBtn(`导出/导入备份包含：村庄画像、收藏夹、私藏链接、高光手账(${state.customMoments.length})、成长快照(${state.growthSnapshots.length})、部落标签、黑名单(${state.blacklist.length})、排兵(${state.warPlans.length})、捐兵台账(${state.donationRecords.length})，方便与副首领同步`)}
           </div>
           <div class="backup-actions" style="flex-shrink:0">
             <button type="button" class="neu-pill-btn" style="padding:6px 10px;font-size:12px" id="btnToggleRestoreBox">${state.showRestoreBox ? '收起' : '导入'}</button>
@@ -6487,7 +7575,7 @@ function closePreviewModal() {
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
   modal.classList.add('hidden');
-  body.classList.remove('modal-panel-wide', 'modal-panel-army');
+  body.classList.remove('modal-panel-wide', 'modal-panel-army', 'modal-panel-poster');
   document.body.style.overflow = '';
 }
 
@@ -7259,9 +8347,16 @@ function applyOfficialPlayerSync(rawTag) {
       {
         ...state.profile,
         tag: nextTag,
+        name: parsed.name || apiPlayer.name || '',
+        clanName: apiPlayer.clanName || '',
         townHall: parsed.townHall || state.profile.townHall,
         stage: nextStage,
         importedAt: isSwitch ? 0 : state.profile.importedAt,
+        updatedAt: Date.now(),
+        warStars: toSafeInt(apiPlayer.warStars, 0, 1000000, 0),
+        bestTrophies: toSafeInt(apiPlayer.bestTrophies || apiPlayer.trophies, 0, 20000, 0),
+        spellLevels: parsed.spellLevels || null,
+        progressStats: parsed.progressStats !== undefined ? parsed.progressStats : (isSwitch ? null : state.profile.progressStats),
         missingItems: Array.isArray(parsed.missingItems) ? parsed.missingItems : state.profile.missingItems,
         missingDefenses: Array.isArray(parsed.missingDefenses)
           ? parsed.missingDefenses
@@ -7283,6 +8378,7 @@ function applyOfficialPlayerSync(rawTag) {
       state.profile
     );
     state.parsedVillage = buildParsedVillageSnapshot(state.profile);
+    recordGrowthSnapshotForCurrentProfile(apiPlayer);
     if (apiPlayer.clanTag && !state.clanTag) {
       const cTag = normalizeTag(apiPlayer.clanTag);
       if (cTag) {
@@ -8386,7 +9482,26 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#btnParseVillageJson')) {
     try {
       const parsed = parseVillageExportJson(state.villageJsonDraft);
-      state.profile.tag = parsed.tag;
+      const normParsedTag = normalizeTag(parsed.tag);
+      const matchedOfficial =
+        normParsedTag && state.alliancePlayers?.players
+          ? state.alliancePlayers.players[normParsedTag] ||
+            Object.values(state.alliancePlayers.players).find((p) => p && normalizeTag(p.tag) === normParsedTag) ||
+            null
+          : null;
+      const isSameAccount = normParsedTag && normParsedTag === normalizeTag(state.profile.tag);
+      state.profile.tag = normParsedTag || parsed.tag;
+      if (matchedOfficial) {
+        state.profile.name = toSafeString(matchedOfficial.name, 80);
+        state.profile.clanName = toSafeString(matchedOfficial.clanName, 80);
+        state.profile.warStars = toSafeInt(matchedOfficial.warStars, 0, 1000000, 0);
+        state.profile.bestTrophies = toSafeInt(matchedOfficial.bestTrophies || matchedOfficial.trophies, 0, 20000, 0);
+      } else if (!isSameAccount) {
+        state.profile.name = '';
+        state.profile.clanName = '';
+        state.profile.warStars = 0;
+        state.profile.bestTrophies = 0;
+      }
       state.profile.townHall = parsed.townHall;
       state.profile.missingItems = parsed.missingEquipments;
       state.profile.missingDefenses = parsed.missingDefenses;
@@ -8397,8 +9512,11 @@ document.addEventListener('click', (e) => {
       state.profile.lowLevelEpics = parsed.lowLevelEpics;
       state.profile.underleveledDefenses = parsed.underleveledDefenses;
       state.profile.unknownNewEquipments = parsed.unknownNewEquipments || [];
+      state.profile.progressStats = sanitizeProgressStats(parsed.progressStats);
+      state.profile.spellLevels = parsed.spellLevels || null;
       state.profile.source = 'json';
       state.profile.importedAt = Date.now();
+      state.profile.updatedAt = state.profile.importedAt;
       state.parsedVillage = parsed;
       state.showJsonImportBox = false;
       state.villageOpenJsonDrawer = false;
@@ -8414,6 +9532,7 @@ document.addEventListener('click', (e) => {
         state.calc.earthquakeLevel = parsed.spellLevels.earthquake;
         state.equipCalc.eqLevel = parsed.spellLevels.earthquake;
       }
+      recordGrowthSnapshotForCurrentProfile(matchedOfficial);
       persistState();
       renderCurrentView();
       showToast(
@@ -8422,6 +9541,105 @@ document.addEventListener('click', (e) => {
     } catch (err) {
       showToast(err.message || 'JSON 解析失败');
     }
+    return;
+  }
+
+  // 荣誉成长殿堂交互
+  if (e.target.closest('#btnFetchHonorsHighlights')) {
+    handleFetchHonorsHighlights();
+    return;
+  }
+
+  if (e.target.closest('#btnOpenHonorPoster')) {
+    openHonorPosterModal();
+    return;
+  }
+
+  if (e.target.closest('#btnDownloadHonorPoster')) {
+    if (state.honors.posterDataUrl) {
+      downloadPosterPng(state.honors.posterDataUrl, state.honors.posterFilename || 'coc-honor-poster.png');
+      showToast('高清战绩海报已开始下载');
+    }
+    return;
+  }
+
+  const honorBadgeBtn = e.target.closest('[data-honor-badge]');
+  if (honorBadgeBtn) {
+    const id = honorBadgeBtn.dataset.honorBadge;
+    state.honors.selectedBadgeId = state.honors.selectedBadgeId === id ? '' : id;
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnToggleMomentForm')) {
+    state.honors.showMomentForm = !state.honors.showMomentForm;
+    if (state.honors.showMomentForm && !state.honors.momentDateDraft) {
+      state.honors.momentDateDraft = new Date().toISOString().slice(0, 10);
+    }
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnAddCustomMoment')) {
+    const title = toSafeString(state.honors.momentTitleDraft, 100);
+    if (!title) {
+      showToast('请输入高光标题');
+      return;
+    }
+    const date = toSafeString(state.honors.momentDateDraft, 20) || new Date().toISOString().slice(0, 10);
+    const note = toSafeString(state.honors.momentNoteDraft, 300);
+    const nowIso = new Date().toISOString();
+    state.customMoments = sanitizeCustomMoments([
+      {
+        id: `mom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title,
+        date,
+        note,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      },
+      ...state.customMoments
+    ]);
+    state.honors.momentTitleDraft = '';
+    state.honors.momentNoteDraft = '';
+    state.honors.showMomentForm = false;
+    persistState();
+    renderCurrentView();
+    showToast('已记入你的高光手账');
+    return;
+  }
+
+  const delMomentBtn = e.target.closest('[data-del-moment]');
+  if (delMomentBtn) {
+    const id = delMomentBtn.dataset.delMoment;
+    state.customMoments = state.customMoments.filter((m) => m.id !== id);
+    persistState();
+    renderCurrentView();
+    showToast('已删除该条高光记录');
+    return;
+  }
+
+  // 静默就绪邮箱密码云同步交互
+  const cloudModeBtn = e.target.closest('[data-cloud-mode]');
+  if (cloudModeBtn) {
+    state.cloud.mode = cloudModeBtn.dataset.cloudMode === 'signup' ? 'signup' : 'signin';
+    state.cloud.error = '';
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnCloudAuthSubmit')) {
+    handleCloudAuthSubmit();
+    return;
+  }
+
+  if (e.target.closest('#btnCloudSyncNow')) {
+    runCloudSyncNow({ silent: false });
+    return;
+  }
+
+  if (e.target.closest('#btnCloudSignOut')) {
+    handleCloudSignOut();
     return;
   }
 
@@ -8493,6 +9711,8 @@ document.addEventListener('click', (e) => {
       if (clean.donationMinGoal !== undefined) {
         state.donationMinGoal = clean.donationMinGoal;
       }
+      if (Array.isArray(clean.growthSnapshots)) state.growthSnapshots = clean.growthSnapshots;
+      if (Array.isArray(clean.customMoments)) state.customMoments = clean.customMoments;
       recomputeSpyResultsWithBlacklist();
       state.restoreJsonDraft = '';
       state.showRestoreBox = false;
@@ -8515,6 +9735,8 @@ document.addEventListener('click', (e) => {
         profile: state.profile,
         favoriteIds: state.favoriteIds,
         customLinks: state.customLinks,
+        growthSnapshots: state.growthSnapshots,
+        customMoments: state.customMoments,
         clanTag: state.clanTag,
         enemyClanTag: state.enemyClanTag,
         blacklist: state.blacklist,
@@ -8721,6 +9943,16 @@ document.addEventListener('input', (e) => {
     state.vaultTitleDraft = t.value;
   } else if (t.id === 'vaultNoteInput') {
     state.vaultNoteDraft = t.value;
+  } else if (t.id === 'momentTitleInput') {
+    state.honors.momentTitleDraft = t.value;
+  } else if (t.id === 'momentDateInput') {
+    state.honors.momentDateDraft = t.value;
+  } else if (t.id === 'momentNoteInput') {
+    state.honors.momentNoteDraft = t.value;
+  } else if (t.id === 'cloudEmailInput') {
+    state.cloud.emailDraft = t.value;
+  } else if (t.id === 'cloudPasswordInput') {
+    state.cloud.passwordDraft = t.value;
   } else if (t.id === 'rangeSpearDps') {
     state.equipCalc.championDps = Number(t.value);
     const lbl = document.getElementById('spearDpsLabel');
@@ -8806,3 +10038,6 @@ loadCloudSyncedLayouts();
 loadCloudSyncedArmies();
 loadOfficialNews();
 loadAllianceData();
+if (isCloudSyncConfigured() && state.cloudSession?.accessToken) {
+  runCloudSyncNow({ silent: true });
+}

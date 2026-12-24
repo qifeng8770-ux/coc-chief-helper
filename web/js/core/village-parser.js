@@ -16,12 +16,149 @@ import {
   HERO_EQUIPMENTS,
   ALL_EQUIPMENT_ID_MAP,
   KEY_DEFENSES
-} from '../data/game-data.js?v=20261224-10';
+} from '../data/game-data.js?v=20261224-11';
 
 const TOWN_HALL_DATA_ID = 1000001;
+const WALL_DATA_ID = 1000010;
+const BUILDER_HALL_DATA_ID = 1000034;
+const BUILDER_WALL_DATA_ID = 1000033;
 const LIGHTNING_SPELL_ID = 26000000;
 const EARTHQUAKE_SPELL_ID = 26000010;
 const EPIC_USABLE_MIN_LEVEL = 18; // 18~19本实战史诗装备低于18级默认视为“暂未成型”
+const MYTHIC_EQUIPMENT_IDS = new Set([90000063]);
+
+const TH_HERO_MAX_SUM = {
+  7: 10,
+  8: 20,
+  9: 70,
+  10: 100,
+  11: 150,
+  12: 210,
+  13: 275,
+  14: 305,
+  15: 355,
+  16: 385,
+  17: 435,
+  18: 465,
+  19: 510
+};
+
+const TH_MAX_WALL_LEVEL = {
+  7: 7,
+  8: 8,
+  9: 10,
+  10: 11,
+  11: 12,
+  12: 13,
+  13: 14,
+  14: 15,
+  15: 16,
+  16: 17,
+  17: 18,
+  18: 18,
+  19: 19
+};
+
+const TH_PET_MAX_SUM = {
+  14: 40,
+  15: 80,
+  16: 110,
+  17: 130,
+  18: 140,
+  19: 150
+};
+
+const TH_UNIT_MAX_SUM = {
+  7: 40,
+  8: 65,
+  9: 90,
+  10: 115,
+  11: 140,
+  12: 170,
+  13: 205,
+  14: 235,
+  15: 270,
+  16: 300,
+  17: 330,
+  18: 355,
+  19: 380
+};
+
+const TH_SPELL_MAX_SUM = {
+  7: 12,
+  8: 20,
+  9: 32,
+  10: 42,
+  11: 50,
+  12: 58,
+  13: 66,
+  14: 74,
+  15: 84,
+  16: 92,
+  17: 100,
+  18: 108,
+  19: 115
+};
+
+// 主世界核心防御建筑 TH19 满级基准（用于按当本估算核心防御满本率，排除城墙 1000010 与装饰/资源/军事建筑）
+const CORE_DEFENSE_TH19_MAX = {
+  1000008: 21, // 加农炮
+  1000009: 21, // 箭塔
+  1000011: 18, // 法师塔
+  1000012: 17, // 防空火箭
+  1000013: 18, // 迫击炮
+  1000015: 8,  // 建筑工人小屋（武装后计防御）
+  1000019: 17, // 隐形电磁塔
+  1000021: 13, // X 连弩
+  1000027: 12, // 地狱之塔
+  1000028: 7,  // 空气炮
+  1000031: 7,  // 天鹰火炮
+  1000032: 13, // 炸弹塔
+  1000067: 7,  // 投石炮
+  1000072: 4,  // 法术塔
+  1000077: 5,  // 巨石碑
+  1000079: 3,  // 多功能改装塔
+  1000084: 4,  // 合并多头箭塔
+  1000085: 4,  // 合并弹跳加农炮
+  1000086: 3,  // 复仇之塔
+  1000089: 3,  // 炎狱喷火器
+  1000097: 3,  // 工坊防御站
+  1000102: 3,  // 超级法师塔
+  1000105: 2,  // 守护神龛
+  1000107: 2,  // 尖刺之塔
+  1000108: 2   // 爆竹之塔
+};
+
+function lookupThTable(table, th, fallbackLow = 0, fallbackHigh = 0) {
+  const n = Math.floor(Number(th) || 0);
+  if (table[n] !== undefined) return table[n];
+  const keys = Object.keys(table).map(Number).sort((a, b) => a - b);
+  if (!keys.length) return fallbackLow;
+  if (n < keys[0]) return fallbackLow;
+  return table[keys[keys.length - 1]] ?? fallbackHigh;
+}
+
+function estimateDefenseMaxForTh(buildingId, townHall, observedLvl = 1) {
+  const th = Math.max(7, Math.min(19, Math.floor(Number(townHall) || 19)));
+  const th19Max = CORE_DEFENSE_TH19_MAX[buildingId];
+  if (!th19Max) return Math.max(1, observedLvl);
+  const scale = th >= 19 ? 1 : Math.max(0.45, 1 - (19 - th) * 0.065);
+  return Math.max(observedLvl, Math.max(1, Math.round(th19Max * scale)));
+}
+
+function cloneProgressStats(stats) {
+  if (!stats || typeof stats !== 'object') return null;
+  return {
+    heroes: stats.heroes ? { ...stats.heroes } : null,
+    equipment: stats.equipment ? { ...stats.equipment } : null,
+    defenses: stats.defenses ? { ...stats.defenses } : null,
+    walls: stats.walls ? { ...stats.walls } : null,
+    pets: stats.pets ? { ...stats.pets } : null,
+    units: stats.units ? { ...stats.units } : null,
+    spells: stats.spells ? { ...stats.spells } : null,
+    builderBase: stats.builderBase ? { ...stats.builderBase } : null
+  };
+}
 
 export const SAMPLE_EXPORT_JSON = JSON.stringify(
   {
@@ -44,7 +181,10 @@ export const SAMPLE_EXPORT_JSON = JSON.stringify(
       { data: 1000089, lvl: 2, cnt: 2 },
       { data: 1000102, lvl: 2, cnt: 2 },
       { data: 1000105, lvl: 1, cnt: 1 },
-      { data: 1000107, lvl: 1, cnt: 2 }
+      { data: 1000107, lvl: 1, cnt: 2 },
+      { data: 1000010, lvl: 19, cnt: 120 },
+      { data: 1000010, lvl: 18, cnt: 140 },
+      { data: 1000010, lvl: 17, cnt: 90 }
     ],
     heroes: [
       { data: 28000000, lvl: 100, timer: 351571 },
@@ -54,9 +194,53 @@ export const SAMPLE_EXPORT_JSON = JSON.stringify(
       { data: 28000006, lvl: 80 },
       { data: 28000007, lvl: 24 }
     ],
+    pets: [
+      { data: 73000000, lvl: 10 },
+      { data: 73000001, lvl: 10 },
+      { data: 73000002, lvl: 10 },
+      { data: 73000003, lvl: 15 },
+      { data: 73000004, lvl: 10 },
+      { data: 73000007, lvl: 10 },
+      { data: 73000008, lvl: 10 },
+      { data: 73000009, lvl: 10 },
+      { data: 73000010, lvl: 10 },
+      { data: 73000011, lvl: 10 },
+      { data: 73000016, lvl: 10 },
+      { data: 73000017, lvl: 8 }
+    ],
+    units: [
+      { data: 4000000, lvl: 12 },
+      { data: 4000001, lvl: 13 },
+      { data: 4000002, lvl: 13 },
+      { data: 4000003, lvl: 9 },
+      { data: 4000004, lvl: 13 },
+      { data: 4000005, lvl: 12 },
+      { data: 4000006, lvl: 13 },
+      { data: 4000007, lvl: 10 },
+      { data: 4000008, lvl: 13 },
+      { data: 4000009, lvl: 12 },
+      { data: 4000012, lvl: 11 },
+      { data: 4000015, lvl: 7 },
+      { data: 4000023, lvl: 11 },
+      { data: 4000059, lvl: 9 },
+      { data: 4000065, lvl: 6 },
+      { data: 4000110, lvl: 4 },
+      { data: 4000123, lvl: 5 },
+      { data: 4000150, lvl: 4 }
+    ],
     spells: [
       { data: 26000000, lvl: 9 },
-      { data: 26000010, lvl: 8 }
+      { data: 26000001, lvl: 11 },
+      { data: 26000002, lvl: 6 },
+      { data: 26000003, lvl: 5 },
+      { data: 26000005, lvl: 7 },
+      { data: 26000009, lvl: 11 },
+      { data: 26000010, lvl: 8 },
+      { data: 26000011, lvl: 6 },
+      { data: 26000016, lvl: 9 },
+      { data: 26000035, lvl: 4 },
+      { data: 26000070, lvl: 4 },
+      { data: 26000098, lvl: 4 }
     ],
     equipment: [
       { data: 90000010, lvl: 23 },
@@ -74,7 +258,27 @@ export const SAMPLE_EXPORT_JSON = JSON.stringify(
       { data: 90000050, lvl: 17 },
       { data: 90000051, lvl: 1 },
       { data: 90000053, lvl: 27 },
-      { data: 90000060, lvl: 27 }
+      { data: 90000060, lvl: 27 },
+      { data: 90000063, lvl: 26 }
+    ],
+    buildings2: [
+      { data: 1000034, lvl: 10 },
+      { data: 1000041, lvl: 10, cnt: 3 },
+      { data: 1000042, lvl: 9, cnt: 2 },
+      { data: 1000044, lvl: 10, cnt: 2 },
+      { data: 1000048, lvl: 9, cnt: 2 },
+      { data: 1000052, lvl: 10, cnt: 1 },
+      { data: 1000055, lvl: 9, cnt: 1 }
+    ],
+    heroes2: [
+      { data: 28000003, lvl: 35 },
+      { data: 28000005, lvl: 30 }
+    ],
+    units2: [
+      { data: 4000031, lvl: 20 },
+      { data: 4000035, lvl: 20 },
+      { data: 4000041, lvl: 18 },
+      { data: 4000045, lvl: 20 }
     ]
   },
   null,
@@ -110,6 +314,10 @@ export function parseVillageExportJson(rawText) {
   const heroesRaw = Array.isArray(data.heroes) ? data.heroes : [];
   const unitsRaw = Array.isArray(data.units) ? data.units : [];
   const spellsRaw = Array.isArray(data.spells) ? data.spells : [];
+  const petsRaw = Array.isArray(data.pets) ? data.pets : [];
+  const buildings2Raw = Array.isArray(data.buildings2) ? data.buildings2 : [];
+  const units2Raw = Array.isArray(data.units2) ? data.units2 : [];
+  const heroes2Raw = Array.isArray(data.heroes2) ? data.heroes2 : [];
   const equipmentRaw = Array.isArray(data.equipment)
     ? data.equipment
     : Array.isArray(data.hero_equipment)
@@ -203,11 +411,14 @@ export function parseVillageExportJson(rawText) {
     }
   }
 
-  // 检测超出已知目录的新版本装备 ID（如 90000062 / 90000063）
+  // 检测神话/传奇装备（如 90000063 暴风雪战斧）及超出已知目录的新版本装备 ID
   const unknownNewEquipments = [];
   for (const [id, lv] of equipLevelById.entries()) {
-    if (!ALL_EQUIPMENT_ID_MAP[id]) {
+    const meta = ALL_EQUIPMENT_ID_MAP[id];
+    if (!meta) {
       unknownNewEquipments.push({ id, level: lv, label: `新版本装备 #${id}` });
+    } else if (lv > 0 && (MYTHIC_EQUIPMENT_IDS.has(id) || meta.rarity === 'legendary' || meta.rarity === 'mythic')) {
+      unknownNewEquipments.push({ id, level: lv, label: `${meta.hero} · ${meta.name}（神话）` });
     }
   }
 
@@ -263,6 +474,191 @@ export function parseVillageExportJson(rawText) {
   );
   const suggestedStage = missingDefenses.length > 0 || upgradingCoreOffense ? 'fresh_th' : 'mid_th';
 
+  // 7. 计算 8 维满本原始统计（供个人成长与荣誉殿堂引擎复用）
+  const heroLevelSum = heroes.reduce((acc, h) => acc + Math.max(0, Number(h.level) || 0), 0);
+  const heroMaxSum = lookupThTable(TH_HERO_MAX_SUM, townHall, 10, 510);
+
+  let mythicCount = 0;
+  for (const [id, lv] of equipLevelById.entries()) {
+    if (lv <= 0) continue;
+    const meta = ALL_EQUIPMENT_ID_MAP[id];
+    if (MYTHIC_EQUIPMENT_IDS.has(id) || meta?.rarity === 'legendary' || meta?.rarity === 'mythic') {
+      mythicCount += 1;
+    }
+  }
+  const ownedCatalogLevels = epicCatalog
+    .map((eq) => equipLevelById.get(eq.gameId) || 0)
+    .filter((lv) => lv > 0);
+  const avgEpicLevel = ownedCatalogLevels.length > 0
+    ? Math.round((ownedCatalogLevels.reduce((s, lv) => s + lv, 0) / ownedCatalogLevels.length) * 10) / 10
+    : 0;
+
+  let defenseTotalLevel = 0;
+  let defenseMaxEstimate = 0;
+  let defenseBuildingCount = 0;
+  for (const b of buildings) {
+    const id = Number(b.data);
+    if (id === WALL_DATA_ID) continue;
+    if (!CORE_DEFENSE_TH19_MAX[id]) continue;
+    const lvl = Math.max(0, Number(b.lvl || 0));
+    if (lvl <= 0) continue;
+    // 建筑工人小屋 Lv.1 不具防御炮台，>=2 级起计入武装防御
+    if (id === 1000015 && lvl < 2) continue;
+    const cnt = b.cnt === undefined ? 1 : Math.max(0, Number(b.cnt) || 0);
+    if (cnt <= 0) continue;
+    defenseBuildingCount += cnt;
+    defenseTotalLevel += lvl * cnt;
+    defenseMaxEstimate += estimateDefenseMaxForTh(id, townHall, lvl) * cnt;
+  }
+  if (defenseBuildingCount > 0 && missingDefenses.length > 0) {
+    for (const defKey of missingDefenses) {
+      const defMeta = KEY_DEFENSES.find((d) => d.key === defKey);
+      if (defMeta) {
+        defenseMaxEstimate += estimateDefenseMaxForTh(defMeta.gameId, townHall, 1);
+      }
+    }
+  }
+
+  const wallEntries = buildings.filter((b) => Number(b.data) === WALL_DATA_ID);
+  let wallTotalCount = 0;
+  let highestObservedWall = 0;
+  let wallLevelSum = 0;
+  for (const w of wallEntries) {
+    const lvl = Math.max(0, Number(w.lvl || 0));
+    const cnt = w.cnt === undefined ? 1 : Math.max(0, Number(w.cnt) || 0);
+    if (cnt <= 0) continue;
+    wallTotalCount += cnt;
+    wallLevelSum += lvl * cnt;
+    if (lvl > highestObservedWall) highestObservedWall = lvl;
+  }
+  const tableWallMax = lookupThTable(TH_MAX_WALL_LEVEL, townHall, 7, 19);
+  const maxWallLevel = Math.max(tableWallMax, highestObservedWall);
+  const highWallThreshold = Math.max(1, maxWallLevel - 1);
+  let wallMaxCount = 0;
+  let wallHighLevelCount = 0;
+  for (const w of wallEntries) {
+    const lvl = Math.max(0, Number(w.lvl || 0));
+    const cnt = w.cnt === undefined ? 1 : Math.max(0, Number(w.cnt) || 0);
+    if (cnt <= 0) continue;
+    if (lvl >= maxWallLevel) wallMaxCount += cnt;
+    if (lvl >= highWallThreshold) wallHighLevelCount += cnt;
+  }
+
+  let petLevelSum = 0;
+  let petUnlockedCount = 0;
+  for (const p of petsRaw) {
+    const lvl = Math.max(0, Number(p.lvl || 0));
+    if (lvl > 0) {
+      petLevelSum += lvl;
+      petUnlockedCount += 1;
+    }
+  }
+  const petMaxSum = townHall >= 14 ? lookupThTable(TH_PET_MAX_SUM, townHall, 0, 150) : 0;
+
+  let unitLevelSum = 0;
+  let unitUnlockedCount = 0;
+  for (const u of unitsRaw) {
+    const lvl = Math.max(0, Number(u.lvl || 0));
+    if (lvl > 0) {
+      unitLevelSum += lvl;
+      unitUnlockedCount += 1;
+    }
+  }
+  const unitMaxSum = lookupThTable(TH_UNIT_MAX_SUM, townHall, 40, 380);
+
+  let spellLevelSum = 0;
+  let spellUnlockedCount = 0;
+  for (const s of spellsRaw) {
+    const lvl = Math.max(0, Number(s.lvl || 0));
+    if (lvl > 0) {
+      spellLevelSum += lvl;
+      spellUnlockedCount += 1;
+    }
+  }
+  const spellMaxSum = lookupThTable(TH_SPELL_MAX_SUM, townHall, 12, 115);
+
+  const bhEntry = buildings2Raw.find((b) => Number(b.data) === BUILDER_HALL_DATA_ID);
+  const bhLevel = bhEntry ? Math.max(0, Number(bhEntry.lvl || 0)) : 0;
+  const bbHeroSum = heroes2Raw.reduce((acc, h) => acc + Math.max(0, Number(h.lvl || 0)), 0);
+  let bbBuildingSum = 0;
+  let bbBuildingCount = 0;
+  for (const b2 of buildings2Raw) {
+    const id = Number(b2.data);
+    if (id === BUILDER_WALL_DATA_ID || id === BUILDER_HALL_DATA_ID) continue;
+    const lvl = Math.max(0, Number(b2.lvl || 0));
+    if (lvl <= 0) continue;
+    const cnt = b2.cnt === undefined ? 1 : Math.max(0, Number(b2.cnt) || 0);
+    if (cnt <= 0) continue;
+    bbBuildingSum += lvl * cnt;
+    bbBuildingCount += cnt;
+  }
+  let bbUnitSum = 0;
+  let bbUnitCount = 0;
+  for (const u2 of units2Raw) {
+    const lvl = Math.max(0, Number(u2.lvl || 0));
+    if (lvl > 0) {
+      bbUnitSum += lvl;
+      bbUnitCount += 1;
+    }
+  }
+  const bbMaxBuildingLv = Math.max(1, bhLevel || 10);
+  const bbRawBldgPct = bbBuildingCount > 0
+    ? Math.min(100, Math.round((bbBuildingSum / (bbBuildingCount * bbMaxBuildingLv)) * 100))
+    : 0;
+  const bbMaxUnitLv = Math.max(2, bhLevel * 2 || 20);
+  const bbRawUnitPct = bbUnitCount > 0
+    ? Math.min(100, Math.round((bbUnitSum / (bbUnitCount * bbMaxUnitLv)) * 100))
+    : 0;
+  const buildingAvgPct = bbBuildingCount > 0 && bbUnitCount > 0
+    ? Math.round(bbRawBldgPct * 0.7 + bbRawUnitPct * 0.3)
+    : (bbBuildingCount > 0 ? bbRawBldgPct : bbRawUnitPct);
+
+  const progressStats = {
+    heroes: {
+      levelSum: heroLevelSum,
+      maxSum: heroMaxSum,
+      count: heroes.length
+    },
+    equipment: {
+      readyEpics: readyEpics.length,
+      totalEpics: epicCatalog.length,
+      mythicCount,
+      avgEpicLevel
+    },
+    defenses: {
+      totalLevel: defenseTotalLevel,
+      maxEstimate: defenseMaxEstimate,
+      buildingCount: defenseBuildingCount
+    },
+    walls: {
+      totalCount: wallTotalCount,
+      maxCount: wallMaxCount,
+      highLevelCount: wallHighLevelCount,
+      maxWallLevel,
+      levelSum: wallLevelSum
+    },
+    pets: {
+      levelSum: petLevelSum,
+      maxSum: petMaxSum,
+      unlockedCount: petUnlockedCount
+    },
+    units: {
+      levelSum: unitLevelSum,
+      maxSum: unitMaxSum,
+      unlockedCount: unitUnlockedCount
+    },
+    spells: {
+      levelSum: spellLevelSum,
+      maxSum: spellMaxSum,
+      unlockedCount: spellUnlockedCount
+    },
+    builderBase: {
+      bhLevel,
+      heroSum: bbHeroSum,
+      buildingAvgPct
+    }
+  };
+
   return {
     tag: data.tag || '未标注标签',
     townHall,
@@ -279,7 +675,8 @@ export function parseVillageExportJson(rawText) {
       lightning: zapSpell ? Number(zapSpell.lvl) : null,
       earthquake: eqSpell ? Number(eqSpell.lvl) : null
     },
-    suggestedStage
+    suggestedStage,
+    progressStats
   };
 }
 
@@ -464,7 +861,7 @@ export function parseOfficialPlayerToVillage(apiPlayer, existingProfile = null) 
     }
   }
 
-  // 3. 同一账号保留已有 JSON 导入的建筑队列与防御短板；切换不同账号时清空避免串号
+  // 3. 同一账号保留已有 JSON 导入的建筑队列、防御短板与 8 维进度原始统计；切换不同账号时清空避免串号
   const missingDefenses =
     sameTag && Array.isArray(prev?.missingDefenses) ? [...prev.missingDefenses] : [];
   const activeUpgrades =
@@ -475,6 +872,7 @@ export function parseOfficialPlayerToVillage(apiPlayer, existingProfile = null) 
     sameTag && Array.isArray(prev?.underleveledDefenses)
       ? prev.underleveledDefenses.map((d) => (d && typeof d === 'object' ? { ...d } : d))
       : [];
+  const progressStats = sameTag ? cloneProgressStats(prev?.progressStats) : null;
   const unknownNewEquipments =
     extraSpecialMap.size > 0
       ? Array.from(extraSpecialMap.values())
@@ -517,6 +915,7 @@ export function parseOfficialPlayerToVillage(apiPlayer, existingProfile = null) 
     underleveledDefenses,
     spellLevels,
     suggestedStage,
+    progressStats,
     isAccountSwitch,
     source: 'official_api',
     syncedAt: String(apiPlayer.syncedAt || new Date().toISOString())
