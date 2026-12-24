@@ -16,7 +16,7 @@ import {
   HERO_EQUIPMENTS,
   ALL_EQUIPMENT_ID_MAP,
   KEY_DEFENSES
-} from '../data/game-data.js';
+} from '../data/game-data.js?v=20261224-10';
 
 const TOWN_HALL_DATA_ID = 1000001;
 const LIGHTNING_SPELL_ID = 26000000;
@@ -347,9 +347,12 @@ function extractOfficialSpellLevels(spellsInput, existingSpellLevels = null) {
     if (Number.isFinite(rawE) && rawE > 0) earthquake = rawE;
   }
 
+  const fallbackL = Number(existingSpellLevels?.lightning ?? 0);
+  const fallbackE = Number(existingSpellLevels?.earthquake ?? 0);
+
   return {
-    lightning: lightning ?? (existingSpellLevels?.lightning ?? null),
-    earthquake: earthquake ?? (existingSpellLevels?.earthquake ?? null)
+    lightning: lightning ?? (Number.isFinite(fallbackL) && fallbackL > 0 ? fallbackL : null),
+    earthquake: earthquake ?? (Number.isFinite(fallbackE) && fallbackE > 0 ? fallbackE : null)
   };
 }
 
@@ -365,9 +368,11 @@ export function parseOfficialPlayerToVillage(apiPlayer, existingProfile = null) 
   }
 
   const prev = existingProfile && typeof existingProfile === 'object' ? existingProfile : null;
-  const tag = normalizePlayerTagSimple(apiPlayer.tag) || prev?.tag || '未标注标签';
   const prevTag = normalizePlayerTagSimple(prev?.tag || '');
-  const sameTag = Boolean(prev && (!prevTag || prevTag === tag));
+  const apiTag = normalizePlayerTagSimple(apiPlayer.tag || '');
+  const tag = apiTag || prevTag || prev?.tag || '未标注标签';
+  const sameTag = Boolean(prev && prevTag && apiTag && prevTag === apiTag);
+  const isAccountSwitch = Boolean(prev && !sameTag);
   const name = String(apiPlayer.name || (sameTag ? prev?.name : '') || '').trim();
   const townHall = Number(apiPlayer.th ?? apiPlayer.townHallLevel ?? (sameTag ? prev?.townHall : 19) ?? 19) || 19;
 
@@ -512,6 +517,7 @@ export function parseOfficialPlayerToVillage(apiPlayer, existingProfile = null) 
     underleveledDefenses,
     spellLevels,
     suggestedStage,
+    isAccountSwitch,
     source: 'official_api',
     syncedAt: String(apiPlayer.syncedAt || new Date().toISOString())
   };

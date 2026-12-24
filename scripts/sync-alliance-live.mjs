@@ -314,6 +314,7 @@ export function updateHistorySnapshots(
 
   for (const [rawClanTag, clan] of Object.entries(clansMap || {})) {
     if (!clan || typeof clan !== 'object') continue;
+    if (clan.stale) continue;
     const clanTag = normalizeClanTag(clan.tag || rawClanTag);
     if (!clanTag) continue;
     const members = Array.isArray(clan.members) ? clan.members : [];
@@ -357,8 +358,11 @@ export function computeInactiveRadar(
   const normClanTag = normalizeClanTag(clanTag);
   const list = Array.isArray(members) ? members : [];
 
+  const hasRaidData = Boolean(
+    raidWeekend && !raidWeekend.stale && Array.isArray(raidWeekend.members) && raidWeekend.members.length > 0
+  );
   const raidAttackMap = new Map();
-  const raidMembers = Array.isArray(raidWeekend?.members) ? raidWeekend.members : [];
+  const raidMembers = hasRaidData ? raidWeekend.members : [];
   for (const rm of raidMembers) {
     const mTag = normalizeClanTag(rm?.tag || '');
     if (!mTag) continue;
@@ -421,7 +425,7 @@ export function computeInactiveRadar(
       const donations = Math.max(0, Number(m?.donations) || 0);
       const donationsReceived = Math.max(0, Number(m?.donationsReceived) || 0);
       const trophies = Number(m?.trophies) || 0;
-      const raidAttacks = raidAttackMap.get(tag) || 0;
+      const raidAttacks = hasRaidData ? raidAttackMap.get(tag) || 0 : 0;
 
       const base = baselineMap && tag ? baselineMap[tag] : null;
       const hasBaseline = Boolean(base && compareDays >= 1);
@@ -429,15 +433,33 @@ export function computeInactiveRadar(
       const deltaReceived = hasBaseline ? donationsReceived - (Number(base.r) || 0) : null;
       const deltaTrophies = hasBaseline ? trophies - (Number(base.t) || 0) : null;
       const rowCompareDays = hasBaseline ? compareDays : 0;
+      const seasonReset = hasBaseline && (deltaDonations < 0 || deltaReceived < 0);
 
       let status = 'active';
       let statusLabel = '活跃';
       let reason = '';
 
-      if (
+      if (seasonReset) {
+        if (donations > 0 || donationsReceived > 0 || (hasRaidData && raidAttacks > 0)) {
+          status = 'active';
+          statusLabel = '活跃';
+          reason = '新赛季活跃';
+        } else if (deltaTrophies === 0) {
+          status = 'watch';
+          statusLabel = '待观察';
+          reason = '换季后暂无新动静';
+          watchCount += 1;
+        } else {
+          status = 'active';
+          statusLabel = '活跃';
+          reason = `近${compareDays}天杯数 ${deltaTrophies > 0 ? `+${deltaTrophies}` : deltaTrophies}`;
+        }
+      } else if (
         hasBaseline &&
-        deltaDonations <= 0 &&
-        deltaReceived <= 0 &&
+        compareDays >= 3 &&
+        hasRaidData &&
+        deltaDonations === 0 &&
+        deltaReceived === 0 &&
         deltaTrophies === 0 &&
         raidAttacks === 0
       ) {
@@ -445,15 +467,32 @@ export function computeInactiveRadar(
         statusLabel = '疑似死鱼';
         reason = `近${compareDays}天零捐零收零突袭且杯数未动`;
         suspectCount += 1;
-      } else if (!hasBaseline && donations === 0 && donationsReceived === 0 && raidAttacks === 0) {
+      } else if (
+        hasBaseline &&
+        deltaDonations === 0 &&
+        deltaReceived === 0 &&
+        deltaTrophies === 0 &&
+        (!hasRaidData || raidAttacks === 0)
+      ) {
         status = 'watch';
         statusLabel = '待观察';
-        reason = '本季零捐零收且未打都城';
+        if (compareDays < 3 && !hasRaidData) {
+          reason = '基线不足3天且缺少突袭记录，暂观察';
+        } else if (compareDays < 3) {
+          reason = '基线不足3天，暂观察';
+        } else {
+          reason = '缺少突袭记录，暂观察';
+        }
+        watchCount += 1;
+      } else if (!hasBaseline && donations === 0 && donationsReceived === 0 && (!hasRaidData || raidAttacks === 0)) {
+        status = 'watch';
+        statusLabel = '待观察';
+        reason = hasRaidData ? '本季零捐零收且未打都城' : '本季零捐零收（缺少突袭记录，暂观察）';
         watchCount += 1;
       } else {
         status = 'active';
         statusLabel = '活跃';
-        if (raidAttacks > 0) {
+        if (hasRaidData && raidAttacks > 0) {
           reason = `都城突袭已出 ${raidAttacks} 刀`;
         } else if (hasBaseline && deltaDonations > 0) {
           reason = `近${compareDays}天捐兵 +${deltaDonations}`;
@@ -498,41 +537,44 @@ export function computeInactiveRadar(
   return {
     compareDays,
     compareDate,
+    hasRaidData,
     suspectCount,
     watchCount,
     rows
   };
 }
 
-export function summarizeWarSideStrength(playerDocs = [], totalCount = null) {
+export function summarizeWarSideStrength(playerDocs = [], totalCount = null, rosterMembers = null) {
   const docs = (Array.isArray(playerDocs) ? playerDocs : []).filter((p) => p && typeof p === 'object');
+  const roster = Array.isArray(rosterMembers)
+    ? rosterMembers.filter((m) => m && typeof m === 'object')
+    : null;
+  const hasRoster = Boolean(roster && roster.length > 0);
   const sampleSize = docs.length;
-  const count = totalCount != null ? Math.max(sampleSize, Number(totalCount) || 0) : sampleSize;
+  const count =
+    totalCount != null
+      ? Math.max(sampleSize, hasRoster ? roster.length : 0, Number(totalCount) || 0)
+      : hasRoster
+        ? Math.max(sampleSize, roster.length)
+        : sampleSize;
+  const sampleTarget = Math.min(count || sampleSize, WAR_STRENGTH_MAX_SAMPLE);
+  const sampleCoverage = sampleTarget > 0 ? round2(Math.min(1, sampleSize / sampleTarget)) : 0;
 
-  if (sampleSize === 0) {
-    return {
-      count,
-      sampleSize: 0,
-      th19Count: 0,
-      th18Count: 0,
-      avgTh: 0,
-      avgHeroSum: 0,
-      avgMaxedEpics: 0
-    };
-  }
-
+  const thSource = hasRoster ? roster : docs;
   let th19Count = 0;
   let th18Count = 0;
   let sumTh = 0;
+  for (const m of thSource) {
+    const th = Math.max(0, Number(m.townHallLevel ?? m.townhallLevel ?? m.th ?? 0) || 0);
+    sumTh += th;
+    if (th >= 19) th19Count += 1;
+    else if (th === 18) th18Count += 1;
+  }
+
   let sumHeroLevels = 0;
   let sumMaxedEpics = 0;
 
   for (const p of docs) {
-    const th = Math.max(0, Number(p.townHallLevel ?? p.townhallLevel ?? p.th ?? 0) || 0);
-    sumTh += th;
-    if (th >= 19) th19Count += 1;
-    else if (th === 18) th18Count += 1;
-
     const heroes = Array.isArray(p.heroes) ? p.heroes : [];
     let heroSum = 0;
     for (const h of heroes) {
@@ -555,7 +597,9 @@ export function summarizeWarSideStrength(playerDocs = [], totalCount = null) {
       if (eq.village && eq.village !== 'home') continue;
       const level = Math.max(0, Number(eq.level) || 0);
       const maxLevel = Math.max(0, Number(eq.maxLevel) || 0);
-      if ((maxLevel >= 27 && level >= maxLevel) || (maxLevel === 0 && level >= 27)) {
+      const eqNameLower = String(eq.name || '').trim().toLowerCase();
+      const isKnownMythic = eqNameLower === 'blizzard axe' || maxLevel >= 33;
+      if (!isKnownMythic && ((maxLevel === 27 && level >= 27) || (maxLevel === 0 && level === 27))) {
         maxedEpics += 1;
       }
     }
@@ -565,28 +609,38 @@ export function summarizeWarSideStrength(playerDocs = [], totalCount = null) {
   return {
     count,
     sampleSize,
+    sampleTarget,
+    sampleCoverage,
     th19Count,
     th18Count,
-    avgTh: round1(sumTh / sampleSize),
-    avgHeroSum: round1(sumHeroLevels / sampleSize),
-    avgMaxedEpics: round1(sumMaxedEpics / sampleSize)
+    avgTh: thSource.length > 0 ? round1(sumTh / thSource.length) : 0,
+    avgHeroSum: sampleSize > 0 ? round1(sumHeroLevels / sampleSize) : 0,
+    avgMaxedEpics: sampleSize > 0 ? round1(sumMaxedEpics / sampleSize) : 0
   };
 }
 
 export function buildWarStrengthCompare(ownDocs = [], oppDocs = [], opts = {}) {
-  const own = summarizeWarSideStrength(ownDocs, opts?.ownCount);
-  const opponent = summarizeWarSideStrength(oppDocs, opts?.oppCount);
+  const own = summarizeWarSideStrength(ownDocs, opts?.ownCount, opts?.ownRoster);
+  const opponent = summarizeWarSideStrength(oppDocs, opts?.oppCount, opts?.oppRoster);
 
   const th19Diff = own.th19Count - opponent.th19Count;
   const avgThDiff = round1(own.avgTh - opponent.avgTh);
   const heroSumDiff = Math.round(own.avgHeroSum - opponent.avgHeroSum);
   const epicsDiff = round1(own.avgMaxedEpics - opponent.avgMaxedEpics);
 
+  const ownIncomplete =
+    own.sampleSize === 0 || (own.sampleTarget > 0 && own.sampleSize / own.sampleTarget < 0.6);
+  const oppIncomplete =
+    opponent.sampleSize === 0 ||
+    (opponent.sampleTarget > 0 && opponent.sampleSize / opponent.sampleTarget < 0.6);
+  const sampleIncomplete = Boolean(ownIncomplete || oppIncomplete);
+
   let advantage = 'even';
   let verdict = '双方势均力敌 · 拼细节';
 
-  if (own.sampleSize === 0 || opponent.sampleSize === 0) {
-    verdict = '暂缺双方完整战力样本';
+  if (sampleIncomplete) {
+    advantage = 'even';
+    verdict = '双方样本覆盖不足 · 仅供参考';
   } else {
     const score = th19Diff * 3 + avgThDiff * 4 + heroSumDiff / 15 + epicsDiff * 1.5;
     const parts = [];
@@ -597,7 +651,7 @@ export function buildWarStrengthCompare(ownDocs = [], oppDocs = [], opts = {}) {
     }
 
     if (Math.abs(heroSumDiff) >= 8) {
-      parts.push(`六王均级 ${heroSumDiff > 0 ? `+${heroSumDiff}` : heroSumDiff}`);
+      parts.push(`六王总级 ${heroSumDiff > 0 ? `+${heroSumDiff}` : heroSumDiff}`);
     }
     if (Math.abs(epicsDiff) >= 0.8) {
       parts.push(`满级史诗 ${epicsDiff > 0 ? `+${epicsDiff}` : epicsDiff}`);
@@ -624,8 +678,109 @@ export function buildWarStrengthCompare(ownDocs = [], oppDocs = [], opts = {}) {
       avgHeroSum: heroSumDiff,
       avgMaxedEpics: epicsDiff
     },
+    sampleIncomplete,
     advantage,
     verdict
+  };
+}
+
+export function sanitizeFetchError(settled) {
+  if (!settled) return 'fetch_error';
+  if (settled.status === 'rejected') {
+    return settled.reason?.name === 'AbortError' ? 'timeout' : 'fetch_error';
+  }
+  const res = settled.value;
+  if (res && !res.ok && Number(res.status) > 0) {
+    return `HTTP ${res.status}`;
+  }
+  return 'fetch_error';
+}
+
+export function mergeClanFetchResults({
+  entry,
+  prevClan = null,
+  profileSettled,
+  warSettled,
+  raidSettled,
+  strengthCompare = null
+}) {
+  const skel = buildSkeletonClan(entry);
+  const hasPrevMembers = Boolean(
+    prevClan && Array.isArray(prevClan.members) && prevClan.members.length > 0
+  );
+  const profileData = profileSettled?.status === 'fulfilled' ? profileSettled.value?.data : null;
+  const profileOk = Boolean(
+    profileSettled?.status === 'fulfilled' &&
+      profileSettled.value?.ok &&
+      profileData &&
+      typeof profileData === 'object' &&
+      normalizeClanTag(profileData.tag) === skel.tag &&
+      Array.isArray(profileData.memberList)
+  );
+
+  if (!profileOk) {
+    const safeError = sanitizeFetchError(profileSettled);
+    if (hasPrevMembers) {
+      return {
+        fresh: false,
+        clan: {
+          ...prevClan,
+          alias: entry?.name || prevClan.alias || prevClan.name || '',
+          stale: true,
+          error: safeError
+        }
+      };
+    }
+    return {
+      fresh: false,
+      clan: {
+        ...skel,
+        error: safeError
+      }
+    };
+  }
+
+  const profile = transformClanProfileAndMembers(profileSettled.value.data);
+
+  let currentWar = null;
+  if (warSettled?.status === 'fulfilled' && warSettled.value?.ok && warSettled.value?.data) {
+    currentWar = transformCurrentWar(warSettled.value.data);
+    if (
+      (currentWar.state === 'preparation' || currentWar.state === 'inWar') &&
+      strengthCompare
+    ) {
+      currentWar.strengthCompare = strengthCompare;
+    }
+  } else if (warSettled?.status === 'fulfilled' && warSettled.value?.status === 403) {
+    currentWar = transformCurrentWar({ state: 'private' });
+  } else if (prevClan?.currentWar) {
+    currentWar = prevClan.currentWar;
+  }
+
+  let raidWeekend = null;
+  if (
+    raidSettled?.status === 'fulfilled' &&
+    raidSettled.value?.ok &&
+    raidSettled.value?.data &&
+    Array.isArray(raidSettled.value.data.items)
+  ) {
+    const parsedRaid = transformRaidSeason(raidSettled.value.data);
+    raidWeekend = parsedRaid ? { ...parsedRaid, stale: false } : null;
+  } else if (prevClan?.raidWeekend) {
+    raidWeekend = { ...prevClan.raidWeekend, stale: true };
+  }
+
+  return {
+    fresh: true,
+    clan: {
+      ...profile,
+      alias: entry?.name || profile.name,
+      currentWar,
+      raidWeekend,
+      inactiveRadar: emptyInactiveRadar(),
+      stale: false,
+      error: ''
+    }
   };
 }
 
@@ -633,6 +788,7 @@ function emptyInactiveRadar() {
   return {
     compareDays: 0,
     compareDate: '',
+    hasRaidData: false,
     suspectCount: 0,
     watchCount: 0,
     rows: []
@@ -710,7 +866,14 @@ async function fetchWarStrengthCompare(warRawData, apiBase, token) {
         token,
         PLAYER_FETCH_TIMEOUT_MS
       );
-      if (res.ok && res.data) {
+      if (
+        res.ok &&
+        res.data &&
+        typeof res.data === 'object' &&
+        normalizeClanTag(res.data.tag) === job.tag &&
+        Number(res.data.townHallLevel) > 0 &&
+        Array.isArray(res.data.heroes)
+      ) {
         if (job.side === 'own') ownDocs.push(res.data);
         else oppDocs.push(res.data);
       }
@@ -719,10 +882,11 @@ async function fetchWarStrengthCompare(warRawData, apiBase, token) {
     }
   });
 
-  if (ownDocs.length === 0 || oppDocs.length === 0) return null;
   return buildWarStrengthCompare(ownDocs, oppDocs, {
     ownCount: ownAllCount,
-    oppCount: oppAllCount
+    oppCount: oppAllCount,
+    ownRoster: warRawData?.clan?.members,
+    oppRoster: warRawData?.opponent?.members
   });
 }
 
@@ -768,10 +932,10 @@ async function main() {
   const apiBase = String(process.env.COC_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
   const updatedAt = new Date().toISOString();
   const todayDate = updatedAt.slice(0, 10);
+  const prevLive = readJsonSafe(OUT_FILE);
   const prevHistory = readJsonSafe(HISTORY_FILE);
 
   if (!token) {
-    const prevLive = readJsonSafe(OUT_FILE);
     // 若本地已存在同步成功的 13 盟真实数据，严禁抹成空；直接补齐 memberDirectory、inactiveRadar 与历史快照
     if (prevLive?.configured === true && Number(prevLive?.syncedCount) > 0 && prevLive?.clans) {
       const snapshotDate = isIsoDateString(String(prevLive.updatedAt || '').slice(0, 10))
@@ -797,8 +961,9 @@ async function main() {
         };
       }
 
+      const { apiBase: _omitApiBase, ...restPrevLive } = prevLive;
       const enrichedLive = {
-        ...prevLive,
+        ...restPrevLive,
         memberDirectory,
         clans: enrichedClans
       };
@@ -829,7 +994,6 @@ async function main() {
     const output = {
       configured: false,
       updatedAt: effectiveUpdatedAt,
-      apiBase,
       clanCount: Object.keys(clans).length,
       syncedCount: 0,
       note: '尚未配置 COC_API_TOKEN（GitHub Secrets），已生成 13 个兄弟部落基础骨架；配置后将每 2 小时自动同步实时捐兵、部落战直播与周末都城 6 刀。',
@@ -846,67 +1010,70 @@ async function main() {
   }
 
   const clans = {};
-  let syncedCount = 0;
+  let freshSyncedCount = 0;
 
   for (const entry of allianceClans) {
     const skel = buildSkeletonClan(entry);
     const tag = skel.tag;
     if (!tag) continue;
     const enc = encodeURIComponent(tag);
+    const prevClan = prevLive?.clans?.[tag] || null;
 
-    try {
-      const [profileRes, warRes, raidRes] = await Promise.all([
-        fetchCoCApi(`${apiBase}/clans/${enc}`, token),
-        fetchCoCApi(`${apiBase}/clans/${enc}/currentwar`, token),
-        fetchCoCApi(`${apiBase}/clans/${enc}/capitalraidseasons?limit=1`, token)
-      ]);
+    const [profileSettled, warSettled, raidSettled] = await Promise.allSettled([
+      fetchCoCApi(`${apiBase}/clans/${enc}`, token),
+      fetchCoCApi(`${apiBase}/clans/${enc}/currentwar`, token),
+      fetchCoCApi(`${apiBase}/clans/${enc}/capitalraidseasons?limit=1`, token)
+    ]);
 
-      if (!profileRes.ok || !profileRes.data) {
-        const reason = profileRes.data?.reason || 'fetch failed';
-        const detail = profileRes.data?.message ? `: ${profileRes.data.message}` : '';
-        clans[tag] = {
-          ...skel,
-          error: `HTTP ${profileRes.status} (${reason}${detail})`
-        };
-        console.warn(`[sync-alliance-live] ${entry.name} (${tag}) profile failed: HTTP ${profileRes.status} (${reason}${detail})`);
-        continue;
+    let strengthCompare = null;
+    if (
+      profileSettled.status === 'fulfilled' &&
+      profileSettled.value?.ok &&
+      profileSettled.value?.data &&
+      warSettled.status === 'fulfilled' &&
+      warSettled.value?.ok &&
+      warSettled.value?.data
+    ) {
+      const warState = String(warSettled.value.data.state || '');
+      if (warState === 'preparation' || warState === 'inWar') {
+        strengthCompare = await fetchWarStrengthCompare(warSettled.value.data, apiBase, token);
       }
-
-      const profile = transformClanProfileAndMembers(profileRes.data);
-      let currentWar = null;
-      if (warRes.ok && warRes.data) {
-        currentWar = transformCurrentWar(warRes.data);
-        if (currentWar.state === 'preparation' || currentWar.state === 'inWar') {
-          currentWar.strengthCompare = await fetchWarStrengthCompare(warRes.data, apiBase, token);
-        }
-      } else if (warRes.status === 403) {
-        currentWar = transformCurrentWar({ state: 'private' });
-      }
-
-      const raidWeekend = raidRes.ok && raidRes.data ? transformRaidSeason(raidRes.data) : null;
-
-      clans[tag] = {
-        ...profile,
-        alias: entry.name,
-        currentWar,
-        raidWeekend,
-        inactiveRadar: emptyInactiveRadar(),
-        error: ''
-      };
-      syncedCount += 1;
-    } catch (err) {
-      clans[tag] = {
-        ...skel,
-        error: err?.name === 'AbortError' ? 'timeout' : String(err?.message || 'unknown error')
-      };
-      console.warn(`[sync-alliance-live] ${entry.name} (${tag}) error: ${clans[tag].error}`);
     }
+
+    const merged = mergeClanFetchResults({
+      entry,
+      prevClan,
+      profileSettled,
+      warSettled,
+      raidSettled,
+      strengthCompare
+    });
+
+    clans[tag] = merged.clan;
+    if (merged.fresh) {
+      freshSyncedCount += 1;
+    } else {
+      console.warn(
+        `[sync-alliance-live] ${entry.name} (${tag}) profile failed: ${merged.clan.error}${merged.clan.stale ? ' (preserved previous snapshot)' : ''}`
+      );
+    }
+  }
+
+  if (freshSyncedCount === 0 && Number(prevLive?.syncedCount) > 0) {
+    console.error(
+      `[sync-alliance-live] 0/${Object.keys(clans).length} clans synced freshly; refusing to overwrite existing alliance-live.json (${prevLive.syncedCount} synced) and alliance-history.json.`
+    );
+    process.exitCode = 1;
+    return;
   }
 
   const nextHistory = updateHistorySnapshots(prevHistory, clans, todayDate);
   nextHistory.updatedAt = updatedAt;
 
   for (const [clanTag, clan] of Object.entries(clans)) {
+    if (clan.stale && clan.inactiveRadar && Array.isArray(clan.inactiveRadar.rows)) {
+      continue;
+    }
     if (Array.isArray(clan.members) && clan.members.length > 0) {
       clan.inactiveRadar = computeInactiveRadar(
         clan.members,
@@ -919,11 +1086,11 @@ async function main() {
   }
 
   const memberDirectory = buildMemberDirectory(clans);
+  const syncedCount = freshSyncedCount;
 
   const output = {
     configured: true,
     updatedAt,
-    apiBase,
     clanCount: Object.keys(clans).length,
     syncedCount,
     note: `已从官方 API 自动同步 ${syncedCount}/${Object.keys(clans).length} 个兄弟部落的实时捐兵、部落战与周末都城突袭数据。`,

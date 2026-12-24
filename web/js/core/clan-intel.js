@@ -2692,7 +2692,7 @@ export function buildAllianceOverview(allianceLive, allianceClans = []) {
     const live = normalizedLiveMap.get(entry.tag) || null;
     const memberCount = Math.max(
       0,
-      Number(live?.memberCount ?? (Array.isArray(live?.members) ? live.members.length : 0)) || 0
+      Number(live?.memberCount) || (Array.isArray(live?.members) ? live.members.length : 0)
     );
     const totalDonations = Math.max(0, Number(live?.totalDonations) || 0);
     const totalReceived = Math.max(0, Number(live?.totalReceived) || 0);
@@ -2702,7 +2702,7 @@ export function buildAllianceOverview(allianceLive, allianceClans = []) {
       configured &&
       live &&
       !live.error &&
-      (memberCount > 0 || Number(live.clanLevel) > 0 || totalDonations > 0)
+      (memberCount > 0 || (Array.isArray(live.members) && live.members.length > 0))
     );
     const vacancies = isSynced ? Math.max(0, 50 - memberCount) : 0;
 
@@ -2717,6 +2717,8 @@ export function buildAllianceOverview(allianceLive, allianceClans = []) {
       _order: idx,
       tag: entry.tag,
       name,
+      isSynced,
+      synced: isSynced,
       memberCount: isSynced ? memberCount : 0,
       vacancies,
       totalDonations: isSynced ? totalDonations : 0,
@@ -2780,8 +2782,14 @@ export function formatAllianceRecruitText(overview) {
     return `【${count} 盟招人空位 & 实时活跃总榜】\n兄弟部落实时数据暂未同步，请稍后刷新查看。`;
   }
 
-  const openRows = rows.filter((r) => Number(r.vacancies) > 0);
-  const fullRows = rows.filter((r) => Number(r.vacancies) <= 0);
+  const isRowSynced = (r) => {
+    if (typeof r?.isSynced === 'boolean') return r.isSynced;
+    if (typeof r?.synced === 'boolean') return r.synced;
+    return Number(r?.memberCount) > 0;
+  };
+  const openRows = rows.filter((r) => isRowSynced(r) && Number(r.vacancies) > 0);
+  const fullRows = rows.filter((r) => isRowSynced(r) && Number(r.vacancies) === 0);
+  const unsyncedRows = rows.filter((r) => !isRowSynced(r));
   const updatedDate = parseCoCTime(overview.updatedAt);
   const dateText = updatedDate ? formatDateShort(updatedDate) : '';
 
@@ -2793,7 +2801,11 @@ export function formatAllianceRecruitText(overview) {
 
   lines.push(`🟢 有空位可进（共 ${openRows.length} 个）：`);
   if (openRows.length === 0) {
-    lines.push('· 当前全部兄弟部落均已满员，如需进盟请私信管理协调。');
+    lines.push(
+      fullRows.length > 0
+        ? '· 当前已同步兄弟部落均已满员，如需进盟请私信管理协调。'
+        : '· 当前暂无已同步空位信息，请稍后刷新或私信管理确认。'
+    );
   } else {
     for (const r of openRows) {
       const extras = [`捐兵 ${formatIntComma(r.totalDonations)}`];
@@ -2811,6 +2823,14 @@ export function formatAllianceRecruitText(overview) {
       if (r.warWinStreak > 0) extras.push(`${r.warWinStreak}连胜`);
       if (r.raidMedals > 0) extras.push(`都城奖章 ${r.raidMedals}`);
       lines.push(`· ${r.name}（${r.tag}）：满员 ${r.memberCount}/50 | ${extras.join(' | ')}`);
+    }
+  }
+
+  if (unsyncedRows.length > 0) {
+    lines.push('');
+    lines.push(`⏳ 【暂未同步】（共 ${unsyncedRows.length} 个）：`);
+    for (const r of unsyncedRows) {
+      lines.push(`· ${r.name}（${r.tag}）：暂无实时人数`);
     }
   }
 

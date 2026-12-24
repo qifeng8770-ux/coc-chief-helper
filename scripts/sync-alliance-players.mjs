@@ -188,6 +188,100 @@ async function runPool(items, concurrency, worker) {
   return results;
 }
 
+export function mergePlayerSyncResults(targets = [], fetchedMap = {}, prevPlayers = {}) {
+  const prev = prevPlayers && typeof prevPlayers === 'object' ? prevPlayers : {};
+  const prevByNormTag = new Map();
+  for (const [k, v] of Object.entries(prev)) {
+    const norm = normalizePlayerTag(v?.tag || k);
+    if (norm && v && typeof v === 'object') {
+      prevByNormTag.set(norm, v);
+    }
+  }
+  const prevCount = prevByNormTag.size;
+
+  const list = Array.isArray(targets) ? targets : [];
+  if (list.length === 0) {
+    return {
+      shouldAbort: prevCount > 0,
+      abortReason: prevCount > 0 ? 'empty_targets' : '',
+      players: {},
+      freshCount: 0,
+      retainedCount: 0,
+      failedCount: 0
+    };
+  }
+
+  const fetchedByNormTag = new Map();
+  const entries = fetchedMap instanceof Map ? fetchedMap.entries() : Object.entries(fetchedMap || {});
+  for (const [k, v] of entries) {
+    const norm = normalizePlayerTag(v?.tag || k);
+    if (norm && v && typeof v === 'object') {
+      fetchedByNormTag.set(norm, v);
+    }
+  }
+
+  const players = {};
+  let freshCount = 0;
+  let retainedCount = 0;
+  let failedCount = 0;
+
+  for (const target of list) {
+    const tag = normalizePlayerTag(typeof target === 'string' ? target : target?.tag || '');
+    if (!tag) continue;
+
+    const freshDoc = fetchedByNormTag.get(tag);
+    if (freshDoc) {
+      players[tag] = freshDoc;
+      freshCount += 1;
+      continue;
+    }
+
+    failedCount += 1;
+    const fallbackDoc = prevByNormTag.get(tag);
+    if (fallbackDoc) {
+      const nextClanTag =
+        typeof target === 'object' && target?.clanTag ? normalizePlayerTag(target.clanTag) : '';
+      const nextClanName =
+        typeof target === 'object' && target?.clanName ? String(target.clanName).trim() : '';
+      players[tag] = {
+        ...fallbackDoc,
+        ...(nextClanTag ? { clanTag: nextClanTag } : {}),
+        ...(nextClanName ? { clanName: nextClanName } : {})
+      };
+      retainedCount += 1;
+    }
+  }
+
+  const shouldAbort = freshCount === 0 && prevCount > 0;
+  return {
+    shouldAbort,
+    abortReason: shouldAbort ? 'zero_fresh_sync' : '',
+    players,
+    freshCount,
+    retainedCount,
+    failedCount
+  };
+}
+
+function readJsonSafe(filePath) {
+  if (!fs.existsSync(filePath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+export function isValidOfficialPlayerPayload(data, expectedTag = '') {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  const tag = normalizePlayerTag(data.tag || '');
+  if (!tag) return false;
+  if (expectedTag && tag !== normalizePlayerTag(expectedTag)) return false;
+  if (!(Number(data.townHallLevel) > 0)) return false;
+  if (!Array.isArray(data.heroes)) return false;
+  return true;
+}
+
 async function main() {
   const token = String(process.env.COC_API_TOKEN || '')
     .trim()
@@ -195,22 +289,21 @@ async function main() {
     .replace(/\s+/g, '');
   const apiBase = String(process.env.COC_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
   const updatedAt = new Date().toISOString();
+  const prevJson = readJsonSafe(OUT_FILE);
+  const prevPlayers =
+    prevJson?.players && typeof prevJson.players === 'object' ? prevJson.players : {};
+  const prevCount = Object.keys(prevPlayers).length;
 
   if (!token) {
     let effectiveUpdatedAt = updatedAt;
-    if (fs.existsSync(OUT_FILE)) {
-      try {
-        const prev = JSON.parse(fs.readFileSync(OUT_FILE, 'utf8'));
-        if (prev?.configured === true && Number(prev?.count) > 0) {
-          console.log(`[sync-alliance-players] COC_API_TOKEN not set; preserving existing synced players (${prev.count}) -> ${OUT_FILE}`);
-          return;
-        }
-        if (prev?.configured === false && prev?.updatedAt) {
-          effectiveUpdatedAt = prev.updatedAt;
-        }
-      } catch {
-        // ignore corrupted previous file
-      }
+    if (prevJson?.configured === true && Number(prevJson?.count) > 0) {
+      console.log(
+        `[sync-alliance-players] COC_API_TOKEN not set; preserving existing synced players (${prevJson.count}) -> ${OUT_FILE}`
+      );
+      return;
+    }
+    if (prevJson?.configured === false && prevJson?.updatedAt) {
+      effectiveUpdatedAt = prevJson.updatedAt;
     }
     const skeleton = {
       configured: false,
@@ -230,36 +323,52 @@ async function main() {
 
   const liveData = JSON.parse(fs.readFileSync(LIVE_FILE, 'utf8'));
   const targets = collectAllianceTargets(liveData);
-  const players = {};
-  let failedCount = 0;
+
+  if (targets.length === 0 && prevCount > 0) {
+    console.error(
+      `[sync-alliance-players] targets list is empty; refusing to overwrite existing alliance-players.json (${prevCount} players).`
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const fetchedMap = new Map();
 
   await runPool(targets, CONCURRENCY, async (target) => {
     const enc = encodeURIComponent(target.tag);
     const res = await fetchPlayerWithRetry(`${apiBase}/players/${enc}`, token, FETCH_TIMEOUT_MS);
-    if (res.ok && res.data && res.data.tag) {
+    if (res.ok && isValidOfficialPlayerPayload(res.data, target.tag)) {
       const compact = compactOfficialPlayer(res.data, {
         clanTag: target.clanTag,
         clanName: target.clanName
       });
       if (compact.tag) {
-        players[compact.tag] = compact;
-        return;
+        fetchedMap.set(compact.tag, compact);
       }
     }
-    failedCount += 1;
   });
+
+  const merged = mergePlayerSyncResults(targets, fetchedMap, prevPlayers);
+
+  if (merged.shouldAbort) {
+    console.error(
+      `[sync-alliance-players] 0/${targets.length} players synced freshly (${merged.abortReason}); refusing to overwrite existing alliance-players.json (${prevCount} players).`
+    );
+    process.exitCode = 1;
+    return;
+  }
 
   const output = {
     configured: true,
     updatedAt,
-    count: Object.keys(players).length,
-    players
+    count: Object.keys(merged.players).length,
+    players: merged.players
   };
 
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
   fs.writeFileSync(OUT_FILE, `${JSON.stringify(output)}\n`, 'utf8');
   console.log(
-    `[sync-alliance-players] Synced ${output.count}/${targets.length} alliance players (failed: ${failedCount}) -> ${OUT_FILE}`
+    `[sync-alliance-players] Synced ${output.count}/${targets.length} alliance players (fresh: ${merged.freshCount}, retained: ${merged.retainedCount}, failed: ${merged.failedCount}) -> ${OUT_FILE}`
   );
 }
 

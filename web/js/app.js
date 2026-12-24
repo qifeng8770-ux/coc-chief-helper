@@ -4,32 +4,32 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-9';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-9';
+} from './data/game-data.js?v=20261224-10';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-10';
 import {
   getHeroIcon,
   getEquipmentIcon,
   uiIcon
-} from './data/game-icons.js?v=20261224-9';
+} from './data/game-icons.js?v=20261224-10';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson,
   parseOfficialPlayerToVillage
-} from './core/village-parser.js?v=20261224-9';
+} from './core/village-parser.js?v=20261224-10';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-9';
+} from './core/zap-quake.js?v=20261224-10';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-9';
-import { parseShareLink } from './core/link-parser.js?v=20261224-9';
+} from './core/upgrade-advisor.js?v=20261224-10';
+import { parseShareLink } from './core/link-parser.js?v=20261224-10';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -41,7 +41,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-9';
+} from './core/coc-calculators.js?v=20261224-10';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -78,8 +78,8 @@ import {
   formatAllianceRecruitText,
   formatInactiveRadarText,
   searchAllianceMembers
-} from './core/clan-intel.js?v=20261224-9';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-9';
+} from './core/clan-intel.js?v=20261224-10';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-10';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -829,6 +829,8 @@ const state = {
   officialSyncQuery: '',
   villageOpenJsonDrawer: false,
   villageOpenManualDrawer: false,
+  openCustomDonationDrawer: false,
+  villageClanTagDraft: typeof sanitizedPersisted.clanTag === 'string' ? sanitizedPersisted.clanTag : '',
   statsUpdatedAt: '',
   troopBalanceMap: {},
   equipmentBalanceMap: {},
@@ -901,6 +903,12 @@ const state = {
   intel: {
     // 查间谍
     spyPlayerInput: '',
+    spyReqSeq: 0,
+    spyAmbiguousToken: '',
+    autoEnemyReqSeq: 0,
+    warPlanReqSeq: 0,
+    donationImportReqSeq: 0,
+    donSummaryReqSeq: 0,
     spyLoading: false,
     spyDetecting: false,
     spyError: '',
@@ -910,11 +918,14 @@ const state = {
 
     // 部落战 & CWL
     warSearchTag: typeof sanitizedPersisted.clanTag === 'string' ? sanitizedPersisted.clanTag : '',
+    warOwnerTag: '',
+    warReqSeq: 0,
     warLoading: false,
     warError: '',
     warRawList: [],
     warReport: null,
     warSummary: null,
+    warCurrent: null,
     warMode: 'regular', // 'regular' | 'cwl' | 'combined'
     warViewMode: 'table', // 'table' | 'card'
     warOnlyInClan: false,
@@ -926,9 +937,12 @@ const state = {
     warMemberSort: 'trueAvgStars',
     cwlSeasons: [],
     cwlGroup: null,
+    cwlBonus: null,
     cwlBonusCount: 6,
     cwlSubTab: 'standings', // 'standings' | 'matrix' | 'bonus'
     cwlSelectedSeason: '',
+    cwlArchive: null,
+    cwlArchiveSeason: '',
     cwlArchiveReqSeq: 0,
     cwlArchiveLoading: false,
     cwlArchiveError: '',
@@ -2871,6 +2885,11 @@ function renderClanSpySubtab() {
 
 function getActiveWarReportSummary() {
   const report = state.intel.warReport;
+  const expectedTag = normalizeTag(state.intel.warSearchTag || state.clanTag);
+  const reportTag = normalizeTag(report?.clanTag || state.intel.warSummary?.clanTag);
+  if (expectedTag && reportTag && reportTag !== expectedTag) {
+    return null;
+  }
   if (!report) return state.intel.warSummary;
   if (state.intel.warMode === 'cwl') return report.cwl;
   if (state.intel.warMode === 'regular') return report.regular;
@@ -3553,14 +3572,17 @@ function getActiveAllianceClanTag(allowFallback = false) {
   return '';
 }
 
-function getActiveClanLive({ allowFallback = false, preferActiveWar = false } = {}) {
+function getActiveClanLive({ allowFallback = false, preferActiveWar = false, overviewFallback = false } = {}) {
   const live = state.allianceLive;
   if (!live || !live.clans || typeof live.clans !== 'object') return null;
   const tag = getActiveAllianceClanTag(false);
   if (tag && live.clans[tag]) {
     return live.clans[tag];
   }
-  if (!allowFallback) return null;
+  // 仅当用户从未指定任何部落标签时才允许 allowFallback 回退兄弟部落；
+  // 若已填外部部落标签，除非总览页显式启用 overviewFallback 仅展示联盟实时战况，否则严禁串成第一个兄弟部落
+  if (tag && !overviewFallback) return null;
+  if (!allowFallback && !overviewFallback) return null;
   const clanValues = Object.values(live.clans).filter(Boolean);
   if (preferActiveWar) {
     const activeWarClan = clanValues.find(
@@ -3570,6 +3592,64 @@ function getActiveClanLive({ allowFallback = false, preferActiveWar = false } = 
   }
   const firstTag = getActiveAllianceClanTag(true);
   return (firstTag && live.clans[firstTag]) || clanValues[0] || null;
+}
+
+function switchActiveClan(rawTag, { persist = true } = {}) {
+  const normTag = normalizeTag(rawTag);
+  const prevClanTag = normalizeTag(state.clanTag);
+  const prevWarTag = normalizeTag(state.intel.warSearchTag);
+  const prevReportTag = normalizeTag(state.intel.warReport?.clanTag || state.intel.warSummary?.clanTag);
+  const prevOwnerTag = normalizeTag(state.intel.warOwnerTag);
+  const changed =
+    normTag !== prevClanTag ||
+    normTag !== prevWarTag ||
+    (prevReportTag && prevReportTag !== normTag) ||
+    (prevOwnerTag && prevOwnerTag !== normTag);
+
+  if (changed) {
+    state.intel.warReqSeq += 1;
+    state.intel.cwlArchiveReqSeq += 1;
+    state.intel.spyReqSeq += 1;
+    state.intel.autoEnemyReqSeq += 1;
+    state.intel.warPlanReqSeq += 1;
+    state.intel.donationImportReqSeq += 1;
+    state.intel.donSummaryReqSeq += 1;
+    state.intel.spyLoading = false;
+    state.intel.spyDetecting = false;
+    state.intel.spyError = '';
+    state.intel.spyResults = [];
+    state.intel.spyEnemyMemberTags = [];
+    state.intel.warPlanImporting = false;
+    state.intel.donImportingWar = false;
+    state.intel.donSummaryLoading = false;
+    state.intel.warOwnerTag = '';
+    state.intel.warReport = null;
+    state.intel.warSummary = null;
+    state.intel.warRawList = [];
+    state.intel.warCurrent = null;
+    state.intel.warError = '';
+    state.intel.warLoading = false;
+    state.intel.warShowAllCards = false;
+    state.intel.cwlSeasons = [];
+    state.intel.cwlGroup = null;
+    state.intel.cwlBonus = null;
+    state.intel.cwlArchive = null;
+    state.intel.cwlArchiveSeason = '';
+    state.intel.cwlSelectedSeason = '';
+    state.intel.cwlArchiveAnalysis = null;
+    state.intel.cwlArchiveError = '';
+    state.intel.cwlArchiveLoading = false;
+    state.intel.donSummary = null;
+    state.intel.donSummaryError = '';
+  }
+
+  state.clanTag = normTag;
+  state.intel.warSearchTag = normTag;
+  state.villageClanTagDraft = normTag;
+  if (persist) {
+    persistState();
+  }
+  return { tag: normTag, changed };
 }
 
 function formatAllianceUpdatedAt(isoStr) {
@@ -3602,24 +3682,49 @@ function formatLiveWarRemindText(clanLive) {
   return lines.join('\n');
 }
 
+function getRaidMemberMaxAttacks(m) {
+  const raw = Number(
+    m?.maxAttacks ??
+      m?.totalAttackLimit ??
+      ((Number(m?.attackLimit) || 0) + (Number(m?.bonusAttackLimit) || 0))
+  );
+  return Number.isFinite(raw) && raw > 0 ? raw : 5;
+}
+
 function formatRaidRemindText(clanLive) {
   const rw = clanLive?.raidWeekend;
   if (!rw) return '';
   const clanName = clanLive.name || clanLive.tag;
+  const isEnded = rw.state === 'ended';
   const members = Array.isArray(rw.members) ? rw.members : [];
-  const unfinished = members
-    .filter((m) => m.remainingAttacks > 0)
-    .sort((a, b) => b.remainingAttacks - a.remainingAttacks || a.capitalResourcesLooted - b.capitalResourcesLooted);
+  const normalized = members.map((m) => {
+    const maxAttacks = getRaidMemberMaxAttacks(m);
+    const attacks = Math.max(0, Number(m.attacks) || 0);
+    const remaining =
+      m.remainingAttacks !== undefined && m.remainingAttacks !== null
+        ? Math.max(0, Number(m.remainingAttacks) || 0)
+        : Math.max(0, maxAttacks - attacks);
+    return { ...m, maxAttacks, attacks, remaining };
+  });
+  const unfinished = normalized
+    .filter((m) => m.remaining > 0)
+    .sort((a, b) => b.remaining - a.remaining || a.capitalResourcesLooted - b.capitalResourcesLooted);
   const lines = [
-    `【周末都城突袭催刀榜】${clanName}`,
+    `${isEnded ? '【周末都城突袭复盘】' : '【周末都城突袭催刀榜】'}${clanName}`,
     `总掠夺：${Number(rw.capitalTotalLoot || 0).toLocaleString()} 都城币 · 总出刀：${rw.totalAttacks || 0} 刀 · 预估突袭奖章：${Number(rw.estimatedMedals || 0).toLocaleString()}`
   ];
   if (unfinished.length === 0) {
-    lines.push('已参战成员全部打满 6 刀，感谢兄弟们！');
+    lines.push(
+      isEnded
+        ? '本期已参战成员全部按各自刀数上限打满（5/5 或 6/6），辛苦大家！'
+        : '已参战成员全部按各自刀数上限打满（5/5 或 6/6），感谢兄弟们！'
+    );
   } else {
-    lines.push(`未打满成员（${unfinished.length} 人）：`);
+    lines.push(`${isEnded ? '未打满上限复盘' : '未打满成员'}（${unfinished.length} 人）：`);
     unfinished.forEach((m, idx) => {
-      lines.push(`${idx + 1}. ${m.name}：已打 ${m.attacks}/${m.totalAttackLimit} 刀（剩 ${m.remainingAttacks} 刀 · 掠夺 ${Number(m.capitalResourcesLooted || 0).toLocaleString()}）`);
+      lines.push(
+        `${idx + 1}. ${m.name}：已打 ${m.attacks}/${m.maxAttacks} 刀（${isEnded ? '缺' : '剩'} ${m.remaining} 刀 · 掠夺 ${Number(m.capitalResourcesLooted || 0).toLocaleString()}）`
+      );
     });
   }
   return lines.join('\n');
@@ -3651,18 +3756,29 @@ function renderStrengthCompareBox(sc) {
     `;
   };
 
-  const verdictStr = String(sc.verdict || '').trim();
-  const verdictCls =
-    sc.advantage === 'own' || (!sc.advantage && verdictStr.includes('优势'))
+  const sampleIncomplete = Boolean(sc.sampleIncomplete);
+  const verdictStr = sampleIncomplete
+    ? '样本覆盖不足 · 仅供参考'
+    : String(sc.verdict || '').trim().replaceAll('六王均级', '六王总级');
+  const verdictCls = sampleIncomplete
+    ? 'pill-muted'
+    : sc.advantage === 'own' || (!sc.advantage && verdictStr.includes('优势'))
       ? 'pill-emerald'
       : sc.advantage === 'opp' || (!sc.advantage && (verdictStr.includes('硬仗') || verdictStr.includes('占优')))
         ? 'pill-crimson'
         : 'pill-gold';
 
+  const ownSampleTarget = Number(own.sampleTarget || own.count || own.sampleSize || 0);
+  const oppSampleTarget = Number(opp.sampleTarget || opp.count || opp.sampleSize || 0);
+  const sampleMeta =
+    ownSampleTarget > 0 || oppSampleTarget > 0
+      ? `（采样 ${Number(own.sampleSize || 0)}/${ownSampleTarget} vs ${Number(opp.sampleSize || 0)}/${oppSampleTarget}）`
+      : '';
+
   return `
     <div class="neu-inset strength-compare-box">
       <div class="strength-compare-head">
-        <span class="strength-compare-title">赛前敌我实力透视${own.sampleSize ? `（Top ${own.sampleSize} 采样）` : ''}</span>
+        <span class="strength-compare-title">赛前敌我实力透视${escapeHtml(sampleMeta)}</span>
         ${verdictStr ? `<span class="pill ${verdictCls}">${escapeHtml(verdictStr)}</span>` : ''}
       </div>
       <div class="strength-compare-rows">
@@ -3674,7 +3790,7 @@ function renderStrengthCompareBox(sc) {
           `${Number(opp.th19Count || 0)} 座${opp.th18Count ? ` (18本×${opp.th18Count})` : ''}`
         )}
         ${metricBar(
-          '六王均级',
+          '六王总级',
           own.avgHeroSum,
           opp.avgHeroSum,
           `${Number(own.avgHeroSum || 0).toFixed(1)} 级`,
@@ -3692,15 +3808,35 @@ function renderStrengthCompareBox(sc) {
   `;
 }
 
-function renderAllianceLiveWarAndRaidBlock({ showClanTitle = false, allowFallback = false, preferActiveWar = false } = {}) {
+function renderAllianceLiveWarAndRaidBlock({
+  showClanTitle = false,
+  allowFallback = false,
+  preferActiveWar = false,
+  overviewFallback = false
+} = {}) {
   const live = state.allianceLive;
   if (!live || !live.configured) return '';
 
-  const clanLive = getActiveClanLive({ allowFallback, preferActiveWar });
+  const activeTag = getActiveAllianceClanTag(false);
+  const clanLive = getActiveClanLive({ allowFallback, preferActiveWar, overviewFallback });
   if (!clanLive) return '';
 
+  const isExternalOverviewFallback = Boolean(
+    overviewFallback && activeTag && normalizeTag(clanLive.tag) !== activeTag
+  );
   const parts = [];
   const clanLabel = clanLive.name || clanLive.tag;
+  const warTitlePrefix = isExternalOverviewFallback
+    ? `联盟实时战况 · ${escapeHtml(clanLabel)} · `
+    : showClanTitle
+      ? `${escapeHtml(clanLabel)} · `
+      : '';
+  const raidTitlePrefix = isExternalOverviewFallback
+    ? `联盟实时都城 · ${escapeHtml(clanLabel)} · `
+    : showClanTitle
+      ? `${escapeHtml(clanLabel)} · `
+      : '';
+
   const cw = clanLive.currentWar;
   if (cw && (cw.state === 'inWar' || cw.state === 'preparation')) {
     const isPrep = cw.state === 'preparation';
@@ -3712,7 +3848,7 @@ function renderAllianceLiveWarAndRaidBlock({ showClanTitle = false, allowFallbac
         <summary class="compact-collapse-summary">
           <div class="compact-summary-left">
             <span class="pill ${isPrep ? 'pill-gold' : 'pill-crimson'}">${isPrep ? '准备日' : '战斗日'}</span>
-            <strong class="compact-summary-title">${showClanTitle ? `${escapeHtml(clanLabel)} · ` : ''}${cw.teamSize}v${cw.teamSize} · ${cw.clan?.stars ?? 0}★ : ${cw.opponent?.stars ?? 0}★</strong>
+            <strong class="compact-summary-title">${warTitlePrefix}${cw.teamSize}v${cw.teamSize} · ${cw.clan?.stars ?? 0}★ : ${cw.opponent?.stars ?? 0}★</strong>
             <span class="compact-summary-meta">vs ${escapeHtml(cw.opponent?.name || '对手')}</span>
           </div>
           <span class="compact-summary-arrow">▾</span>
@@ -3761,20 +3897,31 @@ function renderAllianceLiveWarAndRaidBlock({ showClanTitle = false, allowFallbac
 
   const rw = clanLive.raidWeekend;
   if (rw && (rw.participantCount > 0 || rw.capitalTotalLoot > 0 || (rw.members && rw.members.length > 0))) {
-    const raidRows = [...(rw.members || [])].sort(
-      (a, b) =>
-        (b.remainingAttacks || 0) - (a.remainingAttacks || 0) ||
-        (a.capitalResourcesLooted || 0) - (b.capitalResourcesLooted || 0)
-    );
+    const raidRows = [...(rw.members || [])]
+      .map((m) => {
+        const maxAttacks = getRaidMemberMaxAttacks(m);
+        const attacks = Math.max(0, Number(m.attacks) || 0);
+        const remainingAttacks =
+          m.remainingAttacks !== undefined && m.remainingAttacks !== null
+            ? Math.max(0, Number(m.remainingAttacks) || 0)
+            : Math.max(0, maxAttacks - attacks);
+        return { ...m, maxAttacks, attacks, remainingAttacks };
+      })
+      .sort(
+        (a, b) =>
+          (b.remainingAttacks || 0) - (a.remainingAttacks || 0) ||
+          (a.capitalResourcesLooted || 0) - (b.capitalResourcesLooted || 0)
+      );
     const isOngoing = rw.state === 'ongoing';
+    const isEnded = rw.state === 'ended';
 
     parts.push(`
       <details class="neu-card compact-collapse" ${isOngoing ? 'open' : ''}>
         <summary class="compact-collapse-summary">
           <div class="compact-summary-left">
-            <span class="pill ${isOngoing ? 'pill-gold' : 'pill-muted'}">${isOngoing ? '突袭中' : '周末都城'}</span>
-            <strong class="compact-summary-title">${showClanTitle ? `${escapeHtml(clanLabel)} · ` : ''}预估 ${Number(rw.estimatedMedals || 0).toLocaleString()} 奖章</strong>
-            <span class="compact-summary-meta">${rw.unfinishedCount > 0 ? `未满6刀 ${rw.unfinishedCount}人` : `${rw.participantCount || raidRows.length}人满勤`}</span>
+            <span class="pill ${isOngoing ? 'pill-gold' : 'pill-muted'}">${isOngoing ? '突袭中' : isEnded ? '都城复盘' : '周末都城'}</span>
+            <strong class="compact-summary-title">${raidTitlePrefix}预估 ${Number(rw.estimatedMedals || 0).toLocaleString()} 奖章</strong>
+            <span class="compact-summary-meta">${rw.unfinishedCount > 0 ? `未满刀 ${rw.unfinishedCount}人` : `${rw.participantCount || raidRows.length}人满勤`}</span>
           </div>
           <span class="compact-summary-arrow">▾</span>
         </summary>
@@ -3805,7 +3952,7 @@ function renderAllianceLiveWarAndRaidBlock({ showClanTitle = false, allowFallbac
                        <tr>
                          <th class="col-sticky"># / 成员</th>
                          <th>已打/上限</th>
-                         <th>剩余刀</th>
+                         <th>${isEnded ? '复盘状态' : '剩余刀'}</th>
                          <th>掠夺都城币</th>
                        </tr>
                      </thead>
@@ -3820,8 +3967,8 @@ function renderAllianceLiveWarAndRaidBlock({ showClanTitle = false, allowFallbac
                                  <span class="tbl-player-name" title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</span>
                                </div>
                              </td>
-                             <td>${m.attacks}/${m.totalAttackLimit}</td>
-                             <td><span class="pill ${m.remainingAttacks > 0 ? 'pill-crimson' : 'pill-emerald'}">${m.remainingAttacks > 0 ? `剩 ${m.remainingAttacks} 刀` : '满刀'}</span></td>
+                             <td>${m.attacks}/${m.maxAttacks}</td>
+                             <td><span class="pill ${m.remainingAttacks > 0 ? 'pill-crimson' : 'pill-emerald'}">${m.remainingAttacks > 0 ? `${isEnded ? '缺' : '剩'} ${m.remainingAttacks} 刀` : '满刀'}</span></td>
                              <td><strong>${Number(m.capitalResourcesLooted || 0).toLocaleString()}</strong></td>
                            </tr>
                          `
@@ -3834,7 +3981,7 @@ function renderAllianceLiveWarAndRaidBlock({ showClanTitle = false, allowFallbac
           }
 
           <button type="button" class="neu-btn neu-btn-gold btn-full" id="btnCopyRaidRemind">
-            一键复制都城催刀榜
+            ${isEnded ? '复制都城复盘' : '一键复制都城催刀榜'}
           </button>
         </div>
       </details>
@@ -3943,8 +4090,10 @@ function renderClanOverviewSubtab() {
   const liveWarRaidHtml = renderAllianceLiveWarAndRaidBlock({
     showClanTitle: true,
     allowFallback: true,
-    preferActiveWar: true
+    preferActiveWar: true,
+    overviewFallback: true
   });
+  const syncedClanCount = rows.filter((r) => r.isSynced !== false).length;
 
   return `
     <div class="intel-stack">
@@ -3969,7 +4118,7 @@ function renderClanOverviewSubtab() {
           <div class="neu-card-sm stat-tile">
             <span class="stat-tile-label">招人空位</span>
             <span class="stat-tile-val" style="color:var(--emerald)">+${Number(overview?.totalVacancies || 0)}</span>
-            <span class="stat-tile-sub">${Number(overview?.totalVacancies || 0) > 0 ? '可招人' : '满员'}</span>
+            <span class="stat-tile-sub">${Number(overview?.totalVacancies || 0) > 0 ? '可招人' : syncedClanCount === 0 ? '待同步' : '满员'}</span>
           </div>
           <div class="neu-card-sm stat-tile">
             <span class="stat-tile-label">总捐兵</span>
@@ -4024,15 +4173,17 @@ function renderClanOverviewSubtab() {
                          ${rows
                            .map((r, idx) => {
                              const isSel = normalizeTag(r.tag) === activeTag;
+                             const isSynced = r.isSynced !== false;
                              const vac = Number(r.vacancies || 0);
-                             const warCls =
-                               r.warState === 'inWar'
+                             const warCls = !isSynced
+                               ? 'pill-muted'
+                               : r.warState === 'inWar'
                                  ? 'pill-crimson'
                                  : r.warState === 'preparation'
                                    ? 'pill-gold'
                                    : 'pill-muted';
                              return `
-                               <tr class="overview-clan-row ${isSel ? 'is-selected' : ''}" data-select-overview-clan="${escapeHtml(r.tag)}" data-row-war-state="${escapeHtml(r.warState || '')}">
+                               <tr class="overview-clan-row ${isSel ? 'is-selected' : ''}" data-select-overview-clan="${escapeHtml(r.tag)}" data-row-war-state="${escapeHtml(isSynced ? r.warState || '' : '')}">
                                  <td class="col-sticky">
                                    <div class="tbl-player-cell">
                                      <span class="tbl-rank ${idx < 3 ? 'top3' : ''}">${idx + 1}</span>
@@ -4040,17 +4191,20 @@ function renderClanOverviewSubtab() {
                                    </div>
                                  </td>
                                  <td>
-                                   <strong>${Number(r.memberCount || 0)}/50</strong>
-                                   ${vac > 0 ? `<span class="overview-vacancy-badge">+${vac}</span>` : ''}
+                                   ${
+                                     isSynced
+                                       ? `<strong>${Number(r.memberCount || 0)}/50</strong>${vac > 0 ? `<span class="overview-vacancy-badge">+${vac}</span>` : ''}`
+                                       : '<span class="pill pill-muted">暂无数据</span>'
+                                   }
                                  </td>
-                                 <td><strong style="color:var(--emerald)">${Number(r.totalDonations || 0).toLocaleString()}</strong></td>
-                                 <td>${Number(r.warWinStreak || 0) > 0 ? `<span class="pill pill-gold">${r.warWinStreak}</span>` : '<span class="val-muted">0</span>'}</td>
+                                 <td>${isSynced ? `<strong style="color:var(--emerald)">${Number(r.totalDonations || 0).toLocaleString()}</strong>` : '<span class="val-muted">-</span>'}</td>
+                                 <td>${isSynced ? (Number(r.warWinStreak || 0) > 0 ? `<span class="pill pill-gold">${r.warWinStreak}</span>` : '<span class="val-muted">0</span>') : '<span class="val-muted">-</span>'}</td>
                                  <td>
-                                   <span class="pill ${warCls}">${escapeHtml(r.warStatusLabel || '休')}</span>
-                                   ${r.warScoreText ? `<span style="font-size:11.5px;margin-left:3px;font-weight:700">${escapeHtml(r.warScoreText)}</span>` : ''}
+                                   <span class="pill ${warCls}">${escapeHtml(isSynced ? r.warStatusLabel || '休' : '暂无数据')}</span>
+                                   ${isSynced && r.warScoreText ? `<span style="font-size:11.5px;margin-left:3px;font-weight:700">${escapeHtml(r.warScoreText)}</span>` : ''}
                                  </td>
-                                 <td>${Number(r.raidMedals || 0) > 0 ? `<strong>${Number(r.raidMedals).toLocaleString()}</strong>` : '<span class="val-muted">-</span>'}</td>
-                                 <td>${Number(r.suspectCount || 0) > 0 ? `<span class="pill pill-crimson">${r.suspectCount}</span>` : '<span class="val-muted">0</span>'}</td>
+                                 <td>${isSynced && Number(r.raidMedals || 0) > 0 ? `<strong>${Number(r.raidMedals).toLocaleString()}</strong>` : '<span class="val-muted">-</span>'}</td>
+                                 <td>${isSynced ? (Number(r.suspectCount || 0) > 0 ? `<span class="pill pill-crimson">${r.suspectCount}</span>` : '<span class="val-muted">0</span>') : '<span class="val-muted">-</span>'}</td>
                                </tr>
                              `;
                            })
@@ -4075,14 +4229,16 @@ function renderClanOverviewSubtab() {
 }
 
 function renderClanInactiveSubtab() {
+  const activeTag = getActiveAllianceClanTag(false);
   const clanLive = getActiveClanLive({ allowFallback: true });
   const radar = clanLive?.inactiveRadar || null;
 
   if (!clanLive || !radar || !Array.isArray(radar.rows)) {
+    const isExternal = Boolean(activeTag && (!state.allianceLive?.clans || !state.allianceLive.clans[activeTag]));
     return `
       <div class="intel-stack">
         <div class="neu-card empty-box" style="padding:28px 16px">
-          <div class="empty-title">暂无当前部落的死鱼雷达数据</div>
+          <div class="empty-title">${isExternal ? `当前部落（${escapeHtml(activeTag)}）不在 13 个兄弟部落云端快照中` : '暂无当前部落的死鱼雷达数据'}</div>
           <div>请从上方「兄弟部落」下拉框切换至 13 盟中的任意部落，查看 7 天低活跃与疑似死鱼清理雷达。</div>
         </div>
       </div>
@@ -4302,11 +4458,15 @@ function renderAllianceSwitcherBar() {
 
 function renderClanWarSubtab() {
   const it = state.intel;
-  const report = it.warReport;
+  const activeTargetTag = normalizeTag(it.warSearchTag || state.clanTag);
+  const rawReport = it.warReport;
+  const reportTag = normalizeTag(rawReport?.clanTag || '');
+  const reportMatchesTarget = !activeTargetTag || !reportTag || reportTag === activeTargetTag;
+  const report = reportMatchesTarget ? rawReport : null;
   const hasReport = Boolean(report && (report.totalFetched > 0 || report.combined.length > 0));
   const ownTag = normalizeTag(report?.clanTag || it.warSearchTag || state.clanTag);
   const cwl =
-    hasReport || it.cwlSeasons.length > 0 || it.cwlGroup
+    reportMatchesTarget && (hasReport || it.cwlSeasons.length > 0 || it.cwlGroup)
       ? calculateCwlBonus(it.cwlSeasons, it.cwlGroup, it.cwlBonusCount, ownTag)
       : null;
 
@@ -5098,6 +5258,8 @@ function renderClanDonationsSubtab() {
   const minGoal = Math.max(0, Number(state.donationMinGoal) || 0);
 
   let allianceLiveDonationHtml = '';
+  const activeTag = getActiveAllianceClanTag(false);
+  const isExternalTag = Boolean(activeTag && (!state.allianceLive?.clans || !state.allianceLive.clans[activeTag]));
   if (hasLiveMembers) {
     const members = clanLive.members;
     const unqualifiedCount = members.filter((m) => (Number(m.donations) || 0) < minGoal).length;
@@ -5177,10 +5339,16 @@ function renderClanDonationsSubtab() {
         </div>
       </div>
     `;
+  } else if (isExternalTag) {
+    allianceLiveDonationHtml = `
+      <div class="alliance-setup-banner">
+        <div>当前部落（${escapeHtml(activeTag)}）不在 13 个兄弟部落云端快照中，无法载入云端实时捐兵；可在上方切换至 13 盟兄弟部落，或使用下方本地自定义台账。</div>
+      </div>
+    `;
   } else if (isConfigured && Number(state.allianceLive?.syncedCount || 0) > 0) {
     allianceLiveDonationHtml = `
       <div class="alliance-setup-banner">
-        <div>当前所选部落（${escapeHtml(getActiveAllianceClanTag() || '未选择')}）暂无实时成员快照，可在上方切换至已同步的兄弟部落查看全员实时捐兵榜。</div>
+        <div>当前所选部落（${escapeHtml(activeTag || '未选择')}）暂无实时成员快照，可在上方切换至已同步的兄弟部落查看全员实时捐兵榜。</div>
       </div>
     `;
   }
@@ -5261,7 +5429,7 @@ function renderClanDonationsSubtab() {
 
       ${
         hasLiveMembers
-          ? `<details class="neu-card compact-collapse">
+          ? `<details class="neu-card compact-collapse" id="customDonationDetails" ${state.openCustomDonationDrawer ? 'open' : ''}>
                <summary class="compact-collapse-summary">
                  <div class="compact-summary-left">
                    <strong class="compact-summary-title">本地自定义 / 手工补录台账</strong>
@@ -5412,17 +5580,34 @@ function renderVillageSubtabBar() {
   `;
 }
 
-function getOfficialSyncCandidates(queryStr) {
+function matchOfficialSyncPlayers(queryStr) {
   const playersMap = state.alliancePlayers?.players;
-  if (!playersMap || typeof playersMap !== 'object') return [];
+  if (!playersMap || typeof playersMap !== 'object') {
+    return { exactTag: '', matches: [], total: 0 };
+  }
   const all = Object.values(playersMap).filter((p) => p && typeof p === 'object' && p.tag);
   const q = String(queryStr || '').trim();
   if (!q) {
     const selfTag = normalizeTag(state.profile.tag);
     if (selfTag && playersMap[selfTag]) {
-      return [playersMap[selfTag]];
+      return { exactTag: selfTag, matches: [playersMap[selfTag]], total: 1 };
     }
-    return [];
+    return { exactTag: '', matches: [], total: 0 };
+  }
+
+  const normQ = normalizeTag(q);
+  if (q.startsWith('#')) {
+    const hit =
+      (normQ && playersMap[normQ]) ||
+      all.find((p) => normalizeTag(p.tag) === normQ) ||
+      null;
+    if (hit) {
+      return { exactTag: normalizeTag(hit.tag), matches: [hit], total: 1 };
+    }
+    return { exactTag: normQ, matches: [], total: 0 };
+  }
+  if (/^[0-9A-Za-z]{4,}$/.test(q) && normQ && playersMap[normQ]) {
+    return { exactTag: normQ, matches: [playersMap[normQ]], total: 1 };
   }
 
   const lower = q.toLowerCase();
@@ -5445,7 +5630,11 @@ function getOfficialSyncCandidates(queryStr) {
     return (Number(b.th) || 0) - (Number(a.th) || 0);
   });
 
-  return matched.slice(0, 8);
+  return { exactTag: '', matches: matched, total: matched.length };
+}
+
+function getOfficialSyncCandidates(queryStr) {
+  return matchOfficialSyncPlayers(queryStr).matches.slice(0, 8);
 }
 
 function renderOfficialSyncMatchesHtml() {
@@ -5632,7 +5821,7 @@ function renderVillageProfileContent() {
         <div>
           <div class="field-label"><span>自家部落标签</span></div>
           <div class="input-row-inline">
-            <input class="neu-inset text-input" id="villageClanTagInput" placeholder="#2RUUUJ8JJ" value="${escapeHtml(state.clanTag)}" />
+            <input class="neu-inset text-input" id="villageClanTagInput" placeholder="#2RUUUJ8JJ" value="${escapeHtml(state.villageClanTagDraft)}" />
             <button type="button" class="neu-btn" id="btnSaveVillageClanTag">保存</button>
           </div>
         </div>
@@ -6383,15 +6572,15 @@ async function handleAutoDetectOpponent() {
     showToast('请先填写自家部落标签（如 #2RUUUJ8JJ）');
     return;
   }
-  state.clanTag = ownTag;
-  state.intel.warSearchTag = ownTag;
+  switchActiveClan(ownTag, { persist: true });
+  const reqSeq = ++state.intel.autoEnemyReqSeq;
   state.intel.spyDetecting = true;
   state.intel.spyError = '';
-  persistState();
   renderCurrentView();
 
   try {
     const basic = await fetchCurrentWarBasic(ownTag);
+    if (reqSeq !== state.intel.autoEnemyReqSeq) return;
     let oppTag = '';
     if (basic && basic.clan && basic.opponent) {
       const cTag = normalizeTag(basic.clan.tag);
@@ -6401,6 +6590,7 @@ async function handleAutoDetectOpponent() {
     if (!oppTag) {
       // 兜底：取最近一场部落战的对手
       const prev = await fetchPreviousWars(ownTag, 1);
+      if (reqSeq !== state.intel.autoEnemyReqSeq) return;
       const latest = prev?.items?.[0];
       if (latest) {
         const cTag = normalizeTag(latest.clan?.tag);
@@ -6408,6 +6598,7 @@ async function handleAutoDetectOpponent() {
         oppTag = cTag === ownTag ? oTag : cTag;
       }
     }
+    if (reqSeq !== state.intel.autoEnemyReqSeq) return;
     if (oppTag) {
       state.enemyClanTag = oppTag;
       persistState();
@@ -6416,47 +6607,84 @@ async function handleAutoDetectOpponent() {
       showToast('当前未检测到进行中的部落战对手，可手动填写对手标签');
     }
   } catch (err) {
+    if (reqSeq !== state.intel.autoEnemyReqSeq) return;
     state.intel.spyError = err.message || '自动检测对手失败';
   } finally {
+    if (reqSeq !== state.intel.autoEnemyReqSeq) return;
     state.intel.spyDetecting = false;
     renderCurrentView();
   }
 }
 
-function resolvePlayerTagOrAllyName(rawInput) {
+function resolvePlayerTagOrAllyNameDetailed(rawInput) {
   const s = String(rawInput || '').trim();
-  if (!s) return '';
-  if (s.startsWith('#') || /^[0-9A-Za-z]{4,}$/.test(s)) {
-    const norm = normalizeTag(s);
-    if (norm && state.allianceLive?.memberDirectory?.[norm]) return norm;
-    // 若非纯合法 CoC 标签（例如英文昵称），先尝试匹配 13 盟成员
-    if (!s.startsWith('#') && state.allianceLive?.clans) {
-      const res = searchAllianceMembers(state.allianceLive, s, { limit: 1 });
-      if (res?.matches?.[0]?.tag) return normalizeTag(res.matches[0].tag);
-    }
-    return norm;
+  if (!s) return { tag: '', ambiguous: false, count: 0, query: '' };
+  if (s.startsWith('#')) {
+    return { tag: normalizeTag(s), ambiguous: false, count: 1, query: s };
+  }
+  const norm = normalizeTag(s);
+  if (/^[0-9A-Za-z]{4,}$/.test(s) && norm && state.allianceLive?.memberDirectory?.[norm]) {
+    return { tag: norm, ambiguous: false, count: 1, query: s };
   }
   if (state.allianceLive?.clans) {
-    const res = searchAllianceMembers(state.allianceLive, s, { limit: 1 });
-    if (res?.matches?.[0]?.tag) return normalizeTag(res.matches[0].tag);
+    const res = searchAllianceMembers(state.allianceLive, s, { limit: 6 });
+    const total = Number(res?.total ?? res?.matches?.length ?? 0);
+    if (total === 1 && res?.matches?.[0]?.tag) {
+      return { tag: normalizeTag(res.matches[0].tag), ambiguous: false, count: 1, query: s };
+    }
+    if (total >= 2) {
+      return { tag: '', ambiguous: true, count: total, query: s };
+    }
   }
-  return normalizeTag(s);
+  if (/^[0-9A-Za-z]{4,}$/.test(s)) {
+    return { tag: norm, ambiguous: false, count: 1, query: s };
+  }
+  return { tag: '', ambiguous: false, count: 0, query: s };
 }
 
 async function handleRunSpyCheck() {
   const raw = state.intel.spyPlayerInput.trim();
-  const tokens = raw
+  const lines = raw
     .split(/[\r\n,，;；]+/)
-    .flatMap((line) => {
-      const trimmed = line.trim();
-      if (!trimmed) return [];
-      const directAlly = !trimmed.startsWith('#') && state.allianceLive?.clans
-        ? searchAllianceMembers(state.allianceLive, trimmed, { limit: 1 })?.matches?.[0]?.tag
-        : '';
-      if (directAlly) return [normalizeTag(directAlly)];
-      return trimmed.split(/\s+/).map((t) => resolvePlayerTagOrAllyName(t));
-    })
+    .map((l) => l.trim())
     .filter(Boolean);
+
+  const tokens = [];
+  for (const trimmed of lines) {
+    if (trimmed.startsWith('#')) {
+      for (const part of trimmed.split(/\s+/)) {
+        const t = normalizeTag(part);
+        if (t) tokens.push(t);
+      }
+      continue;
+    }
+    const lineRes = resolvePlayerTagOrAllyNameDetailed(trimmed);
+    if (lineRes.ambiguous) {
+      state.intel.spyAmbiguousToken = lineRes.query;
+      const slot = document.getElementById('spySuggestSlot');
+      if (slot) slot.innerHTML = renderAuditAllySuggestHtml('spy', lineRes.query);
+      showToast(`匹配到 ${lineRes.count} 位成员，请从下方候选列表点选具体账号`);
+      return;
+    }
+    if (lineRes.tag) {
+      tokens.push(lineRes.tag);
+      continue;
+    }
+    if (/\s/.test(trimmed)) {
+      for (const part of trimmed.split(/\s+/)) {
+        const partRes = resolvePlayerTagOrAllyNameDetailed(part);
+        if (partRes.ambiguous) {
+          state.intel.spyAmbiguousToken = partRes.query;
+          const slot = document.getElementById('spySuggestSlot');
+          if (slot) slot.innerHTML = renderAuditAllySuggestHtml('spy', partRes.query);
+          showToast(`匹配到 ${partRes.count} 位成员，请从下方候选列表点选具体账号`);
+          return;
+        }
+        if (partRes.tag) tokens.push(partRes.tag);
+      }
+    }
+  }
+  state.intel.spyAmbiguousToken = '';
   const uniqueTags = [...new Set(tokens)];
 
   if (uniqueTags.length === 0) {
@@ -6464,8 +6692,11 @@ async function handleRunSpyCheck() {
     return;
   }
 
-  state.clanTag = normalizeTag(state.clanTag) || state.clanTag.trim();
-  state.enemyClanTag = normalizeTag(state.enemyClanTag) || state.enemyClanTag.trim();
+  const reqSeq = ++state.intel.spyReqSeq;
+  const ownTag = normalizeTag(state.clanTag) || state.clanTag.trim();
+  const enemyTag = normalizeTag(state.enemyClanTag) || state.enemyClanTag.trim();
+  state.clanTag = ownTag;
+  state.enemyClanTag = enemyTag;
   state.intel.spyLoading = true;
   state.intel.spyError = '';
   persistState();
@@ -6473,22 +6704,25 @@ async function handleRunSpyCheck() {
 
   try {
     let enemyMemberTags = [];
-    if (state.enemyClanTag) {
+    if (enemyTag) {
       // 优先拉取真实当前敌方在部成员列表（member-joins）
       try {
-        const memberJoins = await fetchClanMemberJoins(state.enemyClanTag);
+        const memberJoins = await fetchClanMemberJoins(enemyTag);
+        if (reqSeq !== state.intel.spyReqSeq) return;
         const liveMembers = (memberJoins?.items || [])
           .map((item) => normalizeTag(item?.playerTag || item?.tag || item?.player_tag || ''))
           .filter(Boolean);
         enemyMemberTags = [...new Set(liveMembers)];
       } catch (err) {
+        if (reqSeq !== state.intel.spyReqSeq) return;
         // 忽略，下方自动回退到 join-leave
       }
 
       // 若 member-joins 返回空，再回退 join-leave：按时间正序对每个玩家只保留最后一条事件，仅最后一条为 join 时纳入参考名单
       if (enemyMemberTags.length === 0) {
         try {
-          const clanJl = await fetchClanJoinLeave(state.enemyClanTag, 80);
+          const clanJl = await fetchClanJoinLeave(enemyTag, 80);
+          if (reqSeq !== state.intel.spyReqSeq) return;
           const events = (clanJl?.items || [])
             .map((ev, idx) => {
               const pTag = normalizeTag(ev?.tag || ev?.playerTag || ev?.player_tag || '');
@@ -6509,37 +6743,44 @@ async function handleRunSpyCheck() {
             .filter(([, type]) => type === 'join')
             .map(([pTag]) => pTag);
         } catch (err) {
+          if (reqSeq !== state.intel.spyReqSeq) return;
           // 敌方记录可选，失败不阻断主流程
         }
       }
     }
+    if (reqSeq !== state.intel.spyReqSeq) return;
     state.intel.spyEnemyMemberTags = enemyMemberTags;
 
     const allyDir = state.allianceLive?.memberDirectory || null;
+    const rawHistoriesBatch = {};
     const settled = await Promise.all(
       uniqueTags.map(async (tag) => {
         const histRes = await fetchPlayerJoinLeave(tag, 80);
         const items = histRes?.items || [];
-        state.intel.spyRawHistories[tag] = items;
+        rawHistoriesBatch[tag] = items;
         return analyzeSpyRisk({
           playerTag: tag,
           playerHistory: items,
-          enemyClanTag: state.enemyClanTag,
-          ownClanTag: state.clanTag,
+          enemyClanTag: enemyTag,
+          ownClanTag: ownTag,
           enemyMemberTags,
           blacklist: state.blacklist,
           allianceDirectory: allyDir
         });
       })
     );
+    if (reqSeq !== state.intel.spyReqSeq) return;
 
+    Object.assign(state.intel.spyRawHistories, rawHistoriesBatch);
     const order = { HIGH: 0, MEDIUM: 1, LOW: 2 };
     settled.sort((a, b) => (order[a.riskLevel] ?? 3) - (order[b.riskLevel] ?? 3) || b.score - a.score);
     state.intel.spyResults = settled;
     showToast(`已完成 ${settled.length} 位玩家间谍风险排查`);
   } catch (err) {
+    if (reqSeq !== state.intel.spyReqSeq) return;
     state.intel.spyError = err.message || '查间谍请求失败，请检查网络或标签格式';
   } finally {
+    if (reqSeq !== state.intel.spyReqSeq) return;
     state.intel.spyLoading = false;
     renderCurrentView();
   }
@@ -6551,9 +6792,29 @@ async function handleFetchClanWar() {
     showToast('请输入有效的部落标签（如 #2RUUUJ8JJ）');
     return;
   }
-  const reqSeq = ++state.intel.cwlArchiveReqSeq;
+  const warReqSeq = ++state.intel.warReqSeq;
+  const cwlReqSeq = ++state.intel.cwlArchiveReqSeq;
+  const existingReportTag = normalizeTag(state.intel.warReport?.clanTag || state.intel.warOwnerTag);
+  if (existingReportTag && existingReportTag !== tag) {
+    state.intel.warRawList = [];
+    state.intel.warReport = null;
+    state.intel.warSummary = null;
+    state.intel.warCurrent = null;
+    state.intel.cwlSeasons = [];
+    state.intel.cwlGroup = null;
+    state.intel.cwlBonus = null;
+    state.intel.cwlArchive = null;
+    state.intel.cwlArchiveSeason = '';
+    state.intel.cwlSelectedSeason = '';
+    state.intel.cwlArchiveAnalysis = null;
+    state.intel.cwlArchiveError = '';
+  }
   state.intel.warSearchTag = tag;
-  if (!state.clanTag) state.clanTag = tag;
+  state.intel.warOwnerTag = tag;
+  if (!state.clanTag) {
+    state.clanTag = tag;
+    state.villageClanTagDraft = tag;
+  }
   state.intel.warLoading = true;
   state.intel.warError = '';
   state.intel.cwlArchiveLoading = false;
@@ -6569,7 +6830,7 @@ async function handleFetchClanWar() {
       fetchClanRecords(tag)
     ]);
 
-    if (reqSeq !== state.intel.cwlArchiveReqSeq) {
+    if (warReqSeq !== state.intel.warReqSeq || cwlReqSeq !== state.intel.cwlArchiveReqSeq) {
       return;
     }
 
@@ -6614,11 +6875,14 @@ async function handleFetchClanWar() {
     if (hasLiveCwlArchiveData(group)) {
       const liveSeasonKey = String(group.season || latestSeasonObj?.season || '');
       state.intel.cwlSelectedSeason = liveSeasonKey;
+      state.intel.cwlArchiveSeason = liveSeasonKey;
+      state.intel.cwlArchive = group;
       state.intel.cwlArchiveCache[`${tag}::${liveSeasonKey}`] = group;
       state.intel.cwlArchiveAnalysis = analyzeCwlGroupArchive(group, tag, latestSeasonObj);
     } else if (latestSeasonObj?.season) {
       const seasonStr = String(latestSeasonObj.season);
       state.intel.cwlSelectedSeason = seasonStr;
+      state.intel.cwlArchiveSeason = seasonStr;
       try {
         const cacheKey = `${tag}::${seasonStr}`;
         const archive =
@@ -6627,21 +6891,32 @@ async function handleFetchClanWar() {
         if (archive) {
           state.intel.cwlArchiveCache[cacheKey] = archive;
         }
-        if (reqSeq === state.intel.cwlArchiveReqSeq && state.intel.cwlSelectedSeason === seasonStr) {
+        if (
+          warReqSeq === state.intel.warReqSeq &&
+          cwlReqSeq === state.intel.cwlArchiveReqSeq &&
+          state.intel.cwlSelectedSeason === seasonStr
+        ) {
           if (archive) {
+            state.intel.cwlArchive = archive;
             state.intel.cwlArchiveAnalysis = analyzeCwlGroupArchive(archive, tag, latestSeasonObj);
           }
         }
       } catch (err) {
-        if (reqSeq === state.intel.cwlArchiveReqSeq && state.intel.cwlSelectedSeason === seasonStr) {
+        if (
+          warReqSeq === state.intel.warReqSeq &&
+          cwlReqSeq === state.intel.cwlArchiveReqSeq &&
+          state.intel.cwlSelectedSeason === seasonStr
+        ) {
           state.intel.cwlArchiveError = err.message || '拉取 CWL 小组赛档案失败';
         }
       }
     } else {
       state.intel.cwlSelectedSeason = '';
+      state.intel.cwlArchiveSeason = '';
+      state.intel.cwlArchive = null;
     }
 
-    if (reqSeq !== state.intel.cwlArchiveReqSeq) {
+    if (warReqSeq !== state.intel.warReqSeq || cwlReqSeq !== state.intel.cwlArchiveReqSeq) {
       return;
     }
 
@@ -6653,11 +6928,11 @@ async function handleFetchClanWar() {
       );
     }
   } catch (err) {
-    if (reqSeq === state.intel.cwlArchiveReqSeq) {
+    if (warReqSeq === state.intel.warReqSeq) {
       state.intel.warError = err.message || '拉取部落战数据失败';
     }
   } finally {
-    if (reqSeq === state.intel.cwlArchiveReqSeq) {
+    if (warReqSeq === state.intel.warReqSeq) {
       state.intel.warLoading = false;
       renderCurrentView();
     }
@@ -6725,7 +7000,15 @@ async function handleSelectCwlSeason(seasonStr) {
 }
 
 async function handleRunLegendCheck(overrideTag = '') {
-  const tag = resolvePlayerTagOrAllyName(overrideTag || state.intel.legendInput);
+  const rawInput = overrideTag || state.intel.legendInput;
+  const resolved = resolvePlayerTagOrAllyNameDetailed(rawInput);
+  if (resolved.ambiguous) {
+    const slot = document.getElementById('legendSuggestSlot');
+    if (slot) slot.innerHTML = renderAuditAllySuggestHtml('legend', state.intel.legendInput);
+    showToast(`匹配到 ${resolved.count} 位成员，请从下方候选列表点选具体账号`);
+    return;
+  }
+  const tag = resolved.tag;
   if (!tag) {
     showToast('请输入有效的传奇玩家 #标签 或 13 盟昵称');
     return;
@@ -6784,7 +7067,14 @@ async function handleRunLegendCheck(overrideTag = '') {
 }
 
 async function handleRunRecruitCheck() {
-  const tag = resolvePlayerTagOrAllyName(state.intel.recruitInput);
+  const resolved = resolvePlayerTagOrAllyNameDetailed(state.intel.recruitInput);
+  if (resolved.ambiguous) {
+    const slot = document.getElementById('recruitSuggestSlot');
+    if (slot) slot.innerHTML = renderAuditAllySuggestHtml('recruit', state.intel.recruitInput);
+    showToast(`匹配到 ${resolved.count} 位成员，请从下方候选列表点选具体账号`);
+    return;
+  }
+  const tag = resolved.tag;
   if (!tag) {
     showToast('请输入有效的玩家 #标签 或 13 盟昵称');
     return;
@@ -6838,10 +7128,14 @@ async function getLatestWarForClan() {
 }
 
 async function handleImportWarPlanFromWar() {
+  const reqSeq = ++state.intel.warPlanReqSeq;
+  const targetClanTag = normalizeTag(state.clanTag || state.intel.warSearchTag);
   state.intel.warPlanImporting = true;
   renderCurrentView();
   try {
     const { war, tag } = await getLatestWarForClan();
+    if (reqSeq !== state.intel.warPlanReqSeq) return;
+    if (targetClanTag && normalizeTag(state.clanTag || state.intel.warSearchTag) !== targetClanTag) return;
     const imported = buildWarPlanFromWar(war, tag);
     if (imported.length === 0) {
       throw new Error('最新部落战中未提取到自家成员位号');
@@ -6850,8 +7144,10 @@ async function handleImportWarPlanFromWar() {
     persistState();
     showToast(`已从最新部落战导入 ${imported.length} 个参战位号`);
   } catch (err) {
+    if (reqSeq !== state.intel.warPlanReqSeq) return;
     showToast(err.message || '导入排兵失败');
   } finally {
+    if (reqSeq !== state.intel.warPlanReqSeq) return;
     state.intel.warPlanImporting = false;
     renderCurrentView();
   }
@@ -6863,11 +7159,13 @@ async function handleFetchClanDonationSummary() {
     showToast('请先填写自家部落标签');
     return;
   }
+  const reqSeq = ++state.intel.donSummaryReqSeq;
   state.intel.donSummaryLoading = true;
   state.intel.donSummaryError = '';
   renderCurrentView();
   try {
     const summary = await fetchClanDonationsSummary(tag);
+    if (reqSeq !== state.intel.donSummaryReqSeq) return;
     state.intel.donSummary = summary;
     if (!summary) {
       state.intel.donSummaryError = '未查询到该部落的本月捐兵概况';
@@ -6875,18 +7173,24 @@ async function handleFetchClanDonationSummary() {
       showToast('已更新部落本月捐兵概况');
     }
   } catch (err) {
+    if (reqSeq !== state.intel.donSummaryReqSeq) return;
     state.intel.donSummaryError = err.message || '拉取捐兵概况失败';
   } finally {
+    if (reqSeq !== state.intel.donSummaryReqSeq) return;
     state.intel.donSummaryLoading = false;
     renderCurrentView();
   }
 }
 
 async function handleImportDonationsFromWar() {
+  const reqSeq = ++state.intel.donationImportReqSeq;
+  const targetClanTag = normalizeTag(state.clanTag || state.intel.warSearchTag);
   state.intel.donImportingWar = true;
   renderCurrentView();
   try {
     const { war, tag } = await getLatestWarForClan();
+    if (reqSeq !== state.intel.donationImportReqSeq) return;
+    if (targetClanTag && normalizeTag(state.clanTag || state.intel.warSearchTag) !== targetClanTag) return;
     const plans = buildWarPlanFromWar(war, tag);
     if (plans.length === 0) {
       throw new Error('未在最新部落战中提取到成员');
@@ -6917,8 +7221,10 @@ async function handleImportDonationsFromWar() {
     persistState();
     showToast(`已载入当前部落 ${nextRecords.length} 位成员到自定义台账`);
   } catch (err) {
+    if (reqSeq !== state.intel.donationImportReqSeq) return;
     showToast(err.message || '载入成员失败');
   } finally {
+    if (reqSeq !== state.intel.donationImportReqSeq) return;
     state.intel.donImportingWar = false;
     renderCurrentView();
   }
@@ -6940,12 +7246,22 @@ function applyOfficialPlayerSync(rawTag) {
     return;
   }
   try {
+    const prevTag = normalizeTag(state.profile.tag);
     const parsed = parseOfficialPlayerToVillage(apiPlayer, state.profile);
+    const nextTag = normalizeTag(parsed.tag || normTag);
+    const isSwitch = Boolean(parsed.isAccountSwitch || (prevTag && nextTag && prevTag !== nextTag));
+    const nextStage =
+      isSwitch && VALID_STAGES.has(parsed.suggestedStage)
+        ? parsed.suggestedStage
+        : state.profile.stage;
+
     state.profile = sanitizeProfilePayload(
       {
         ...state.profile,
-        tag: parsed.tag || normTag,
+        tag: nextTag,
         townHall: parsed.townHall || state.profile.townHall,
+        stage: nextStage,
+        importedAt: isSwitch ? 0 : state.profile.importedAt,
         missingItems: Array.isArray(parsed.missingItems) ? parsed.missingItems : state.profile.missingItems,
         missingDefenses: Array.isArray(parsed.missingDefenses)
           ? parsed.missingDefenses
@@ -6970,27 +7286,37 @@ function applyOfficialPlayerSync(rawTag) {
     if (apiPlayer.clanTag && !state.clanTag) {
       const cTag = normalizeTag(apiPlayer.clanTag);
       if (cTag) {
-        state.clanTag = cTag;
-        state.intel.warSearchTag = cTag;
+        switchActiveClan(cTag, { persist: false });
       }
     }
     if (state.layouts.some((l) => l.village === 'home' && Number(l.townHall) === state.profile.townHall)) {
       state.layoutFilter.village = 'home';
       state.layoutFilter.townHall = state.profile.townHall;
     }
-    if (parsed.spellLevels?.lightning) {
-      state.calc.lightningLevel = parsed.spellLevels.lightning;
-      state.equipCalc.lightningLevel = parsed.spellLevels.lightning;
+    let resetUnlockedSpell = false;
+    const lightningLv = parsed.spellLevels?.lightning;
+    if (lightningLv) {
+      state.calc.lightningLevel = lightningLv;
+      state.equipCalc.lightningLevel = lightningLv;
+    } else if (lightningLv === null && isSwitch) {
+      state.calc.lightningLevel = 1;
+      state.equipCalc.lightningLevel = 1;
+      resetUnlockedSpell = true;
     }
-    if (parsed.spellLevels?.earthquake) {
-      state.calc.earthquakeLevel = parsed.spellLevels.earthquake;
-      state.equipCalc.eqLevel = parsed.spellLevels.earthquake;
+    const earthquakeLv = parsed.spellLevels?.earthquake;
+    if (earthquakeLv) {
+      state.calc.earthquakeLevel = earthquakeLv;
+      state.equipCalc.eqLevel = earthquakeLv;
+    } else if (earthquakeLv === null && isSwitch) {
+      state.calc.earthquakeLevel = 1;
+      state.equipCalc.eqLevel = 1;
+      resetUnlockedSpell = true;
     }
     state.officialSyncQuery = '';
     persistState();
     renderCurrentView();
     showToast(
-      `已同步 ${parsed.name || apiPlayer.name || normTag}（TH${state.profile.townHall}）：${state.profile.readyEpics.length}件成型史诗，全站筛选已更新`
+      `已同步 ${parsed.name || apiPlayer.name || nextTag}（TH${state.profile.townHall}）：${state.profile.readyEpics.length}件成型史诗，全站筛选已更新${resetUnlockedSpell ? '（未解锁法术已重置）' : ''}`
     );
   } catch (err) {
     showToast(err.message || '同步官方数据失败');
@@ -7446,10 +7772,7 @@ document.addEventListener('click', (e) => {
     } else if (act === 'clan') {
       const clanTag = normalizeTag(allianceActBtn.dataset.memberClan || '');
       if (!clanTag) return;
-      state.clanTag = clanTag;
-      state.intel.warSearchTag = clanTag;
-      state.intel.donSummary = null;
-      state.intel.donSummaryError = '';
+      switchActiveClan(clanTag, { persist: false });
       state.clanSubTab = 'members';
       state.clanMemberTab = 'donations';
       persistState();
@@ -7467,15 +7790,33 @@ document.addEventListener('click', (e) => {
     if (!tag) return;
     if (mode === 'spy') {
       const lines = String(state.intel.spyPlayerInput || '')
-        .split(/[\r\n]+/)
+        .split(/[\r\n,，;；]+/)
         .map((l) => l.trim())
         .filter(Boolean);
+      const amb = String(state.intel.spyAmbiguousToken || '').trim();
       if (lines.length <= 1) {
         state.intel.spyPlayerInput = tag;
+      } else if (amb) {
+        const exactIdx = lines.findIndex((l) => l === amb);
+        if (exactIdx >= 0) {
+          lines[exactIdx] = tag;
+        } else {
+          const partIdx = lines.findIndex((l) => l.split(/\s+/).includes(amb));
+          if (partIdx >= 0) {
+            lines[partIdx] = lines[partIdx]
+              .split(/\s+/)
+              .map((p) => (p === amb ? tag : p))
+              .join(' ');
+          } else {
+            lines[lines.length - 1] = tag;
+          }
+        }
+        state.intel.spyPlayerInput = lines.join('\n');
       } else {
         lines[lines.length - 1] = tag;
         state.intel.spyPlayerInput = lines.join('\n');
       }
+      state.intel.spyAmbiguousToken = '';
       handleRunSpyCheck();
     } else if (mode === 'recruit') {
       state.intel.recruitInput = tag;
@@ -7492,10 +7833,7 @@ document.addEventListener('click', (e) => {
     const normTag = normalizeTag(overviewRow.dataset.selectOverviewClan);
     if (!normTag) return;
     const rowWarState = overviewRow.dataset.rowWarState || '';
-    state.clanTag = normTag;
-    state.intel.warSearchTag = normTag;
-    state.intel.donSummary = null;
-    state.intel.donSummaryError = '';
+    switchActiveClan(normTag, { persist: false });
     const matchedClan = state.allianceClans.find((c) => c.tag === normTag);
     if (rowWarState === 'inWar' || rowWarState === 'preparation') {
       state.clanSubTab = 'war';
@@ -7522,7 +7860,8 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#btnCopyInactiveRadar')) {
     const clanLive = getActiveClanLive({ allowFallback: true });
     if (!clanLive?.inactiveRadar) {
-      showToast('当前部落暂无死鱼雷达数据');
+      const activeTag = getActiveAllianceClanTag(false);
+      showToast(activeTag ? '当前部落不在 13 个兄弟部落云端快照中' : '当前部落暂无死鱼雷达数据');
       return;
     }
     const txt = formatInactiveRadarText(clanLive.name || clanLive.tag, clanLive.inactiveRadar);
@@ -7544,11 +7883,18 @@ document.addEventListener('click', (e) => {
   }
 
   if (e.target.closest('#btnSyncOfficialQuick')) {
-    const candidates = getOfficialSyncCandidates(state.officialSyncQuery);
-    if (candidates.length > 0) {
-      applyOfficialPlayerSync(candidates[0].tag);
-    } else if (state.officialSyncQuery.trim()) {
-      applyOfficialPlayerSync(state.officialSyncQuery);
+    const q = String(state.officialSyncQuery || '').trim();
+    const matchRes = matchOfficialSyncPlayers(q);
+    if (matchRes.exactTag) {
+      applyOfficialPlayerSync(matchRes.exactTag);
+    } else if (matchRes.total === 1 && matchRes.matches[0]?.tag) {
+      applyOfficialPlayerSync(matchRes.matches[0].tag);
+    } else if (matchRes.total >= 2) {
+      const slot = document.getElementById('officialPlayerResultsSlot');
+      if (slot) slot.innerHTML = renderOfficialSyncMatchesHtml();
+      showToast(`匹配到 ${matchRes.total} 位成员，请从下方候选列表点选具体账号`);
+    } else if (q) {
+      applyOfficialPlayerSync(q);
     } else {
       showToast('请输入 #标签 或昵称以匹配 13 盟成员');
     }
@@ -7556,23 +7902,40 @@ document.addEventListener('click', (e) => {
   }
 
   if (e.target.closest('#btnCopyLiveWarRemind')) {
-    const clanLive = getActiveClanLive({ allowFallback: true, preferActiveWar: state.clanSubTab === 'overview' });
+    const isOverview = state.clanSubTab === 'overview';
+    const clanLive = getActiveClanLive({
+      allowFallback: true,
+      preferActiveWar: isOverview,
+      overviewFallback: isOverview
+    });
     const txt = formatLiveWarRemindText(clanLive);
     if (txt) copyText(txt, '实时部落战催刀名单已复制，可直接发群！');
     return;
   }
 
   if (e.target.closest('#btnCopyRaidRemind')) {
-    const clanLive = getActiveClanLive({ allowFallback: true, preferActiveWar: state.clanSubTab === 'overview' });
+    const isOverview = state.clanSubTab === 'overview';
+    const clanLive = getActiveClanLive({
+      allowFallback: true,
+      preferActiveWar: isOverview,
+      overviewFallback: isOverview
+    });
     const txt = formatRaidRemindText(clanLive);
-    if (txt) copyText(txt, '周末都城突袭催刀榜已复制，可直接发群！');
+    const isEnded = clanLive?.raidWeekend?.state === 'ended';
+    if (txt) {
+      copyText(
+        txt,
+        isEnded ? '周末都城突袭复盘已复制，可直接发群！' : '周末都城突袭催刀榜已复制，可直接发群！'
+      );
+    }
     return;
   }
 
   if (e.target.closest('#btnLoadAllianceDonToLedger')) {
     const clanLive = getActiveClanLive({ allowFallback: true });
     if (!clanLive || !Array.isArray(clanLive.members) || clanLive.members.length === 0) {
-      showToast('当前部落暂无云端实时成员数据');
+      const activeTag = getActiveAllianceClanTag(false);
+      showToast(activeTag ? '当前部落不在 13 个兄弟部落云端快照中' : '当前部落暂无云端实时成员数据');
       return;
     }
     const baseTs = Date.now();
@@ -7584,6 +7947,7 @@ document.addEventListener('click', (e) => {
       received: toSafeInt(m.donationsReceived, 0, 10000000, 0),
       note: m.roleLabel || ''
     }));
+    state.openCustomDonationDrawer = true;
     persistState();
     renderCurrentView();
     showToast(`已载入 ${state.donationRecords.length} 位成员真实捐收数据到自定义台账`);
@@ -7593,7 +7957,8 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#btnCopyAllianceDonReport')) {
     const clanLive = getActiveClanLive({ allowFallback: true });
     if (!clanLive || !Array.isArray(clanLive.members) || clanLive.members.length === 0) {
-      showToast('当前部落暂无云端实时捐兵数据');
+      const activeTag = getActiveAllianceClanTag(false);
+      showToast(activeTag ? '当前部落不在 13 个兄弟部落云端快照中' : '当前部落暂无云端实时捐兵数据');
       return;
     }
     const records = clanLive.members.map((m) => ({
@@ -7710,8 +8075,14 @@ document.addEventListener('click', (e) => {
 
   if (e.target.closest('#btnExportWarXlsx')) {
     const report = state.intel.warReport;
+    const expectedTag = normalizeTag(state.intel.warSearchTag || state.clanTag);
+    const reportTag = normalizeTag(report?.clanTag || '');
     if (!report) {
       showToast('请先拉取部落战绩与联赛报表');
+      return;
+    }
+    if (expectedTag && reportTag && reportTag !== expectedTag) {
+      showToast('当前战报归属与所选部落不一致，请先重新拉取该部落战报');
       return;
     }
     try {
@@ -7747,12 +8118,20 @@ document.addEventListener('click', (e) => {
 
   if (e.target.closest('#btnCopyMissedReport')) {
     const targetSummary = getActiveWarReportSummary();
+    if (!targetSummary) {
+      showToast('当前战报与所选部落不一致，请先重新拉取战报');
+      return;
+    }
     copyText(formatWarReportText(targetSummary, 'missed'), '漏刀催刀榜文案已复制，可直接发群！');
     return;
   }
 
   if (e.target.closest('#btnCopyMvpReport')) {
     const targetSummary = getActiveWarReportSummary();
+    if (!targetSummary) {
+      showToast('当前战报与所选部落不一致，请先重新拉取战报');
+      return;
+    }
     copyText(formatWarReportText(targetSummary, 'mvp'), '三星红榜文案已复制，可直接发群！');
     return;
   }
@@ -7958,10 +8337,8 @@ document.addEventListener('click', (e) => {
   // 我的村庄现状
   if (e.target.closest('#btnSaveVillageClanTag')) {
     const input = document.getElementById('villageClanTagInput');
-    const norm = normalizeTag(input ? input.value : state.clanTag);
-    state.clanTag = norm;
-    if (norm) state.intel.warSearchTag = norm;
-    persistState();
+    const rawVal = input ? input.value : state.villageClanTagDraft;
+    const { tag: norm } = switchActiveClan(rawVal, { persist: true });
     renderCurrentView();
     showToast(norm ? `已保存自家部落标签 ${norm}` : '已清空部落标签');
     return;
@@ -8107,8 +8484,7 @@ document.addEventListener('click', (e) => {
       if (Array.isArray(clean.favoriteIds)) state.favoriteIds = clean.favoriteIds;
       if (Array.isArray(clean.customLinks)) state.customLinks = clean.customLinks;
       if (typeof clean.clanTag === 'string') {
-        state.clanTag = clean.clanTag;
-        state.intel.warSearchTag = clean.clanTag;
+        switchActiveClan(clean.clanTag, { persist: false });
       }
       if (typeof clean.enemyClanTag === 'string') state.enemyClanTag = clean.enemyClanTag;
       if (Array.isArray(clean.blacklist)) state.blacklist = clean.blacklist;
@@ -8207,11 +8583,7 @@ document.addEventListener('change', (e) => {
   } else if (t.id === 'selectAllianceClan') {
     const normTag = normalizeTag(t.value);
     if (!normTag) return;
-    state.clanTag = normTag;
-    state.intel.warSearchTag = normTag;
-    state.intel.donSummary = null;
-    state.intel.donSummaryError = '';
-    persistState();
+    switchActiveClan(normTag, { persist: true });
     const matchedClan = state.allianceClans.find((c) => c.tag === normTag);
     if (state.clanSubTab === 'war') {
       handleFetchClanWar();
@@ -8251,7 +8623,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// 同步「我的村庄」折叠抽屉展开状态，避免内部勾选触发重绘时意外收起
+// 同步折叠抽屉展开状态，避免内部编辑或勾选触发重绘时意外收起
 document.addEventListener(
   'toggle',
   (e) => {
@@ -8261,6 +8633,8 @@ document.addEventListener(
       state.villageOpenJsonDrawer = Boolean(t.open);
     } else if (t.id === 'drawerVillageManual') {
       state.villageOpenManualDrawer = Boolean(t.open);
+    } else if (t.id === 'customDonationDetails') {
+      state.openCustomDonationDrawer = Boolean(t.open);
     }
   },
   true
@@ -8335,7 +8709,7 @@ document.addEventListener('input', (e) => {
   } else if (t.id === 'villageJsonInput') {
     state.villageJsonDraft = t.value;
   } else if (t.id === 'villageClanTagInput') {
-    state.clanTag = t.value;
+    state.villageClanTagDraft = t.value;
   } else if (t.id === 'restoreJsonInput') {
     state.restoreJsonDraft = t.value;
   } else if (t.id === 'vaultPasteInput') {
@@ -8371,9 +8745,7 @@ document.addEventListener('input', (e) => {
     const detailSlot = document.getElementById('valueDetailSlot');
     if (detailSlot) detailSlot.innerHTML = parts.detailHtml;
   } else if (t.id === 'spyOwnClanInput') {
-    state.clanTag = t.value;
-    state.intel.warSearchTag = t.value;
-    persistState();
+    switchActiveClan(t.value, { persist: true });
   } else if (t.id === 'spyEnemyClanInput') {
     state.enemyClanTag = t.value;
     persistState();

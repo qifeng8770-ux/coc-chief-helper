@@ -1827,15 +1827,77 @@ test('buildAllianceOverview & formatAllianceRecruitText: aggregates 13 clans, so
   assert.equal(overview.rows[2].warScoreText, '25v25');
   assert.equal(overview.rows[2].warWinStreak, 15);
 
+  assert.equal(overview.rows[0].isSynced, true);
+  assert.equal(overview.rows[0].synced, true);
+  assert.equal(overview.rows[3].isSynced, false);
+  assert.equal(overview.rows[3].synced, false);
   assert.equal(overview.rows[3].vacancies, 0);
   assert.equal(overview.rows[3].warStatusLabel, '未同步');
 
-  // 招人空位榜文案：优先列出有空位的兄弟部落（如 缺3人），再列满员部落与总捐兵/连胜
+  // 招人空位榜文案：优先列出有空位的兄弟部落（如 缺3人），再列满员部落，未同步/超时部落单列【暂未同步】绝不误标「满员 0/50」
   const recruitText = formatAllianceRecruitText(overview);
   assert.match(recruitText, /烟雨江南.*缺3人.*15连胜/);
   assert.match(recruitText, /AWPT WARRIOR.*273,404/);
   assert.match(recruitText, /梦回大唐.*138,848/);
+  assert.match(recruitText, /暂未同步/);
+  assert.match(recruitText, /故障分盟（#ERRCLAN）：暂无实时人数/);
+  assert.doesNotMatch(recruitText, /满员\s*0\/50/);
   assert.ok(recruitText.indexOf('烟雨江南') < recruitText.indexOf('AWPT WARRIOR'));
+  assert.ok(recruitText.indexOf('AWPT WARRIOR') < recruitText.indexOf('暂未同步'));
+
+  // 专项回归：超时/空成员列表/缺失节点均判 isSynced=false 且绝不计入满员主力或输出「满员 0/50」
+  const timeoutOverview = buildAllianceOverview(
+    {
+      configured: true,
+      updatedAt: '2026-12-24T02:00:00.000Z',
+      clans: {
+        '#2RUUUJ8JJ': {
+          tag: '#2RUUUJ8JJ',
+          name: '梦回大唐',
+          memberCount: 50,
+          totalDonations: 100000
+        },
+        '#TIMEOUT1': {
+          tag: '#TIMEOUT1',
+          name: '超时分盟',
+          clanLevel: 20,
+          memberCount: 0,
+          members: [],
+          totalDonations: 500
+        },
+        '#ERRCLAN': {
+          tag: '#ERRCLAN',
+          name: '故障分盟',
+          error: 'ETIMEDOUT',
+          memberCount: 0
+        }
+      }
+    },
+    [
+      { name: '梦回大唐', tag: '#2RUUUJ8JJ' },
+      { name: '超时分盟', tag: '#TIMEOUT1' },
+      { name: '故障分盟', tag: '#ERRCLAN' },
+      { name: '缺失分盟', tag: '#MISSING1' }
+    ]
+  );
+  assert.equal(timeoutOverview.totalMembers, 50);
+  assert.equal(timeoutOverview.totalVacancies, 0);
+  const timeoutRow = timeoutOverview.rows.find((r) => r.tag === '#TIMEOUT1');
+  const errRow = timeoutOverview.rows.find((r) => r.tag === '#ERRCLAN');
+  const missingRow = timeoutOverview.rows.find((r) => r.tag === '#MISSING1');
+  assert.equal(timeoutRow.isSynced, false);
+  assert.equal(timeoutRow.synced, false);
+  assert.equal(timeoutRow.vacancies, 0);
+  assert.equal(errRow.isSynced, false);
+  assert.equal(missingRow.isSynced, false);
+
+  const timeoutRecruitText = formatAllianceRecruitText(timeoutOverview);
+  assert.match(timeoutRecruitText, /满员主力部落（共 1 个）/);
+  assert.match(timeoutRecruitText, /暂未同步.*共 3 个/);
+  assert.match(timeoutRecruitText, /超时分盟（#TIMEOUT1）：暂无实时人数/);
+  assert.match(timeoutRecruitText, /故障分盟（#ERRCLAN）：暂无实时人数/);
+  assert.match(timeoutRecruitText, /缺失分盟（#MISSING1）：暂无实时人数/);
+  assert.doesNotMatch(timeoutRecruitText, /满员\s*0\/50/);
 
   // 未同步态：保留原清单顺序，空位和人数均为 0
   const unsynced = buildAllianceOverview({ configured: false, updatedAt: '', clans: {} }, clansList);
@@ -1956,17 +2018,69 @@ test('parseOfficialPlayerToVillage: maps English epic equipment & 6 heroes, spli
   assert.equal(converted.warStars, 2410);
   assert.equal(converted.bestTrophies, 5890);
   assert.equal(converted.source, 'official_api');
+  assert.equal(converted.isAccountSwitch, false);
   assert.ok(converted.syncedAt);
   assert.ok(converted.unknownNewEquipments.some((e) => e.label.includes('暴雪战斧') && e.level === 26));
   assert.ok(converted.unknownNewEquipments.some((e) => e.label.includes('巨石箭') && e.level === 8));
 
-  // 切换不同账号时不得串号保留旧账号的施工队列与缺防
-  const switched = parseOfficialPlayerToVillage(
+  // 切换不同账号时不得串号保留旧账号的施工队列、缺防、法术等级与发育阶段
+  const existingWithStage = {
+    ...existingProfile,
+    stage: 'late_th',
+    suggestedStage: 'fresh_th',
+    spellLevels: { lightning: 14, earthquake: 8 }
+  };
+  const switchedMissingSpells = parseOfficialPlayerToVillage(
     { tag: '#OTHER99', name: '其他成员', th: 17, heroes: [], equipment: [] },
-    existingProfile
+    existingWithStage
   );
-  assert.deepEqual(switched.activeUpgrades, []);
-  assert.deepEqual(switched.missingDefenses, []);
+  assert.equal(switchedMissingSpells.isAccountSwitch, true);
+  assert.deepEqual(switchedMissingSpells.activeUpgrades, []);
+  assert.deepEqual(switchedMissingSpells.missingDefenses, []);
+  assert.deepEqual(switchedMissingSpells.underleveledDefenses, []);
+  assert.deepEqual(switchedMissingSpells.spellLevels, { lightning: null, earthquake: null });
+  assert.equal(switchedMissingSpells.suggestedStage, 'mid_th');
+
+  // 切换不同账号且新号 spells 显式为 0 或部分缺失时，缺失法术仍严格返回 null（绝不继承旧号）
+  const switchedZeroSpells = parseOfficialPlayerToVillage(
+    {
+      tag: '#OTHER100',
+      name: '零法术新号',
+      th: 16,
+      heroes: [],
+      equipment: [],
+      spells: { lightning: 0, earthquake: 0 }
+    },
+    existingWithStage
+  );
+  assert.equal(switchedZeroSpells.isAccountSwitch, true);
+  assert.deepEqual(switchedZeroSpells.spellLevels, { lightning: null, earthquake: null });
+  assert.equal(switchedZeroSpells.suggestedStage, 'mid_th');
+
+  const switchedPartialSpells = parseOfficialPlayerToVillage(
+    {
+      tag: '#OTHER101',
+      name: '单法术新号',
+      th: 16,
+      heroes: [],
+      equipment: [],
+      spells: { lightning: 10, earthquake: 0 }
+    },
+    existingWithStage
+  );
+  assert.equal(switchedPartialSpells.isAccountSwitch, true);
+  assert.deepEqual(switchedPartialSpells.spellLevels, { lightning: 10, earthquake: null });
+
+  // 旧画像缺少 tag（如手动去标签导入的示例 JSON）时也不得串号继承旧施工队列与缺防
+  const taglessPrev = { ...existingWithStage, tag: '' };
+  const fromTagless = parseOfficialPlayerToVillage(
+    { tag: '#OTHER102', name: '从无标切换', th: 18, heroes: [], equipment: [] },
+    taglessPrev
+  );
+  assert.equal(fromTagless.isAccountSwitch, true);
+  assert.deepEqual(fromTagless.activeUpgrades, []);
+  assert.deepEqual(fromTagless.missingDefenses, []);
+  assert.deepEqual(fromTagless.spellLevels, { lightning: null, earthquake: null });
 
   // 主世界 6 位英雄完整映射且忽略夜世界战争机器
   assert.equal(converted.heroes.length, 6);

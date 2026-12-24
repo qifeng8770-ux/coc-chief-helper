@@ -11,12 +11,11 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: 'pages'
-  cancel-in-progress: false
-
 jobs:
   sync-players:
+    concurrency:
+      group: 'sync-alliance-players'
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
@@ -45,8 +44,11 @@ jobs:
           git add web/data/alliance-players.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: sync 13 alliance players official heroes & equipment"
-            git pull --rebase origin main
-            git push
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push origin main && break
+              if [ "$i" -eq 3 ]; then exit 1; fi
+              sleep 3
+            done
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -55,6 +57,9 @@ jobs:
   deploy-pages:
     needs: sync-players
     if: needs.sync-players.outputs.changed == 'true'
+    concurrency:
+      group: 'pages'
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages

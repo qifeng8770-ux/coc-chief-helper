@@ -25,9 +25,15 @@ import {
   updateHistorySnapshots,
   computeInactiveRadar,
   summarizeWarSideStrength,
-  buildWarStrengthCompare
+  buildWarStrengthCompare,
+  sanitizeFetchError,
+  mergeClanFetchResults
 } from '../scripts/sync-alliance-live.mjs';
-import { compactOfficialPlayer } from '../scripts/sync-alliance-players.mjs';
+import {
+  compactOfficialPlayer,
+  mergePlayerSyncResults,
+  isValidOfficialPlayerPayload
+} from '../scripts/sync-alliance-players.mjs';
 import { GLOBAL_ARMIES } from '../web/js/data/game-data.js';
 
 test('village-parser: accurately parses real TH19 JSON structure (900000xx equipment, 6 heroes, timers, weak defense)', () => {
@@ -595,7 +601,7 @@ test('sync-alliance-live: updateHistorySnapshots deduplicates same day and retai
   assert.deepEqual(updatedSameDay.days[9].clans['#2RUUUJ8JJ']['#P1'], { d: 999, r: 88, t: 5200 });
 });
 
-test('sync-alliance-live: computeInactiveRadar picks closest 7-day baseline and classifies suspect/watch/active', () => {
+test('sync-alliance-live: computeInactiveRadar handles season reset, missing raid, <3d downgrade and >=3d suspect accurately', () => {
   const historyDays = [
     {
       date: '2026-12-15',
@@ -605,8 +611,9 @@ test('sync-alliance-live: computeInactiveRadar picks closest 7-day baseline and 
       date: '2026-12-17',
       clans: {
         '#C1': {
-          '#S1': { d: 100, r: 50, t: 5000 }, // 7天无变化且无突袭 -> suspect
-          '#S2': { d: 300, r: 200, t: 4800 }, // 换季重置归零且无突袭杯数未动 -> suspect
+          '#S1': { d: 100, r: 50, t: 5000 }, // 7天零变化+有突袭数据零出刀 -> suspect
+          '#R1': { d: 300, r: 200, t: 4800 }, // 换季负增量但新季已捐兵 -> active
+          '#R2': { d: 300, r: 200, t: 4800 }, // 换季重置全0且杯数未动 -> watch（不进红牌）
           '#A1': { d: 100, r: 50, t: 5000 }, // 零捐零收但打了都城 -> active
           '#A2': { d: 100, r: 50, t: 5000 } // 零捐零收但杯数变动 -> active
         }
@@ -626,7 +633,8 @@ test('sync-alliance-live: computeInactiveRadar picks closest 7-day baseline and 
     { tag: '#A1', name: '都城劳模', roleLabel: '成员', townHallLevel: 19, donations: 100, donationsReceived: 50, trophies: 5000 },
     { tag: '#W1', name: '新来潜水', roleLabel: '成员', townHallLevel: 18, donations: 0, donationsReceived: 0, trophies: 4200 },
     { tag: '#S1', name: '疑似死鱼甲', roleLabel: '成员', townHallLevel: 19, donations: 100, donationsReceived: 50, trophies: 5000 },
-    { tag: '#S2', name: '换季死鱼乙', roleLabel: '长老', townHallLevel: 18, donations: 0, donationsReceived: 0, trophies: 4800 },
+    { tag: '#R1', name: '换季活跃王', roleLabel: '副首领', townHallLevel: 19, donations: 80, donationsReceived: 40, trophies: 4800 },
+    { tag: '#R2', name: '换季静默乙', roleLabel: '长老', townHallLevel: 18, donations: 0, donationsReceived: 0, trophies: 4800 },
     { tag: '#A2', name: '打杯活跃', roleLabel: '成员', townHallLevel: 19, donations: 100, donationsReceived: 50, trophies: 5120 }
   ];
   const raidWeekend = {
@@ -636,33 +644,65 @@ test('sync-alliance-live: computeInactiveRadar picks closest 7-day baseline and 
   const radar = computeInactiveRadar(members, raidWeekend, historyDays, '#C1');
   assert.equal(radar.compareDays, 7);
   assert.equal(radar.compareDate, '2026-12-17');
-  assert.equal(radar.suspectCount, 2);
-  assert.equal(radar.watchCount, 1);
-  assert.equal(radar.rows.length, 5);
+  assert.equal(radar.hasRaidData, true);
+  assert.equal(radar.suspectCount, 1);
+  assert.equal(radar.watchCount, 2);
+  assert.equal(radar.rows.length, 6);
   // 排序严格：suspect -> watch -> active
   assert.deepEqual(
     radar.rows.map((r) => r.status),
-    ['suspect', 'suspect', 'watch', 'active', 'active']
+    ['suspect', 'watch', 'watch', 'active', 'active', 'active']
   );
+
+  // >=3天 + 有突袭记录 + 全零 -> suspect
   const s1 = radar.rows.find((r) => r.tag === '#S1');
+  assert.equal(s1.status, 'suspect');
   assert.equal(s1.statusLabel, '疑似死鱼');
   assert.equal(s1.deltaDonations, 0);
   assert.equal(s1.deltaTrophies, 0);
   assert.match(s1.reason, /近7天零捐零收零突袭且杯数未动/);
 
+  // 换季负增量但当期有捐兵 -> active（绝不当零活动）
+  const r1 = radar.rows.find((r) => r.tag === '#R1');
+  assert.equal(r1.status, 'active');
+  assert.equal(r1.statusLabel, '活跃');
+  assert.equal(r1.deltaDonations, -220);
+  assert.equal(r1.reason, '新赛季活跃');
+
+  // 换季全零且杯数未动 -> watch（不进红牌 suspect）
+  const r2 = radar.rows.find((r) => r.tag === '#R2');
+  assert.equal(r2.status, 'watch');
+  assert.equal(r2.statusLabel, '待观察');
+  assert.equal(r2.reason, '换季后暂无新动静');
+
+  // 新来无基线且零动静 -> watch
   const w1 = radar.rows.find((r) => r.tag === '#W1');
   assert.equal(w1.status, 'watch');
   assert.equal(w1.compareDays, 0);
   assert.equal(w1.deltaDonations, null);
 
-  // 不足 7 天历史时应自动取最早一天快照
+  // 基线不足 3 天（仅 2 天）-> 即使全零也降级为 watch，不得判 suspect
   const shortRadar = computeInactiveRadar(members, raidWeekend, historyDays.slice(2), '#C1');
   assert.equal(shortRadar.compareDays, 2);
   assert.equal(shortRadar.compareDate, '2026-12-22');
+  assert.equal(shortRadar.hasRaidData, true);
+  assert.equal(shortRadar.suspectCount, 0);
+  const shortS1 = shortRadar.rows.find((r) => r.tag === '#S1');
+  assert.equal(shortS1.status, 'watch');
+  assert.match(shortS1.reason, /基线不足3天，暂观察/);
+
+  // 缺少突袭数据（raidWeekend 为 null 或空 members）-> 即使 >=7 天也降级为 watch
+  const noRaidRadar = computeInactiveRadar(members, null, historyDays, '#C1');
+  assert.equal(noRaidRadar.compareDays, 7);
+  assert.equal(noRaidRadar.hasRaidData, false);
+  assert.equal(noRaidRadar.suspectCount, 0);
+  const noRaidS1 = noRaidRadar.rows.find((r) => r.tag === '#S1');
+  assert.equal(noRaidS1.status, 'watch');
+  assert.match(noRaidS1.reason, /缺少突袭记录，暂观察/);
 });
 
-test('sync-alliance-live: summarizeWarSideStrength and buildWarStrengthCompare exclude builder heroes and compare sides accurately', () => {
-  const makePlayer = (th, heroSumEach, maxedEpics) => ({
+test('sync-alliance-live: summarizeWarSideStrength and buildWarStrengthCompare use full roster TH, pure epic count, coverage guard and 六王总级', () => {
+  const makePlayer = (th, heroSumEach, maxedEpics, mythicCount = 0) => ({
     townHallLevel: th,
     heroes: [
       { name: 'Barbarian King', level: heroSumEach, maxLevel: 100, village: 'home' },
@@ -680,41 +720,276 @@ test('sync-alliance-live: summarizeWarSideStrength and buildWarStrengthCompare e
         level: 27,
         maxLevel: 27,
         village: 'home'
+      })),
+      // 33 级神话装备不得混算为满级史诗
+      ...Array.from({ length: mythicCount }, (_, i) => ({
+        name: `Mythic ${i}`,
+        level: 33,
+        maxLevel: 33,
+        village: 'home'
       }))
     ]
   });
 
-  const ownDocs = [makePlayer(19, 100, 5), makePlayer(19, 95, 4), makePlayer(18, 90, 3)];
-  const oppDocs = [makePlayer(18, 85, 2), makePlayer(18, 80, 1), makePlayer(17, 75, 1)];
+  const ownDocs = [makePlayer(19, 100, 5, 2), makePlayer(19, 95, 4, 1), makePlayer(18, 90, 3, 1)];
+  const oppDocs = [makePlayer(18, 85, 2, 1), makePlayer(18, 80, 1, 0), makePlayer(17, 75, 1, 0)];
 
   const ownSummary = summarizeWarSideStrength(ownDocs);
   assert.equal(ownSummary.count, 3);
   assert.equal(ownSummary.sampleSize, 3);
+  assert.equal(ownSummary.sampleTarget, 3);
+  assert.equal(ownSummary.sampleCoverage, 1);
   assert.equal(ownSummary.th19Count, 2);
   assert.equal(ownSummary.th18Count, 1);
   assert.equal(ownSummary.avgTh, 18.7);
   // (325 + 315 + 305) / 3 = 315（已排除夜世界战机/直升机）
   assert.equal(ownSummary.avgHeroSum, 315);
+  // 仅统计纯史诗满级（5+4+3)/3 = 4，不含 33 级神话
   assert.equal(ownSummary.avgMaxedEpics, 4);
 
   const cmpWin = buildWarStrengthCompare(ownDocs, oppDocs);
+  assert.equal(cmpWin.sampleIncomplete, false);
   assert.equal(cmpWin.advantage, 'own');
   assert.equal(cmpWin.diff.th19, 2);
   assert.match(cmpWin.verdict, /我方 19 本多 2 座/);
+  assert.match(cmpWin.verdict, /六王总级 \+30/);
+  assert.doesNotMatch(cmpWin.verdict, /六王均级/);
   assert.match(cmpWin.verdict, /优势局/);
 
   const cmpLose = buildWarStrengthCompare(oppDocs, ownDocs);
+  assert.equal(cmpLose.sampleIncomplete, false);
   assert.equal(cmpLose.advantage, 'opp');
   assert.match(cmpLose.verdict, /对手 19 本多 2 座/);
+  assert.match(cmpLose.verdict, /六王总级 -30/);
   assert.match(cmpLose.verdict, /硬仗/);
 
   const cmpEven = buildWarStrengthCompare(ownDocs, ownDocs);
+  assert.equal(cmpEven.sampleIncomplete, false);
   assert.equal(cmpEven.advantage, 'even');
   assert.match(cmpEven.verdict, /势均力敌/);
 
+  // 敌方玩家详情仅成功拉取 1/5（覆盖率 20% < 60%），但战争名单 5 人全员有 townhallLevel：
+  // TH19/TH18/均本 必须按全员战争名单精准统计，且因样本覆盖不足抑制胜负结论
+  const ownRoster = [
+    { tag: '#O1', townhallLevel: 19 },
+    { tag: '#O2', townhallLevel: 19 },
+    { tag: '#O3', townhallLevel: 18 },
+    { tag: '#O4', townhallLevel: 18 },
+    { tag: '#O5', townhallLevel: 18 }
+  ];
+  const oppRoster = [
+    { tag: '#E1', townhallLevel: 19 },
+    { tag: '#E2', townhallLevel: 19 },
+    { tag: '#E3', townhallLevel: 19 },
+    { tag: '#E4', townhallLevel: 19 },
+    { tag: '#E5', townhallLevel: 18 }
+  ];
+  const ownFullDocs = [
+    makePlayer(19, 100, 4),
+    makePlayer(19, 98, 4),
+    makePlayer(18, 92, 3),
+    makePlayer(18, 90, 3),
+    makePlayer(18, 88, 2)
+  ];
+  const oppPartialDocs = [makePlayer(18, 70, 0)]; // 仅拉到 1 个 18 本，但对手名单实有 4 座 19 本
+
+  const cmpIncomplete = buildWarStrengthCompare(ownFullDocs, oppPartialDocs, {
+    ownCount: 5,
+    oppCount: 5,
+    ownRoster,
+    oppRoster
+  });
+  assert.equal(cmpIncomplete.own.th19Count, 2);
+  assert.equal(cmpIncomplete.opponent.th19Count, 4);
+  assert.equal(cmpIncomplete.opponent.th18Count, 1);
+  assert.equal(cmpIncomplete.opponent.avgTh, 18.8);
+  assert.equal(cmpIncomplete.opponent.sampleSize, 1);
+  assert.equal(cmpIncomplete.opponent.sampleTarget, 5);
+  assert.equal(cmpIncomplete.opponent.sampleCoverage, 0.2);
+  assert.equal(cmpIncomplete.diff.th19, -2);
+  assert.equal(cmpIncomplete.sampleIncomplete, true);
+  assert.equal(cmpIncomplete.advantage, 'even');
+  assert.equal(cmpIncomplete.verdict, '双方样本覆盖不足 · 仅供参考');
+
+  // 缺失 maxLevel 的 33 级暴雪战斧（神话）不得混入纯史诗计数
+  const mythicNoMax = summarizeWarSideStrength([
+    {
+      townHallLevel: 19,
+      heroes: [{ name: 'Barbarian King', level: 100 }],
+      heroEquipment: [
+        { name: 'Electro Boots', level: 27 },
+        { name: 'Blizzard Axe', level: 33 }
+      ]
+    }
+  ]);
+  assert.equal(mythicNoMax.avgMaxedEpics, 1);
+
   const emptySummary = summarizeWarSideStrength([]);
   assert.equal(emptySummary.sampleSize, 0);
+  assert.equal(emptySummary.sampleCoverage, 0);
   assert.equal(emptySummary.avgHeroSum, 0);
+});
+
+test('sync-alliance-live: mergeClanFetchResults preserves previous snapshots on failure and sanitizes error messages', () => {
+  const prevClan = {
+    tag: '#2RUUUJ8JJ',
+    name: '梦回大唐',
+    alias: '梦回大唐',
+    memberCount: 1,
+    members: [{ tag: '#P1', name: '甲', donations: 500, donationsReceived: 100, trophies: 5400 }],
+    currentWar: { state: 'inWar', teamSize: 15 },
+    raidWeekend: { state: 'ongoing', estimatedMedals: 1500 },
+    inactiveRadar: { compareDays: 5, compareDate: '2026-12-19', hasRaidData: true, suspectCount: 0, watchCount: 0, rows: [] },
+    error: ''
+  };
+  const entry = { tag: '#2RUUUJ8JJ', name: '梦回大唐' };
+
+  // 1) profile HTTP 503 且含上游敏感 message -> 保留旧快照、stale: true、error 严格脱敏仅 HTTP 503
+  const profileFail = mergeClanFetchResults({
+    entry,
+    prevClan,
+    profileSettled: {
+      status: 'fulfilled',
+      value: { ok: false, status: 503, data: { reason: 'inMaintenance', message: 'secret proxy internal detail' } }
+    },
+    warSettled: { status: 'rejected', reason: Object.assign(new Error('aborted'), { name: 'AbortError' }) },
+    raidSettled: { status: 'rejected', reason: new Error('network down') }
+  });
+  assert.equal(profileFail.fresh, false);
+  assert.equal(profileFail.clan.stale, true);
+  assert.equal(profileFail.clan.error, 'HTTP 503');
+  assert.doesNotMatch(profileFail.clan.error, /secret|proxy|inMaintenance/i);
+  assert.equal(profileFail.clan.members.length, 1);
+
+  // 2) timeout 与网络错误脱敏
+  assert.equal(
+    sanitizeFetchError({ status: 'rejected', reason: Object.assign(new Error('The operation was aborted'), { name: 'AbortError' }) }),
+    'timeout'
+  );
+  assert.equal(
+    sanitizeFetchError({ status: 'rejected', reason: new Error('getaddrinfo ENOTFOUND internal.proxy') }),
+    'fetch_error'
+  );
+
+  // 3) profile 成功，war 超时 + raid 500 -> 保留上次有效 currentWar 与 raidWeekend
+  const partialOk = mergeClanFetchResults({
+    entry,
+    prevClan,
+    profileSettled: {
+      status: 'fulfilled',
+      value: {
+        ok: true,
+        status: 200,
+        data: {
+          tag: '#2RUUUJ8JJ',
+          name: '梦回大唐',
+          clanLevel: 26,
+          memberList: [{ tag: '#P1', name: '甲', donations: 600, donationsReceived: 120, trophies: 5450 }]
+        }
+      }
+    },
+    warSettled: { status: 'rejected', reason: Object.assign(new Error('aborted'), { name: 'AbortError' }) },
+    raidSettled: { status: 'fulfilled', value: { ok: false, status: 500, data: null } }
+  });
+  assert.equal(partialOk.fresh, true);
+  assert.equal(partialOk.clan.stale, false);
+  assert.equal(partialOk.clan.error, '');
+  assert.deepEqual(partialOk.clan.currentWar, prevClan.currentWar);
+  assert.deepEqual(partialOk.clan.raidWeekend, { ...prevClan.raidWeekend, stale: true });
+
+  // 3b) 过期 raidWeekend 回退不得绕过死鱼雷达保护（hasRaidData 必须为 false，降级为 watch 而非 suspect）
+  const staleRaidRadar = computeInactiveRadar(
+    [{ tag: '#P1', name: '甲', donations: 500, donationsReceived: 100, trophies: 5400 }],
+    { state: 'ended', members: [{ tag: '#P2', attacks: 6 }], stale: true },
+    [
+      { date: '2026-12-18', clans: { '#2RUUUJ8JJ': { '#P1': { d: 500, r: 100, t: 5400 } } } },
+      { date: '2026-12-24', clans: { '#2RUUUJ8JJ': { '#P1': { d: 500, r: 100, t: 5400 } } } }
+    ],
+    '#2RUUUJ8JJ',
+    '2026-12-24'
+  );
+  assert.equal(staleRaidRadar.hasRaidData, false);
+  assert.equal(staleRaidRadar.suspectCount, 0);
+  assert.equal(staleRaidRadar.watchCount, 1);
+
+  // 3c) HTTP 200 但响应为空对象 {} 时必须触发保底不覆写为 0 成员
+  const empty200 = mergeClanFetchResults({
+    entry,
+    prevClan,
+    profileSettled: { status: 'fulfilled', value: { ok: true, status: 200, data: {} } },
+    warSettled: { status: 'fulfilled', value: { ok: false, status: 500, data: null } },
+    raidSettled: { status: 'fulfilled', value: { ok: false, status: 500, data: null } }
+  });
+  assert.equal(empty200.fresh, false);
+  assert.equal(empty200.clan.stale, true);
+  assert.equal(empty200.clan.members.length, 1);
+
+  // 4) war 明确返回 403 私密 -> 切为 private，不沿用旧战况
+  const privateWar = mergeClanFetchResults({
+    entry,
+    prevClan,
+    profileSettled: {
+      status: 'fulfilled',
+      value: {
+        ok: true,
+        status: 200,
+        data: { tag: '#2RUUUJ8JJ', name: '梦回大唐', clanLevel: 26, memberList: [] }
+      }
+    },
+    warSettled: { status: 'fulfilled', value: { ok: false, status: 403, data: { reason: 'accessDenied' } } },
+    raidSettled: { status: 'fulfilled', value: { ok: true, status: 200, data: { items: [] } } }
+  });
+  assert.equal(privateWar.clan.currentWar.state, 'private');
+  assert.equal(privateWar.clan.raidWeekend, null);
+});
+
+test('sync-alliance-players: mergePlayerSyncResults retains failed active members, drops departed members and aborts on empty/zero fresh sync', () => {
+  const prevPlayers = {
+    '#P1': { tag: '#P1', name: '旧甲', clanTag: '#C1', clanName: '梦回大唐', th: 19 },
+    '#P2': { tag: '#P2', name: '旧乙', clanTag: '#C1', clanName: '梦回大唐', th: 18 },
+    '#LEFT': { tag: '#LEFT', name: '已退盟', clanTag: '#C1', clanName: '梦回大唐', th: 17 }
+  };
+  const targets = [
+    { tag: '#P1', clanTag: '#C1', clanName: '梦回大唐' },
+    { tag: '#P2', clanTag: '#C2', clanName: '云之巅' }
+  ];
+
+  // #P1 拉取成功，#P2 429/超时失败保留旧档案（并更新兄弟部落归属），#LEFT 已退盟不在 targets 中被自然剔除
+  const partial = mergePlayerSyncResults(
+    targets,
+    { '#P1': { tag: '#P1', name: '新甲', clanTag: '#C1', clanName: '梦回大唐', th: 19 } },
+    prevPlayers
+  );
+  assert.equal(partial.shouldAbort, false);
+  assert.equal(partial.freshCount, 1);
+  assert.equal(partial.retainedCount, 1);
+  assert.equal(partial.failedCount, 1);
+  assert.equal(partial.players['#P1'].name, '新甲');
+  assert.equal(partial.players['#P2'].name, '旧乙');
+  assert.equal(partial.players['#P2'].clanTag, '#C2');
+  assert.equal(partial.players['#P2'].clanName, '云之巅');
+  assert.equal(partial.players['#LEFT'], undefined);
+
+  // targets 为空且 prevPlayers 非空 -> 拒绝覆写
+  const emptyTargets = mergePlayerSyncResults([], {}, prevPlayers);
+  assert.equal(emptyTargets.shouldAbort, true);
+  assert.equal(emptyTargets.abortReason, 'empty_targets');
+
+  // 整轮 0 条新成功且 prevPlayers 非空 -> 拒绝覆写
+  const zeroFresh = mergePlayerSyncResults(targets, {}, prevPlayers);
+  assert.equal(zeroFresh.shouldAbort, true);
+  assert.equal(zeroFresh.abortReason, 'zero_fresh_sync');
+  assert.equal(zeroFresh.freshCount, 0);
+
+  // 官方玩家响应体校验（拒绝 {} 空对象、标签不匹配、缺 townHallLevel/heroes）
+  assert.equal(
+    isValidOfficialPlayerPayload({ tag: '#QCLJJRU08', townHallLevel: 19, heroes: [] }, '#QCLJJRU08'),
+    true
+  );
+  assert.equal(isValidOfficialPlayerPayload({}, '#QCLJJRU08'), false);
+  assert.equal(isValidOfficialPlayerPayload({ tag: '#OTHER', townHallLevel: 19, heroes: [] }, '#QCLJJRU08'), false);
+  assert.equal(isValidOfficialPlayerPayload({ tag: '#QCLJJRU08', townHallLevel: 0, heroes: [] }, '#QCLJJRU08'), false);
+  assert.equal(isValidOfficialPlayerPayload({ tag: '#QCLJJRU08', townHallLevel: 19 }, '#QCLJJRU08'), false);
 });
 
 test('sync-alliance-players: compactOfficialPlayer extracts home heroes, equipment, and zap/quake spell levels', () => {

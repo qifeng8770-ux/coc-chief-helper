@@ -20,13 +20,12 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: 'pages'
-  cancel-in-progress: true
-
 jobs:
   sync-data:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    concurrency:
+      group: 'sync-daily'
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -62,12 +61,19 @@ jobs:
           git add web/data/live-layouts.json web/data/live-armies.json web/data/official-news.json web/data/game-stats.json web/assets/news
           if ! git diff --cached --quiet; then
             git commit -m "chore: sync daily coc layouts, pro armies, news and balance stats"
-            git push
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push origin main && break
+              if [ "$i" -eq 3 ]; then exit 1; fi
+              sleep 3
+            done
           fi
 
   deploy-pages:
     needs: sync-data
     if: always() && (needs.sync-data.result == 'success' || needs.sync-data.result == 'skipped')
+    concurrency:
+      group: 'pages'
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
