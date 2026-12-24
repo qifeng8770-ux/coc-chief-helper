@@ -188,10 +188,17 @@ async function translateFreeToZh(text) {
 }
 
 async function downloadThumbnailLocal(remoteUrl, id) {
-  if (!remoteUrl || !/^https?:\/\//i.test(remoteUrl)) return './assets/layouts/war-grid.png';
+  const raw = String(remoteUrl || '').trim();
+  if (raw.startsWith('./assets/news/')) {
+    const existingLocal = path.join(NEWS_IMG_DIR, path.basename(raw));
+    if (fs.existsSync(existingLocal) && fs.statSync(existingLocal).size > 500) {
+      return raw;
+    }
+  }
+  if (!raw || !/^https?:\/\//i.test(raw)) return './assets/layouts/war-grid.png';
   fs.mkdirSync(NEWS_IMG_DIR, { recursive: true });
   const safeName = String(id || 'news').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'news';
-  const ext = /\.png(\?|$)/i.test(remoteUrl) ? 'png' : 'jpg';
+  const ext = /\.png(\?|$)/i.test(raw) ? 'png' : 'jpg';
   const filename = `${safeName}.${ext}`;
   const fullPath = path.join(NEWS_IMG_DIR, filename);
 
@@ -200,7 +207,7 @@ async function downloadThumbnailLocal(remoteUrl, id) {
   }
 
   try {
-    const res = await fetch(remoteUrl, { headers: { 'User-Agent': UA } });
+    const res = await fetch(raw, { headers: { 'User-Agent': UA } });
     if (!res.ok) return './assets/layouts/war-grid.png';
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length < 500) return './assets/layouts/war-grid.png';
@@ -392,6 +399,72 @@ export async function enrichNewsItemsWithAi(items, prevItems, llmClient, opts = 
   return enriched;
 }
 
+/**
+ * 按来源独立保底合并：若某来源（Supercell 博客或官方 YouTube 频道）本次拉取失败返回 0 条，
+ * 自动保留旧缓存中该来源的历史条目，避免机房 IP 偶发被拒导致最新 12 月动态与封面图被清空。
+ */
+export function mergeNewsSourcesWithFallback(blogItems = [], ytItems = [], oldItems = [], maxCount = 16) {
+  const safeOld = Array.isArray(oldItems) ? oldItems : [];
+  const effectiveBlog =
+    Array.isArray(blogItems) && blogItems.length > 0
+      ? blogItems
+      : safeOld.filter((x) => x && !String(x.id || '').startsWith('yt_'));
+  const effectiveYt =
+    Array.isArray(ytItems) && ytItems.length > 0
+      ? ytItems
+      : safeOld.filter((x) => x && String(x.id || '').startsWith('yt_'));
+
+  const seen = new Set();
+  const merged = [];
+  for (const item of [...effectiveBlog, ...effectiveYt]) {
+    if (!item || !item.url || seen.has(item.url)) continue;
+    seen.add(item.url);
+    merged.push({ ...item });
+  }
+  merged.sort((a, b) => (b.publishDate || '').localeCompare(a.publishDate || ''));
+  return merged.slice(0, maxCount);
+}
+
+/**
+ * 从近期官方公告与频道动态自动提炼「近期官方限时活动」（14天内），无需手工维护
+ */
+export function extractRecentSpecialEvents(items = [], nowIso = new Date().toISOString()) {
+  const nowDateMs = Date.parse(String(nowIso).slice(0, 10));
+  const maxAgeMs = 16 * 24 * 3600 * 1000;
+  const eventPattern =
+    /event|challenge|control|craft|hunt|goblin|boost|free|reward|clashmas|blizzard|掌控|活动|挑战|锻造|哥布林|宝石|暴雪战斧|狩猎/i;
+
+  const out = [];
+  for (const item of Array.isArray(items) ? items : []) {
+    if (!item || !item.id) continue;
+    const pubMs = Date.parse(String(item.publishDate || '').slice(0, 10));
+    if (Number.isFinite(nowDateMs) && Number.isFinite(pubMs) && nowDateMs - pubMs > maxAgeMs) {
+      continue;
+    }
+    const hay = `${item.tag || ''} ${item.aiImpactTag || ''} ${item.titleEn || ''} ${item.titleZh || ''} ${item.aiTitleZh || ''}`;
+    if (item.tag !== '官方活动' && item.aiImpactTag !== '白嫖福利' && !eventPattern.test(hay)) {
+      continue;
+    }
+    const title = String(item.aiTitleZh || item.titleZh || item.titleEn || '').trim();
+    if (!title) continue;
+    const summary =
+      (Array.isArray(item.aiBullets) && item.aiBullets[0]) ||
+      String(item.summaryZh || '').trim() ||
+      '官方近期限时活动，点击查看详情。';
+    out.push({
+      id: `ev_${item.id}`,
+      title,
+      summary,
+      tag: item.aiImpactTag === '白嫖福利' ? '限时福利' : '限时活动',
+      tone: item.aiImpactTag === '白嫖福利' ? 'emerald' : 'elixir',
+      publishDate: String(item.publishDate || '').slice(0, 10),
+      url: String(item.url || '').trim()
+    });
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
 async function main() {
   // 读取已有翻译与 AI 精读缓存，避免重复翻译和重复调 LLM
   let cacheByUrl = new Map();
@@ -410,8 +483,10 @@ async function main() {
     }
   }
 
-  const collected = [];
-  const seen = new Set();
+  const blogCollected = [];
+  const ytCollected = [];
+  const seenBlog = new Set();
+  const seenYt = new Set();
 
   for (const pageUrl of PAGES) {
     try {
@@ -419,9 +494,9 @@ async function main() {
       if (!res.ok) continue;
       const html = await res.text();
       for (const art of extractArticlesFromNextHtml(html)) {
-        if (seen.has(art.url)) continue;
-        seen.add(art.url);
-        collected.push(art);
+        if (seenBlog.has(art.url)) continue;
+        seenBlog.add(art.url);
+        blogCollected.push(art);
       }
     } catch (err) {
       console.warn(`[skip news page] ${pageUrl}: ${err.message}`);
@@ -430,21 +505,27 @@ async function main() {
 
   // 2. 补充拉取《部落冲突》官方 YouTube 频道日更动态（覆盖皮肤/挑战/新装备最新实况）
   try {
-    const ytRes = await fetch(OFFICIAL_YT_FEED, { headers: { 'User-Agent': UA } });
+    const ytRes = await fetch(OFFICIAL_YT_FEED, {
+      headers: {
+        'User-Agent': UA,
+        Accept: 'application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8'
+      }
+    });
     if (ytRes.ok) {
       const xml = await ytRes.text();
       for (const item of extractYoutubeEntriesFromXml(xml).slice(0, 8)) {
-        if (seen.has(item.url)) continue;
-        seen.add(item.url);
-        collected.push(item);
+        if (seenYt.has(item.url)) continue;
+        seenYt.add(item.url);
+        ytCollected.push(item);
       }
+    } else {
+      console.warn(`[skip yt feed] HTTP ${ytRes.status}; preserving previous yt_* cache if any.`);
     }
   } catch (err) {
-    console.warn(`[skip yt feed]: ${err.message}`);
+    console.warn(`[skip yt feed]: ${err.message}; preserving previous yt_* cache if any.`);
   }
 
-  collected.sort((a, b) => (b.publishDate || '').localeCompare(a.publishDate || ''));
-  const topArticles = collected.slice(0, 16);
+  const topArticles = mergeNewsSourcesWithFallback(blogCollected, ytCollected, oldItems, 16);
 
   // 上游全部抓取失败时直接保留已有 official-news.json 与本地封面图，绝不清空已生成的 AI 精读缓存
   if (topArticles.length === 0 && oldItems.length > 0) {
@@ -461,7 +542,7 @@ async function main() {
       art.summaryZh = cached.summaryZh || art.summaryZh || '';
     } else {
       art.titleZh = await translateFreeToZh(art.titleEn);
-      if (!art.isYoutube) {
+      if (!art.isYoutube && !String(art.id || '').startsWith('yt_')) {
         const leadEn = await fetchArticleLeadEn(art.url);
         if (leadEn && leadEn.toLowerCase() !== art.titleEn.toLowerCase()) {
           art.summaryZh = await translateFreeToZh(leadEn);
@@ -484,6 +565,7 @@ async function main() {
     maxCallsPerRun: 4
   });
   const finalArticles = await enrichNewsItemsWithAi(topArticles, oldItems, llmClient, { maxNew: 4 });
+  const activeEvents = extractRecentSpecialEvents(finalArticles, new Date().toISOString());
   const llmStats = llmClient.getStats();
   if (llmStats.configured && llmStats.callsUsed > 0) {
     console.log(`[sync-official-news] AI 精读本次调用 ${llmStats.callsUsed} 次 (model=${llmStats.lastModel || 'none'})`);
@@ -507,6 +589,7 @@ async function main() {
     source: 'Supercell 官方博客 + Clash of Clans 官方频道',
     translated: true,
     count: finalArticles.length,
+    activeEvents,
     items: finalArticles
   };
 

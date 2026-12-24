@@ -4,32 +4,32 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-17';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-17';
+} from './data/game-data.js?v=20261224-18';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-18';
 import {
   getHeroIcon,
   getEquipmentIcon,
   uiIcon
-} from './data/game-icons.js?v=20261224-17';
+} from './data/game-icons.js?v=20261224-18';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson,
   parseOfficialPlayerToVillage
-} from './core/village-parser.js?v=20261224-17';
+} from './core/village-parser.js?v=20261224-18';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-17';
+} from './core/zap-quake.js?v=20261224-18';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-17';
-import { parseShareLink } from './core/link-parser.js?v=20261224-17';
+} from './core/upgrade-advisor.js?v=20261224-18';
+import { parseShareLink } from './core/link-parser.js?v=20261224-18';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -41,7 +41,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-17';
+} from './core/coc-calculators.js?v=20261224-18';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -78,8 +78,8 @@ import {
   formatAllianceRecruitText,
   formatInactiveRadarText,
   searchAllianceMembers
-} from './core/clan-intel.js?v=20261224-17';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-17';
+} from './core/clan-intel.js?v=20261224-18';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-18';
 import {
   computeVillageProgress8D,
   createGrowthSnapshot,
@@ -87,13 +87,13 @@ import {
   extractCareerHighlights,
   evaluateHonorBadges,
   generateChiefTitle
-} from './core/personal-honors.js?v=20261224-17';
+} from './core/personal-honors.js?v=20261224-18';
 import {
   POSTER_THEMES,
   buildPosterViewModel,
   renderHonorPosterToDataUrl,
   downloadPosterPng
-} from './core/honor-poster.js?v=20261224-17';
+} from './core/honor-poster.js?v=20261224-18';
 import {
   isCloudSyncConfigured,
   signUpWithEmailPassword,
@@ -125,7 +125,11 @@ import {
   deleteMyChiefHonorCard,
   mergeBlacklistWithAlliance,
   buildGrowthChartSeries
-} from './core/cloud-sync.js?v=20261224-17';
+} from './core/cloud-sync.js?v=20261224-18';
+import {
+  getRecurringGameEvents,
+  filterLiveSpecialEvents
+} from './core/game-events.js?v=20261224-18';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -1085,6 +1089,7 @@ const state = {
   armies: [...GLOBAL_ARMIES],
   syncMeta: { source: '内置精选', updatedAt: '待云端首次同步' },
   officialNews: [],
+  officialActiveEvents: [],
   newsUpdatedAt: '',
   liveArmiesAi: {},
   liveArmiesAiMeta: { updatedAt: '', model: '' },
@@ -1573,6 +1578,7 @@ async function loadOfficialNews() {
     const json = await res.json();
     if (json && Array.isArray(json.items) && json.items.length > 0) {
       state.officialNews = json.items;
+      state.officialActiveEvents = Array.isArray(json.activeEvents) ? json.activeEvents : [];
       state.newsUpdatedAt = json.updatedAt || '';
       if (state.activeTab === 'layouts') {
         renderCurrentView();
@@ -2049,13 +2055,27 @@ function openNewsModal() {
   state.openArmyModalId = null;
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
-  body.classList.remove('modal-panel-army');
-  body.classList.add('modal-panel-wide');
+  body.classList.remove('modal-panel-army', 'modal-panel-poster');
+  body.classList.add('modal-panel-wide', 'modal-panel-news');
 
   const allItems = state.officialNews;
-  const tagOptions = ['all', '版本更新', '官方活动', '官方视频', '官方公告'];
-  const filtered =
-    state.newsFilterTag === 'all'
+  const recurringEvents = getRecurringGameEvents();
+  const specialEvents = filterLiveSpecialEvents(state.officialActiveEvents);
+  const activeRecurring = recurringEvents.filter((ev) => ev.status === 'active');
+
+  const tagOptions = [
+    { id: 'all', label: '全部动态' },
+    { id: 'events', label: `🔥 活动日历${activeRecurring.length ? `(${activeRecurring.length})` : ''}` },
+    { id: '版本更新', label: '版本更新' },
+    { id: '官方活动', label: '官方活动' },
+    { id: '官方视频', label: '官方视频' },
+    { id: '官方公告', label: '官方公告' }
+  ];
+
+  const isEventsTab = state.newsFilterTag === 'events';
+  const filtered = isEventsTab
+    ? []
+    : state.newsFilterTag === 'all'
       ? allItems
       : allItems.filter((n) => n.tag === state.newsFilterTag);
 
@@ -2065,101 +2085,197 @@ function openNewsModal() {
   const start = (state.newsPage - 1) * NEWS_PER_PAGE;
   const visible = filtered.slice(start, start + NEWS_PER_PAGE);
 
-  body.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
-      <div style="min-width:0">
-        <span class="pill pill-sapphire">官方动态 · 中文译览</span>
-        <span style="font-size:11.5px;color:var(--text-muted);margin-left:6px">共 ${filtered.length} 条</span>
-      </div>
-      <button type="button" class="neu-pill-btn" id="btnCloseModal" style="padding:6px 14px;flex-shrink:0">关闭</button>
-    </div>
+  const headerCountText = isEventsTab
+    ? `${activeRecurring.length} 项进行中 · ${recurringEvents.length + specialEvents.length} 项日程`
+    : `共 ${filtered.length} 条`;
 
-    <div class="chip-strip-scroll" style="margin-bottom:14px">
-      ${tagOptions
-        .map(
-          (t) => `<button type="button" class="chip ${state.newsFilterTag === t ? 'active-sapphire' : ''}" data-news-tag="${t}">${t === 'all' ? '全部动态' : t}</button>`
-        )
-        .join('')}
-    </div>
+  const liveStripHtml =
+    !isEventsTab && state.newsFilterTag === 'all' && state.newsPage === 1 && activeRecurring.length > 0
+      ? `<button type="button" class="neu-card-sm events-banner-btn" data-news-tag="events">
+           <div class="events-banner-left">
+             <span class="pill pill-emerald">进行中</span>
+             <span class="events-banner-text">${escapeHtml(
+               activeRecurring.map((e) => `${e.title}（${e.countdownLabel}）`).join(' · ')
+             )}</span>
+           </div>
+           <span class="events-banner-link">查看全部活动 ›</span>
+         </button>`
+      : '';
 
-    ${
-      visible.length === 0
-        ? '<div class="empty-box" style="padding:36px 16px"><div class="empty-title">该分类暂无公告</div></div>'
-        : `<div class="news-grid">
-             ${visible
-               .map((n) => {
-                 const displayTitle = String(n.aiTitleZh || n.titleZh || n.titleEn || n.title || '').trim();
-                 const rawTitleEn = String(n.titleEn || '').trim();
-                 const showOriginalEn = Boolean(rawTitleEn && rawTitleEn !== displayTitle);
-                 const impactTag = String(n.aiImpactTag || '').trim();
-                 const impactToneCls =
-                   impactTag === '增强削弱'
+  const eventsTabHtml = isEventsTab
+    ? `<div class="events-panel-stack">
+         <div class="event-section-head">
+           <span class="event-section-title">🔥 游戏内周期活动 · 实时倒计时</span>
+           <span class="event-section-note">按国际服 UTC 时间自动推算</span>
+         </div>
+         <div class="event-grid">
+           ${recurringEvents
+             .map((ev) => {
+               const isAct = ev.status === 'active';
+               const toneCls =
+                 ev.tone === 'gold'
+                   ? 'pill-gold'
+                   : ev.tone === 'crimson'
                      ? 'pill-crimson'
-                     : impactTag === '白嫖福利'
-                       ? 'pill-emerald'
-                       : impactTag === '版本前瞻'
-                         ? 'pill-elixir'
+                     : ev.tone === 'elixir'
+                       ? 'pill-elixir'
+                       : ev.tone === 'emerald'
+                         ? 'pill-emerald'
                          : 'pill-sapphire';
-                 const bullets = Array.isArray(n.aiBullets)
-                   ? n.aiBullets.map((b) => String(b || '').trim()).filter(Boolean).slice(0, 3)
-                   : [];
-                 const safeUrl = sanitizeHttpUrl(n.url) || '#';
-
-                 return `
-                 <article class="neu-card-sm news-card">
-                   <a class="news-cover-wrap" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">
-                     <img class="news-thumb" src="${escapeHtml(n.thumbnail || './assets/layouts/war-grid.png')}" alt="${escapeHtml(displayTitle)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='./assets/layouts/war-grid.png';" />
-                     <div class="news-cover-badges">
-                       <span class="glass-badge">${escapeHtml(n.tag || '官方公告')}</span>
-                       <span class="glass-badge">${escapeHtml(n.publishDate || '')}</span>
+               return `
+                 <div class="neu-card-sm event-card ${isAct ? 'is-active' : ''}">
+                   <div class="event-card-top">
+                     <div class="event-card-title-row">
+                       <span class="pill ${isAct ? 'pill-emerald' : 'pill-muted'}">${isAct ? '进行中' : '即将开启'}</span>
+                       <strong class="event-card-title">${escapeHtml(ev.title)}</strong>
                      </div>
-                   </a>
-                   <div class="news-body">
-                     ${
-                       impactTag
-                         ? `<div class="news-ai-tags">
-                              <span class="pill ${impactToneCls} news-impact-pill">${escapeHtml(impactTag)}</span>
-                              ${bullets.length > 0 ? '<span class="news-ai-mark">AI 省流精读</span>' : ''}
-                            </div>`
-                         : ''
-                     }
-                     <a class="news-title" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">${escapeHtml(displayTitle)}</a>
-                     ${
-                       bullets.length > 0
-                         ? `<ul class="news-ai-bullets">
-                              ${bullets
-                                .map(
-                                  (b, idx) => `<li><span class="news-ai-bullet-idx">${idx + 1}</span><span>${escapeHtml(b)}</span></li>`
-                                )
-                                .join('')}
-                            </ul>`
-                         : n.summaryZh
-                           ? `<div class="news-summary">${escapeHtml(n.summaryZh)}</div>`
-                           : ''
-                     }
-                     ${
-                       showOriginalEn
-                         ? `<details class="news-en-details">
-                              <summary class="news-en-summary">查看英文原文</summary>
-                              <div class="news-en-text">${escapeHtml(rawTitleEn)}</div>
-                            </details>`
-                         : ''
-                     }
-                     <a class="news-foot" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">
-                       <span>点击直达官方原文</span>
-                       <span>↗</span>
-                     </a>
+                     <span class="pill ${toneCls} event-timer-pill">${escapeHtml(ev.countdownLabel)}</span>
                    </div>
-                 </article>
+                   <p class="event-card-summary">${escapeHtml(ev.summary)}</p>
+                 </div>
                `;
-               })
-               .join('')}
-           </div>`
-    }
+             })
+             .join('')}
+         </div>
+         ${
+           specialEvents.length > 0
+             ? `<div class="event-section-head" style="margin-top:16px">
+                  <span class="event-section-title">⚡ 近期官方限时活动（自动同步）</span>
+                  <span class="event-section-note">自动提炼近 16 天官方动态</span>
+                </div>
+                <div class="event-grid">
+                  ${specialEvents
+                    .map((ev) => {
+                      const safeUrl = sanitizeHttpUrl(ev.url) || '';
+                      const toneCls = ev.tone === 'emerald' ? 'pill-emerald' : 'pill-elixir';
+                      return `
+                        <article class="neu-card-sm event-card event-card-special">
+                          <div class="event-card-top">
+                            <div class="event-card-title-row">
+                              <span class="pill ${toneCls}">${escapeHtml(ev.tag || '限时活动')}</span>
+                              <strong class="event-card-title">${escapeHtml(ev.title)}</strong>
+                            </div>
+                            <span class="pill pill-sapphire event-timer-pill">${escapeHtml(ev.countdownLabel)}</span>
+                          </div>
+                          ${ev.summary ? `<p class="event-card-summary">${escapeHtml(ev.summary)}</p>` : ''}
+                          ${
+                            safeUrl
+                              ? `<a class="event-card-link" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">查看官方原文 ↗</a>`
+                              : ''
+                          }
+                        </article>
+                      `;
+                    })
+                    .join('')}
+                </div>`
+             : ''
+         }
+       </div>`
+    : '';
+
+  body.innerHTML = `
+    <div class="news-modal-header">
+      <div class="news-modal-head-row">
+        <div style="min-width:0">
+          <span class="pill pill-sapphire">官方动态 · 活动与中文精读</span>
+          <span style="font-size:11.5px;color:var(--text-muted);margin-left:6px">${escapeHtml(headerCountText)}</span>
+        </div>
+        <button type="button" class="neu-pill-btn" id="btnCloseModal" style="padding:6px 14px;flex-shrink:0">关闭</button>
+      </div>
+
+      <div class="chip-strip-scroll news-modal-tabs">
+        ${tagOptions
+          .map(
+            (t) => `<button type="button" class="chip ${state.newsFilterTag === t.id ? (t.id === 'events' ? 'active-gold' : 'active-sapphire') : ''}" data-news-tag="${escapeHtml(t.id)}">${escapeHtml(t.label)}</button>`
+          )
+          .join('')}
+      </div>
+    </div>
+
+    <div class="news-modal-scroll">
+      ${
+        isEventsTab
+          ? eventsTabHtml
+          : `${liveStripHtml}${
+              visible.length === 0
+                ? '<div class="empty-box news-empty-box"><div class="empty-title">该分类暂无公告</div></div>'
+                : `<div class="news-grid">
+                     ${visible
+                       .map((n) => {
+                         const displayTitle = String(n.aiTitleZh || n.titleZh || n.titleEn || n.title || '').trim();
+                         const rawTitleEn = String(n.titleEn || '').trim();
+                         const showOriginalEn = Boolean(rawTitleEn && rawTitleEn !== displayTitle);
+                         const impactTag = String(n.aiImpactTag || '').trim();
+                         const impactToneCls =
+                           impactTag === '增强削弱'
+                             ? 'pill-crimson'
+                             : impactTag === '白嫖福利'
+                               ? 'pill-emerald'
+                               : impactTag === '版本前瞻'
+                                 ? 'pill-elixir'
+                                 : 'pill-sapphire';
+                         const bullets = Array.isArray(n.aiBullets)
+                           ? n.aiBullets.map((b) => String(b || '').trim()).filter(Boolean).slice(0, 3)
+                           : [];
+                         const safeUrl = sanitizeHttpUrl(n.url) || '#';
+
+                         return `
+                         <article class="neu-card-sm news-card">
+                           <a class="news-cover-wrap" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">
+                             <img class="news-thumb" src="${escapeHtml(n.thumbnail || './assets/layouts/war-grid.png')}" alt="${escapeHtml(displayTitle)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='./assets/layouts/war-grid.png';" />
+                             <div class="news-cover-badges">
+                               <span class="glass-badge">${escapeHtml(n.tag || '官方公告')}</span>
+                               <span class="glass-badge">${escapeHtml(n.publishDate || '')}</span>
+                             </div>
+                           </a>
+                           <div class="news-body">
+                             ${
+                               impactTag
+                                 ? `<div class="news-ai-tags">
+                                      <span class="pill ${impactToneCls} news-impact-pill">${escapeHtml(impactTag)}</span>
+                                      ${bullets.length > 0 ? '<span class="news-ai-mark">AI 省流精读</span>' : ''}
+                                    </div>`
+                                 : ''
+                             }
+                             <a class="news-title" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">${escapeHtml(displayTitle)}</a>
+                             ${
+                               bullets.length > 0
+                                 ? `<ul class="news-ai-bullets">
+                                      ${bullets
+                                        .map(
+                                          (b, idx) => `<li><span class="news-ai-bullet-idx">${idx + 1}</span><span>${escapeHtml(b)}</span></li>`
+                                        )
+                                        .join('')}
+                                    </ul>`
+                                 : n.summaryZh
+                                   ? `<div class="news-summary">${escapeHtml(n.summaryZh)}</div>`
+                                   : ''
+                             }
+                             ${
+                               showOriginalEn
+                                 ? `<details class="news-en-details">
+                                      <summary class="news-en-summary">查看英文原文</summary>
+                                      <div class="news-en-text">${escapeHtml(rawTitleEn)}</div>
+                                    </details>`
+                                 : ''
+                             }
+                             <a class="news-foot" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">
+                               <span>点击直达官方原文</span>
+                               <span>↗</span>
+                             </a>
+                           </div>
+                         </article>
+                       `;
+                       })
+                       .join('')}
+                   </div>`
+            }`
+      }
+    </div>
 
     ${
-      totalPages > 1
-        ? `<div class="pagination-bar" style="margin-top:14px;padding:8px 4px 0">
+      !isEventsTab && totalPages > 1
+        ? `<div class="news-modal-footer">
              <button type="button" class="page-btn" data-news-page="${state.newsPage - 1}" ${state.newsPage <= 1 ? 'disabled' : ''}>上一页</button>
              <span style="font-size:12.5px;font-weight:700;color:var(--text-soft)">第 ${state.newsPage} / ${totalPages} 页</span>
              <button type="button" class="page-btn" data-news-page="${state.newsPage + 1}" ${state.newsPage >= totalPages ? 'disabled' : ''}>下一页</button>
@@ -2168,6 +2284,8 @@ function openNewsModal() {
     }
   `;
   modal.classList.remove('hidden');
+  const scroller = body.querySelector('.news-modal-scroll');
+  if (scroller) scroller.scrollTop = 0;
   document.body.style.overflow = 'hidden';
 }
 
@@ -8098,7 +8216,7 @@ async function openHonorPosterModal() {
   state.openArmyModalId = null;
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
-  body.classList.remove('modal-panel-wide', 'modal-panel-army');
+  body.classList.remove('modal-panel-wide', 'modal-panel-army', 'modal-panel-news');
   body.classList.add('modal-panel-poster');
 
   const activeTheme = state.honors.posterTheme || 'imax_obsidian';
@@ -8642,7 +8760,7 @@ function openPreviewModal(layoutId) {
   state.openArmyModalId = null;
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
-  body.classList.remove('modal-panel-wide', 'modal-panel-army');
+  body.classList.remove('modal-panel-wide', 'modal-panel-army', 'modal-panel-news', 'modal-panel-poster');
 
   body.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
@@ -8673,6 +8791,7 @@ function openArmyDetailModal(armyId) {
 
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
+  body.classList.remove('modal-panel-news', 'modal-panel-poster');
   body.classList.add('modal-panel-wide', 'modal-panel-army');
 
   const missingSet = new Set(state.profile.missingItems);
@@ -9092,7 +9211,7 @@ function closePreviewModal() {
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
   modal.classList.add('hidden');
-  body.classList.remove('modal-panel-wide', 'modal-panel-army', 'modal-panel-poster');
+  body.classList.remove('modal-panel-wide', 'modal-panel-army', 'modal-panel-poster', 'modal-panel-news');
   document.body.style.overflow = '';
 }
 

@@ -17,7 +17,17 @@ import {
   callGeminiJson,
   createBudgetedLlmClient
 } from '../scripts/lib/free-llm.mjs';
-import { enrichNewsItemsWithAi, ALLOWED_AI_IMPACT_TAGS } from '../scripts/sync-official-news.mjs';
+import {
+  enrichNewsItemsWithAi,
+  mergeNewsSourcesWithFallback,
+  extractRecentSpecialEvents,
+  ALLOWED_AI_IMPACT_TAGS
+} from '../scripts/sync-official-news.mjs';
+import {
+  formatEventCountdown,
+  getRecurringGameEvents,
+  filterLiveSpecialEvents
+} from '../web/js/core/game-events.js';
 import { enrichArmiesWithAi, ALLOWED_ARMY_DIFFICULTIES } from '../scripts/enrich-live-armies-ai.mjs';
 import { generateAllianceAiBrief, getBeijingDateStr } from '../scripts/generate-alliance-ai-brief.mjs';
 
@@ -961,4 +971,64 @@ test('free-llm: createBudgetedLlmClient remembers sticky winning model & endpoin
   assert.equal(visited.length, 4);
   assert.equal(client.getStats().httpRequestsUsed, 4);
   assert.equal(client.getStats().lastModel, 'gemini-3.5-flash-lite');
+});
+
+test('news source fallback & game-events: preserves yt_* on feed failure and computes exact recurring countdowns', () => {
+  // YouTube RSS 在云端返回 0 条时，必须保留旧缓存中的 yt_* 条目，不能退回旧博客日期
+  const oldItems = [
+    { id: 'yt_new', url: 'https://youtube.com/1', publishDate: '2026-12-23', titleEn: 'Control Heroes' },
+    { id: 'blog_1', url: 'https://supercell.com/1', publishDate: '2026-12-09', titleEn: 'Craft Event' }
+  ];
+  const mergedWhenYtEmpty = mergeNewsSourcesWithFallback(
+    [{ id: 'blog_1', url: 'https://supercell.com/1', publishDate: '2026-12-09', titleEn: 'Craft Event' }],
+    [],
+    oldItems,
+    16
+  );
+  assert.equal(mergedWhenYtEmpty.length, 2);
+  assert.equal(mergedWhenYtEmpty[0].id, 'yt_new');
+  assert.equal(mergedWhenYtEmpty[0].publishDate, '2026-12-23');
+
+  // 2026-12-24 16:05 北京时间（UTC 08:05）：部落竞赛进行中，剩余 3天 23小时
+  const nowMs = Date.parse('2026-12-24T08:05:00Z');
+  const events = getRecurringGameEvents(nowMs);
+  const cg = events.find((e) => e.id === 'recurring_clan_games');
+  assert.equal(cg.status, 'active');
+  assert.equal(cg.countdownLabel, '剩 3天 23小时');
+  assert.equal(formatEventCountdown(3 * 86400000 + 23 * 3600000), '3天 23小时');
+
+  // 自动提炼 16 天内官方限时活动 + 过滤已过期活动
+  const extracted = extractRecentSpecialEvents(
+    [
+      {
+        id: 'yt_hero',
+        tag: '官方视频',
+        titleEn: 'Take direct control of your Heroes in a special challenge campaign!',
+        titleZh: '掌控英雄挑战活动开启',
+        publishDate: '2026-12-23',
+        url: 'https://youtube.com/shorts/1'
+      },
+      {
+        id: 'old_ev',
+        tag: '官方活动',
+        titleEn: 'Old Event',
+        titleZh: '过期活动',
+        publishDate: '2026-11-01',
+        url: 'https://supercell.com/old'
+      }
+    ],
+    '2026-12-24T08:00:00Z'
+  );
+  assert.equal(extracted.length, 1);
+  assert.equal(extracted[0].id, 'ev_yt_hero');
+
+  const liveSpecial = filterLiveSpecialEvents(
+    [
+      { id: 'ok', title: '掌控英雄', endsAt: '2026-12-31T08:00:00Z' },
+      { id: 'expired', title: '已结束', endsAt: '2026-12-20T08:00:00Z' }
+    ],
+    nowMs
+  );
+  assert.equal(liveSpecial.length, 1);
+  assert.equal(liveSpecial[0].id, 'ok');
 });
