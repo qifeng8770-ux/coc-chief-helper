@@ -13,8 +13,9 @@ const AI_STUDIO_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
 
 const DEFAULT_MODELS = [
   'gemini-3.5-flash-lite',
-  'gemini-3.8-flash',
-  'gemini-2.5-flash'
+  'gemini-3.1-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3.1-flash-lite-preview'
 ];
 
 const MAX_QUESTION_LEN = 600;
@@ -24,7 +25,7 @@ const SUPABASE_RPC_TIMEOUT_MS = 6000;
 const TOTAL_REQUEST_BUDGET_MS = 24000;
 const REFUND_RESERVE_MS = 3500;
 const TOTAL_LLM_BUDGET_MS = 18000;
-const PER_ATTEMPT_MAX_TIMEOUT_MS = 9000;
+const PER_ATTEMPT_MAX_TIMEOUT_MS = 7500;
 const MIN_ATTEMPT_BUDGET_MS = 2500;
 
 const PRESET_PROMPTS: Record<string, string> = {
@@ -145,7 +146,7 @@ function resolveGeminiEndpoints(apiKey: string, envBaseUrl = ''): string[] {
     return list;
   }
 
-  return isAq ? [VERTEX_BASE_URL, AI_STUDIO_BASE_URL] : [AI_STUDIO_BASE_URL];
+  return isAq ? [AI_STUDIO_BASE_URL, VERTEX_BASE_URL] : [AI_STUDIO_BASE_URL];
 }
 
 function resolveCandidateModels(envModel = ''): string[] {
@@ -509,57 +510,97 @@ async function callGeminiAdvisor(params: {
     }
   };
 
+  const tryOneModel = async (
+    endpoint: string,
+    model: string
+  ): Promise<
+    | { ok: true; answer: string; followUps: string[]; model: string }
+    | { ok: false; status: number; transient: boolean; stopEndpoint: boolean }
+  > => {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs < MIN_ATTEMPT_BUDGET_MS) {
+      errors.push('total_budget_exhausted');
+      return { ok: false, status: 0, transient: false, stopEndpoint: true };
+    }
+
+    const attemptTimeoutMs = Math.min(PER_ATTEMPT_MAX_TIMEOUT_MS, remainingMs);
+    const modelPath = model.startsWith('models/') ? model : `models/${model}`;
+    const url = `${endpoint}/${modelPath}:generateContent`;
+
+    try {
+      const res = await fetchTextWithTimeout(
+        url,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify(requestPayload)
+        },
+        attemptTimeoutMs
+      );
+
+      if (!res.ok) {
+        errors.push(`${model}@${res.status}: ${sanitizeErrorMessage(res.text, apiKey)}`);
+        const stopEndpoint = res.status === 401 || res.status === 403;
+        const transient = res.status === 429 || res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504;
+        return { ok: false, status: res.status, transient, stopEndpoint };
+      }
+
+      const envelope = JSON.parse(res.text);
+      const candidates = Array.isArray(envelope?.candidates) ? envelope.candidates : [];
+      const parts = Array.isArray(candidates[0]?.content?.parts)
+        ? candidates[0].content.parts
+        : [];
+      const text = parts
+        .filter((p: Record<string, unknown>) => p?.thought !== true)
+        .map((p: Record<string, unknown>) => (typeof p?.text === 'string' ? p.text : ''))
+        .join('')
+        .trim();
+
+      const parsed = parseAdvisorModelJson(text);
+      return {
+        ok: true,
+        answer: parsed.answer,
+        followUps: parsed.followUps,
+        model
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      errors.push(`${model}: ${sanitizeErrorMessage(msg, apiKey)}`);
+      return { ok: false, status: 0, transient: true, stopEndpoint: false };
+    }
+  };
+
   for (const endpoint of endpoints) {
+    let sawTransientOnEndpoint = false;
+    let endpointStopped = false;
+
     for (const model of models) {
-      const remainingMs = deadline - Date.now();
-      if (remainingMs < MIN_ATTEMPT_BUDGET_MS) {
+      if (deadline - Date.now() < MIN_ATTEMPT_BUDGET_MS) {
         errors.push('total_budget_exhausted');
         return { ok: false, reason: errors.slice(-3).join(' | ') };
       }
+      const attempt = await tryOneModel(endpoint, model);
+      if (attempt.ok) {
+        return attempt;
+      }
+      if (attempt.transient) {
+        sawTransientOnEndpoint = true;
+      }
+      if (attempt.stopEndpoint) {
+        endpointStopped = true;
+        break;
+      }
+    }
 
-      const attemptTimeoutMs = Math.min(PER_ATTEMPT_MAX_TIMEOUT_MS, remainingMs);
-      const modelPath = model.startsWith('models/') ? model : `models/${model}`;
-      const url = `${endpoint}/${modelPath}:generateContent`;
-
-      try {
-        const res = await fetchTextWithTimeout(
-          url,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': apiKey
-            },
-            body: JSON.stringify(requestPayload)
-          },
-          attemptTimeoutMs
-        );
-
-        if (!res.ok) {
-          errors.push(`${model}@${res.status}: ${sanitizeErrorMessage(res.text, apiKey)}`);
-          continue;
-        }
-
-        const envelope = JSON.parse(res.text);
-        const candidates = Array.isArray(envelope?.candidates) ? envelope.candidates : [];
-        const parts = Array.isArray(candidates[0]?.content?.parts)
-          ? candidates[0].content.parts
-          : [];
-        const text = parts
-          .map((p: Record<string, unknown>) => (typeof p?.text === 'string' ? p.text : ''))
-          .join('')
-          .trim();
-
-        const parsed = parseAdvisorModelJson(text);
-        return {
-          ok: true,
-          answer: parsed.answer,
-          followUps: parsed.followUps,
-          model
-        };
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        errors.push(`${model}: ${sanitizeErrorMessage(msg, apiKey)}`);
+    // 若本端点仅遇到 503/429 瞬时拥堵且仍有充裕预算，短暂退避后对首选模型快速重试 1 次
+    if (!endpointStopped && sawTransientOnEndpoint && models[0] && deadline - Date.now() >= 5000) {
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      const retry = await tryOneModel(endpoint, models[0]);
+      if (retry.ok) {
+        return retry;
       }
     }
   }
