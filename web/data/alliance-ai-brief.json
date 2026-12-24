@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T07:09:30.469Z",
+  "updatedAt": "2026-12-24T07:19:11.401Z",
   "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2026-12-24",
@@ -13,5 +13,30 @@
     ],
     "updatedAt": "2026-12-24T07:09:30.469Z"
   },
-  "warTips": {}
+  "warTips": {
+    "#2U90Y9R29": {
+      "warStartTime": "20261223T155701.000Z",
+      "preparationStartTime": "20261222T165701.000Z",
+      "opponentName": "_LOVE CHAPTER_",
+      "focusTag": "优势平推",
+      "tip": "当前胜局已定且摧毁率领先，大部队需全员以三星为目标全力进攻。剩余25刀优先锁定敌方高本未被打掉的阵型，稳扎稳打收割比赛。",
+      "updatedAt": "2026-12-24T07:19:11.401Z"
+    },
+    "#20JU2U998": {
+      "warStartTime": "20261224T094201.000Z",
+      "preparationStartTime": "20261223T104201.000Z",
+      "opponentName": "TEAM_DEADLY",
+      "focusTag": "优势平推",
+      "tip": "我方六王与史诗装备占优，全员需贯彻暴力平推主思路。前排主力优先锁定敌方高防核心，杜绝无谓失误确保满星率。",
+      "updatedAt": "2026-12-24T07:19:11.401Z"
+    },
+    "#2VGYV22V": {
+      "warStartTime": "20261224T112031.000Z",
+      "preparationStartTime": "20261223T122031.000Z",
+      "opponentName": "Fisio Orange",
+      "focusTag": "优势平推",
+      "tip": "我方高本基数占优，整体实力领先，首轮进攻务必全力追求三星高价值目标。高本主力优先压制敌方核心防线，中低本紧跟节奏清边，确保建立比分优势。",
+      "updatedAt": "2026-12-24T07:19:11.401Z"
+    }
+  }
 }
