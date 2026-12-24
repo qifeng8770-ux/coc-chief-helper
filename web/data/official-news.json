@@ -31,7 +31,14 @@
       "tone": "gold",
       "publishDate": "2026-12-07",
       "thumbnail": "./assets/news/6lbBXrKinHiWe9QCX4SJfA.png",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/why-is-the-lab-so-busy-at-town-hall-19"
+      "url": "https://supercell.com/en/games/clashofclans/blog/news/why-is-the-lab-so-busy-at-town-hall-19",
+      "aiTitleZh": "19本实验室太忙？官方回应来了",
+      "aiBullets": [
+        "官方正在收集关于19本部队升级、小队和实验室队列的玩家反馈。",
+        "针对实验室排队拥堵问题，开发团队正在评估并调整升级节奏。"
+      ],
+      "aiImpactTag": "版本前瞻",
+      "aiUpdatedAt": "2026-12-24T07:20:35.209Z"
     },
     {
       "id": "3DKnosUeI5VW4AZUXtZY10",
@@ -42,7 +49,14 @@
       "tone": "elixir",
       "publishDate": "2026-12-01",
       "thumbnail": "./assets/news/3DKnosUeI5VW4AZUXtZY10.png",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/the-winter-hunt-has-begun"
+      "url": "https://supercell.com/en/games/clashofclans/blog/news/the-winter-hunt-has-begun",
+      "aiTitleZh": "冬季狩猎活动开启",
+      "aiBullets": [
+        "冬季狩猎主题官方活动现已正式上线。",
+        "参与活动可获取丰厚战利品与节日奖励。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2026-12-24T07:20:35.209Z"
     },
     {
       "id": "44c3bLT0uZcX2acRPRy0dp",
@@ -53,7 +67,14 @@
       "tone": "sapphire",
       "publishDate": "2026-11-29",
       "thumbnail": "./assets/news/44c3bLT0uZcX2acRPRy0dp.png",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/meet-your-clan-war-league-rivals-in-global-chat"
+      "url": "https://supercell.com/en/games/clashofclans/blog/news/meet-your-clan-war-league-rivals-in-global-chat",
+      "aiTitleZh": "联赛专属世界聊天即将上线",
+      "aiBullets": [
+        "12月1日起推出临时世界聊天群组，将联赛八个部落的玩家聚在一起交流。",
+        "玩家不仅能看对手的基地，还能直接在群里认识对手背后的酋长。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2026-12-24T07:20:35.209Z"
     },
     {
       "id": "3wUZBSNhknyuPhwOrQ6aop",
@@ -64,7 +85,14 @@
       "tone": "sapphire",
       "publishDate": "2026-11-17",
       "thumbnail": "./assets/news/3wUZBSNhknyuPhwOrQ6aop.png",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/an-all-new-equipment-rarity-is-coming-to-clash-of-clans-2"
+      "url": "https://supercell.com/en/games/clashofclans/blog/news/an-all-new-equipment-rarity-is-coming-to-clash-of-clans-2",
+      "aiTitleZh": "全新稀有英雄装备即将上线",
+      "aiBullets": [
+        "官方确认将在今年晚些时候推出全新稀有品质的英雄装备。",
+        "新装备将带来全新的游戏搭配可能与英雄强化方式。"
+      ],
+      "aiImpactTag": "版本前瞻",
+      "aiUpdatedAt": "2026-12-24T07:20:35.209Z"
     },
     {
       "id": "14Q8khorL85Syq9ZVmUwd7",
