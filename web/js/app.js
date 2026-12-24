@@ -6347,7 +6347,7 @@ function renderCloudSyncCard() {
       <div class="neu-card panel-card cloud-sync-card">
         <div class="panel-head">
           <div class="title-with-help">
-            <h3 class="panel-title">邮箱云同步（0 元多端漫游）</h3>
+            <h3 class="panel-title">云端同步</h3>
             ${renderHelpTipBtn('已登录账号会在本地改动后自动防抖静默同步，收藏夹、私藏链接、高光手账与成长快照跨设备漫游')}
           </div>
           <span class="pill pill-emerald">${state.cloud.syncing ? '同步中...' : '已登录'}</span>
@@ -6375,7 +6375,7 @@ function renderCloudSyncCard() {
     <div class="neu-card panel-card cloud-sync-card">
       <div class="panel-head">
         <div class="title-with-help">
-          <h3 class="panel-title">邮箱云同步（0 元多端漫游）</h3>
+          <h3 class="panel-title">云端同步</h3>
           ${renderHelpTipBtn('首次登录会自动把当前设备已有收藏、私藏链接、高光手账与成长快照无损合并上云')}
         </div>
         <div class="seg-switch" style="padding:3px;width:auto;display:inline-flex">
