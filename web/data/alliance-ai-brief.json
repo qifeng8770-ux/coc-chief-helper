@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T07:24:55.308Z",
+  "updatedAt": "2026-12-24T09:03:38.561Z",
   "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2026-12-24",
@@ -61,6 +61,30 @@
       "focusTag": "拼细节",
       "tip": "本场均本与装备劣势，首轮必须追求极致的高破与全清。主力高本优先收割对位三星，中低本严禁盲目探路，确保容错率。",
       "updatedAt": "2026-12-24T07:24:55.308Z"
+    },
+    "#9P9LRVY0": {
+      "warStartTime": "20261224T223734.000Z",
+      "preparationStartTime": "20261223T233734.000Z",
+      "opponentName": "Clash Of Kings",
+      "focusTag": "优势平推",
+      "tip": "双方本级均势但敌方十九本略多，我方史诗装备占优必须前排打出高星。首轮主攻敌方高防核心区，次轮精准补星确保容错空间。",
+      "updatedAt": "2026-12-24T09:03:38.561Z"
+    },
+    "#2QUJRPC0J": {
+      "warStartTime": "20261224T110617.000Z",
+      "preparationStartTime": "20261223T120617.000Z",
+      "opponentName": "COC战营",
+      "focusTag": "稳二争三",
+      "tip": "对手六王与史诗装备占优，我方必须严守稳二争三基调。首轮高本主攻敌方核心防守位，次轮全员精准清残控刀拿满星。",
+      "updatedAt": "2026-12-24T09:03:38.561Z"
+    },
+    "#2C8VY8Y8P": {
+      "warStartTime": "20261224T122816.000Z",
+      "preparationStartTime": "20261223T132816.000Z",
+      "opponentName": "The Pro Killerz",
+      "focusTag": "防反守星",
+      "tip": "对手六王与史诗装备占优，前排主力首轮务必稳扎稳打拿下敌方核心高本。后排切勿盲目冒进贪三星，优先稳拿两星并囤积次轮补刀清边资源。",
+      "updatedAt": "2026-12-24T09:03:38.561Z"
     }
   }
 }
