@@ -5,7 +5,7 @@ import {
   SAMPLE_EXPORT_JSON,
   parseVillageExportJson,
   parseOfficialPlayerToVillage
-} from '../web/js/core/village-parser.js?v=20261224-16';
+} from '../web/js/core/village-parser.js?v=20261224-17';
 import {
   computeVillageProgress8D,
   createGrowthSnapshot,
@@ -13,7 +13,7 @@ import {
   extractCareerHighlights,
   evaluateHonorBadges,
   generateChiefTitle
-} from '../web/js/core/personal-honors.js?v=20261224-16';
+} from '../web/js/core/personal-honors.js?v=20261224-17';
 
 const EXPECTED_8D_KEYS = [
   'heroes',

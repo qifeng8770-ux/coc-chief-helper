@@ -6,8 +6,8 @@
  * - 12 枚真实数据驱动荣誉勋章评定与首领专属称号生成
  */
 
-import { HERO_EQUIPMENTS } from '../data/game-data.js?v=20261224-16';
-import { normalizeTag, parseCoCTime } from './clan-intel.js?v=20261224-16';
+import { HERO_EQUIPMENTS } from '../data/game-data.js?v=20261224-17';
+import { normalizeTag, parseCoCTime } from './clan-intel.js?v=20261224-17';
 
 const EPIC_TOTAL_DEFAULT = HERO_EQUIPMENTS.filter((e) => e.rarity === 'epic' && e.gameId).length || 16;
 

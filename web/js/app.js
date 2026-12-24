@@ -4,32 +4,32 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-16';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-16';
+} from './data/game-data.js?v=20261224-17';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-17';
 import {
   getHeroIcon,
   getEquipmentIcon,
   uiIcon
-} from './data/game-icons.js?v=20261224-16';
+} from './data/game-icons.js?v=20261224-17';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson,
   parseOfficialPlayerToVillage
-} from './core/village-parser.js?v=20261224-16';
+} from './core/village-parser.js?v=20261224-17';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-16';
+} from './core/zap-quake.js?v=20261224-17';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-16';
-import { parseShareLink } from './core/link-parser.js?v=20261224-16';
+} from './core/upgrade-advisor.js?v=20261224-17';
+import { parseShareLink } from './core/link-parser.js?v=20261224-17';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -41,7 +41,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-16';
+} from './core/coc-calculators.js?v=20261224-17';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -78,8 +78,8 @@ import {
   formatAllianceRecruitText,
   formatInactiveRadarText,
   searchAllianceMembers
-} from './core/clan-intel.js?v=20261224-16';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-16';
+} from './core/clan-intel.js?v=20261224-17';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-17';
 import {
   computeVillageProgress8D,
   createGrowthSnapshot,
@@ -87,13 +87,13 @@ import {
   extractCareerHighlights,
   evaluateHonorBadges,
   generateChiefTitle
-} from './core/personal-honors.js?v=20261224-16';
+} from './core/personal-honors.js?v=20261224-17';
 import {
   POSTER_THEMES,
   buildPosterViewModel,
   renderHonorPosterToDataUrl,
   downloadPosterPng
-} from './core/honor-poster.js?v=20261224-16';
+} from './core/honor-poster.js?v=20261224-17';
 import {
   isCloudSyncConfigured,
   signUpWithEmailPassword,
@@ -125,7 +125,7 @@ import {
   deleteMyChiefHonorCard,
   mergeBlacklistWithAlliance,
   buildGrowthChartSeries
-} from './core/cloud-sync.js?v=20261224-16';
+} from './core/cloud-sync.js?v=20261224-17';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -1086,6 +1086,9 @@ const state = {
   syncMeta: { source: '内置精选', updatedAt: '待云端首次同步' },
   officialNews: [],
   newsUpdatedAt: '',
+  liveArmiesAi: {},
+  liveArmiesAiMeta: { updatedAt: '', model: '' },
+  allianceAiBrief: { dailyBrief: null, warTips: {} },
   allianceClans: [],
   allianceLive: null,
   alliancePlayers: null,
@@ -1574,10 +1577,148 @@ async function loadOfficialNews() {
       if (state.activeTab === 'layouts') {
         renderCurrentView();
       }
+      const modal = document.getElementById('previewModal');
+      if (modal && !modal.classList.contains('hidden') && !state.openArmyModalId && modal.querySelector('[data-news-tag]')) {
+        openNewsModal();
+      }
     }
   } catch (err) {
     // 忽略无公告文件
   }
+}
+
+async function loadLiveArmiesAi() {
+  try {
+    const res = await fetch(`./data/live-armies-ai.json?t=${Date.now()}`, { cache: 'no-cache' });
+    if (!res.ok) {
+      state.liveArmiesAi = {};
+      return;
+    }
+    const json = await res.json();
+    const rawItems = json && typeof json === 'object' && !Array.isArray(json) ? json.items : null;
+    if (rawItems && typeof rawItems === 'object' && !Array.isArray(rawItems)) {
+      state.liveArmiesAi = rawItems;
+      state.liveArmiesAiMeta = {
+        updatedAt: typeof json.updatedAt === 'string' ? json.updatedAt : '',
+        model: typeof json.model === 'string' ? json.model : ''
+      };
+      if (Object.keys(rawItems).length > 0) {
+        if (state.activeTab === 'armies') {
+          renderCurrentView();
+        }
+        if (state.openArmyModalId) {
+          openArmyDetailModal(state.openArmyModalId);
+        }
+      }
+    } else {
+      state.liveArmiesAi = {};
+    }
+  } catch (err) {
+    state.liveArmiesAi = {};
+  }
+}
+
+async function loadAllianceAiBrief() {
+  try {
+    const res = await fetch(`./data/alliance-ai-brief.json?t=${Date.now()}`, { cache: 'no-cache' });
+    if (!res.ok) {
+      state.allianceAiBrief = { dailyBrief: null, warTips: {} };
+      return;
+    }
+    const json = await res.json();
+    if (!json || typeof json !== 'object' || Array.isArray(json)) {
+      state.allianceAiBrief = { dailyBrief: null, warTips: {} };
+      return;
+    }
+    const rawDaily =
+      json.dailyBrief && typeof json.dailyBrief === 'object' && !Array.isArray(json.dailyBrief)
+        ? json.dailyBrief
+        : null;
+    const dailyBrief =
+      rawDaily && String(rawDaily.content || '').trim()
+        ? {
+            date: String(rawDaily.date || '').trim(),
+            title: String(rawDaily.title || '').trim(),
+            content: String(rawDaily.content || '').trim(),
+            copyText: String(rawDaily.copyText || '').trim(),
+            highlights: Array.isArray(rawDaily.highlights)
+              ? rawDaily.highlights.map((h) => String(h || '').trim()).filter(Boolean).slice(0, 3)
+              : [],
+            updatedAt: String(rawDaily.updatedAt || '').trim()
+          }
+        : null;
+
+    const warTips = {};
+    if (json.warTips && typeof json.warTips === 'object' && !Array.isArray(json.warTips)) {
+      for (const [rawTag, tipObj] of Object.entries(json.warTips)) {
+        if (!tipObj || typeof tipObj !== 'object' || Array.isArray(tipObj)) continue;
+        const tipText = String(tipObj.tip || '').trim();
+        if (!tipText) continue;
+        const normTag = normalizeTag(rawTag);
+        const normalizedTip = {
+          warStartTime: String(tipObj.warStartTime || '').trim(),
+          preparationStartTime: String(tipObj.preparationStartTime || '').trim(),
+          opponentName: String(tipObj.opponentName || '').trim(),
+          focusTag: String(tipObj.focusTag || '').trim(),
+          tip: tipText,
+          updatedAt: String(tipObj.updatedAt || '').trim()
+        };
+        if (normTag) warTips[normTag] = normalizedTip;
+        if (rawTag && rawTag !== normTag) warTips[rawTag] = normalizedTip;
+      }
+    }
+
+    state.allianceAiBrief = { dailyBrief, warTips };
+    if ((dailyBrief || Object.keys(warTips).length > 0) && state.activeTab === 'clan') {
+      renderCurrentView();
+    }
+  } catch (err) {
+    state.allianceAiBrief = { dailyBrief: null, warTips: {} };
+  }
+}
+
+function getArmyAiGuide(armyId) {
+  if (!armyId || !state.liveArmiesAi || typeof state.liveArmiesAi !== 'object') return null;
+  const raw = state.liveArmiesAi[armyId];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const summaryZh = String(raw.summaryZh || '').trim();
+  const steps = Array.isArray(raw.steps)
+    ? raw.steps.map((s) => String(s || '').trim()).filter(Boolean).slice(0, 3)
+    : [];
+  const epicFallback = String(raw.epicFallback || '').trim();
+  const difficulty = String(raw.difficulty || '').trim();
+  const updatedAt = String(raw.updatedAt || '').trim();
+  if (!summaryZh && steps.length === 0 && !epicFallback) return null;
+  return { summaryZh, steps, epicFallback, difficulty, updatedAt };
+}
+
+function getWarAiTipForClan(clanTag, currentWar) {
+  if (!currentWar || (currentWar.state !== 'inWar' && currentWar.state !== 'preparation')) {
+    return null;
+  }
+  const warTips = state.allianceAiBrief?.warTips;
+  if (!warTips || typeof warTips !== 'object') return null;
+  const normTag = normalizeTag(clanTag || currentWar.clan?.tag || '');
+  const tipObj = (normTag && warTips[normTag]) || (clanTag && warTips[clanTag]) || null;
+  if (!tipObj || typeof tipObj !== 'object') return null;
+  const tipText = String(tipObj.tip || '').trim();
+  if (!tipText) return null;
+  const tipKeys = [
+    String(tipObj.preparationStartTime || '').trim(),
+    String(tipObj.warStartTime || '').trim()
+  ].filter(Boolean);
+  const warKeys = [
+    String(currentWar.preparationStartTime || '').trim(),
+    String(currentWar.startTime || '').trim()
+  ].filter(Boolean);
+  if (tipKeys.length === 0 || warKeys.length === 0) return null;
+  if (!tipKeys.some((k) => warKeys.includes(k))) return null;
+  return {
+    focusTag: String(tipObj.focusTag || '').trim(),
+    tip: tipText,
+    opponentName: String(tipObj.opponentName || '').trim(),
+    updatedAt: String(tipObj.updatedAt || '').trim()
+  };
 }
 
 async function loadAllianceData() {
@@ -1946,27 +2087,72 @@ function openNewsModal() {
         ? '<div class="empty-box" style="padding:36px 16px"><div class="empty-title">该分类暂无公告</div></div>'
         : `<div class="news-grid">
              ${visible
-               .map(
-                 (n) => `
-                 <a class="neu-card-sm news-card" href="${escapeHtml(n.url)}" target="_blank" rel="noopener">
-                   <div class="news-cover-wrap">
-                     <img class="news-thumb" src="${escapeHtml(n.thumbnail || './assets/layouts/war-grid.png')}" alt="${escapeHtml(n.titleZh || n.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='./assets/layouts/war-grid.png';" />
+               .map((n) => {
+                 const displayTitle = String(n.aiTitleZh || n.titleZh || n.titleEn || n.title || '').trim();
+                 const rawTitleEn = String(n.titleEn || '').trim();
+                 const showOriginalEn = Boolean(rawTitleEn && rawTitleEn !== displayTitle);
+                 const impactTag = String(n.aiImpactTag || '').trim();
+                 const impactToneCls =
+                   impactTag === '增强削弱'
+                     ? 'pill-crimson'
+                     : impactTag === '白嫖福利'
+                       ? 'pill-emerald'
+                       : impactTag === '版本前瞻'
+                         ? 'pill-elixir'
+                         : 'pill-sapphire';
+                 const bullets = Array.isArray(n.aiBullets)
+                   ? n.aiBullets.map((b) => String(b || '').trim()).filter(Boolean).slice(0, 3)
+                   : [];
+                 const safeUrl = sanitizeHttpUrl(n.url) || '#';
+
+                 return `
+                 <article class="neu-card-sm news-card">
+                   <a class="news-cover-wrap" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">
+                     <img class="news-thumb" src="${escapeHtml(n.thumbnail || './assets/layouts/war-grid.png')}" alt="${escapeHtml(displayTitle)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='./assets/layouts/war-grid.png';" />
                      <div class="news-cover-badges">
                        <span class="glass-badge">${escapeHtml(n.tag || '官方公告')}</span>
                        <span class="glass-badge">${escapeHtml(n.publishDate || '')}</span>
                      </div>
-                   </div>
+                   </a>
                    <div class="news-body">
-                     <div class="news-title">${escapeHtml(n.titleZh || n.title)}</div>
-                     ${n.summaryZh ? `<div class="news-summary">${escapeHtml(n.summaryZh)}</div>` : ''}
-                     <div class="news-foot">
+                     ${
+                       impactTag
+                         ? `<div class="news-ai-tags">
+                              <span class="pill ${impactToneCls} news-impact-pill">${escapeHtml(impactTag)}</span>
+                              ${bullets.length > 0 ? '<span class="news-ai-mark">AI 省流精读</span>' : ''}
+                            </div>`
+                         : ''
+                     }
+                     <a class="news-title" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">${escapeHtml(displayTitle)}</a>
+                     ${
+                       bullets.length > 0
+                         ? `<ul class="news-ai-bullets">
+                              ${bullets
+                                .map(
+                                  (b, idx) => `<li><span class="news-ai-bullet-idx">${idx + 1}</span><span>${escapeHtml(b)}</span></li>`
+                                )
+                                .join('')}
+                            </ul>`
+                         : n.summaryZh
+                           ? `<div class="news-summary">${escapeHtml(n.summaryZh)}</div>`
+                           : ''
+                     }
+                     ${
+                       showOriginalEn
+                         ? `<details class="news-en-details">
+                              <summary class="news-en-summary">查看英文原文</summary>
+                              <div class="news-en-text">${escapeHtml(rawTitleEn)}</div>
+                            </details>`
+                         : ''
+                     }
+                     <a class="news-foot" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">
                        <span>点击直达官方原文</span>
                        <span>↗</span>
-                     </div>
+                     </a>
                    </div>
-                 </a>
-               `
-               )
+                 </article>
+               `;
+               })
                .join('')}
            </div>`
     }
@@ -2312,8 +2498,8 @@ function renderLayoutsView() {
       latestNews
         ? `<div class="neu-card-sm news-ticker" id="btnOpenNewsModal">
              <div class="news-ticker-left">
-               <span class="pill pill-${escapeHtml(latestNews.tone || 'sapphire')}" style="flex-shrink:0">${escapeHtml(latestNews.tag || '官方动态')}</span>
-               <span class="news-ticker-title">${escapeHtml(latestNews.titleZh || latestNews.title)}</span>
+               <span class="pill pill-${escapeHtml(latestNews.tone || 'sapphire')}" style="flex-shrink:0">${escapeHtml(latestNews.aiImpactTag || latestNews.tag || '官方动态')}</span>
+               <span class="news-ticker-title">${escapeHtml(latestNews.aiTitleZh || latestNews.titleZh || latestNews.titleEn || latestNews.title)}</span>
              </div>
              <span style="font-size:12px;font-weight:700;color:var(--sapphire);flex-shrink:0">全部(${state.officialNews.length}) ›</span>
            </div>`
@@ -2663,6 +2849,10 @@ function renderArmiesView() {
                 const missingHits = reqKeys.filter((k) => missingSet.has(k));
                 const hot = isHotArmy(army);
                 const hotRank = hotRankMap.get(army.id);
+                const aiGuide = getArmyAiGuide(army.id);
+                const aiGuideBadgeHtml = aiGuide
+                  ? `<span class="pill pill-ai-guide">${aiGuide.difficulty ? `✨ AI · ${escapeHtml(aiGuide.difficulty)}` : '✨ 含AI攻略'}</span>`
+                  : '';
 
                 const statParts = [];
                 if (army.stats && Number.isFinite(Number(army.stats.percentage))) {
@@ -2732,6 +2922,7 @@ function renderArmiesView() {
                           ${!hot && army.source !== 'live' ? `<span class="pill pill-elixir">${escapeHtml(army.difficulty)}</span>` : ''}
                           ${statBadgeHtml}
                           ${equipStatusBadgeHtml}
+                          ${aiGuideBadgeHtml}
                         </div>
                         <span class="army-card-cap">${escapeHtml(army.housingSpace)}人口·${escapeHtml(army.spellSpace)}法术</span>
                       </div>
@@ -4550,8 +4741,24 @@ function formatRaidRemindText(clanLive) {
   return lines.join('\n');
 }
 
-function renderStrengthCompareBox(sc) {
-  if (!sc || typeof sc !== 'object' || !sc.own || !sc.opponent) return '';
+function renderWarAiTipInnerHtml(warAiTip) {
+  if (!warAiTip || !warAiTip.tip) return '';
+  return `
+    <div class="war-ai-tip-head">
+      <span class="war-ai-tip-label">🧠 AI 军师赛前提示</span>
+      ${warAiTip.focusTag ? `<span class="pill pill-elixir war-ai-focus-pill">${escapeHtml(warAiTip.focusTag)}</span>` : ''}
+    </div>
+    <p class="war-ai-tip-text">${escapeHtml(warAiTip.tip)}</p>
+  `;
+}
+
+function renderStrengthCompareBox(sc, warAiTip = null) {
+  if (!sc || typeof sc !== 'object' || !sc.own || !sc.opponent) {
+    if (warAiTip && warAiTip.tip) {
+      return `<div class="neu-inset war-ai-tip-standalone">${renderWarAiTipInnerHtml(warAiTip)}</div>`;
+    }
+    return '';
+  }
   const own = sc.own;
   const opp = sc.opponent;
 
@@ -4624,6 +4831,11 @@ function renderStrengthCompareBox(sc) {
           `${Number(opp.avgMaxedEpics || 0).toFixed(1)} 件`
         )}
       </div>
+      ${
+        warAiTip && warAiTip.tip
+          ? `<div class="war-ai-tip-strip">${renderWarAiTipInnerHtml(warAiTip)}</div>`
+          : ''
+      }
     </div>
   `;
 }
@@ -4662,9 +4874,10 @@ function renderAllianceLiveWarAndRaidBlock({
     const isPrep = cw.state === 'preparation';
     const unattacked = Array.isArray(cw.unattackedMembers) ? cw.unattackedMembers : [];
     const updText = formatAllianceUpdatedAt(live.updatedAt);
+    const warAiTip = getWarAiTipForClan(clanLive.tag, cw);
 
     parts.push(`
-      <details class="neu-card compact-collapse" ${!isPrep || cw.strengthCompare ? 'open' : ''}>
+      <details class="neu-card compact-collapse" ${!isPrep || cw.strengthCompare || warAiTip ? 'open' : ''}>
         <summary class="compact-collapse-summary">
           <div class="compact-summary-left">
             <span class="pill ${isPrep ? 'pill-gold' : 'pill-crimson'}">${isPrep ? '准备日' : '战斗日'}</span>
@@ -4689,7 +4902,7 @@ function renderAllianceLiveWarAndRaidBlock({
             </div>
           </div>
 
-          ${renderStrengthCompareBox(cw.strengthCompare)}
+          ${renderStrengthCompareBox(cw.strengthCompare, warAiTip)}
 
           ${
             !isPrep && unattacked.length > 0
@@ -4914,9 +5127,41 @@ function renderClanOverviewSubtab() {
     overviewFallback: true
   });
   const syncedClanCount = rows.filter((r) => r.isSynced !== false).length;
+  const dailyBrief = state.allianceAiBrief?.dailyBrief;
+  const todayBjStr = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  const briefBadgeText =
+    dailyBrief?.date && dailyBrief.date !== todayBjStr ? '📰 13 盟最近战报简评' : '📰 13 盟今日战报简评';
+  const dailyBriefHtml =
+    dailyBrief && dailyBrief.content
+      ? `<section class="neu-card ai-brief-card" aria-label="${escapeHtml(briefBadgeText)}">
+           <div class="ai-brief-head">
+             <div class="ai-brief-head-left">
+               <span class="ai-brief-badge">${escapeHtml(briefBadgeText)}</span>
+               ${dailyBrief.date ? `<span class="pill pill-sapphire">${escapeHtml(dailyBrief.date)}</span>` : ''}
+             </div>
+             <button type="button" class="neu-pill-btn ai-brief-copy-btn" data-copy-alliance-brief>
+               ${uiIcon('copy', 13)}
+               <span>一键复制发群</span>
+             </button>
+           </div>
+           ${dailyBrief.title ? `<h3 class="ai-brief-title">${escapeHtml(dailyBrief.title)}</h3>` : ''}
+           ${
+             Array.isArray(dailyBrief.highlights) && dailyBrief.highlights.length > 0
+               ? `<div class="ai-brief-highlights">
+                    ${dailyBrief.highlights
+                      .slice(0, 3)
+                      .map((hl) => `<span class="pill pill-gold ai-brief-hl-pill">${escapeHtml(hl)}</span>`)
+                      .join('')}
+                  </div>`
+               : ''
+           }
+           <p class="ai-brief-content">${escapeHtml(dailyBrief.content)}</p>
+         </section>`
+      : '';
 
   return `
     <div class="intel-stack">
+      ${dailyBriefHtml}
       <div class="overview-top-grid">
         <div class="neu-card alliance-search-card">
           <div class="alliance-search-row">
@@ -8438,6 +8683,49 @@ function openArmyDetailModal(armyId) {
   const reqLabels = reqKeys.map((k) => ({ key: k, label: EQUIP_LABEL_MAP[k] || k, missing: missingSet.has(k) }));
   const missingHits = reqLabels.filter((r) => r.missing);
   const affectedList = getArmyAffectedBalances(army);
+  const aiGuide = getArmyAiGuide(army.id);
+  const aiDiffCls =
+    aiGuide?.difficulty === '新手友好'
+      ? 'pill-emerald'
+      : aiGuide?.difficulty === '高手向'
+        ? 'pill-crimson'
+        : aiGuide?.difficulty === '进阶操作'
+          ? 'pill-gold'
+          : 'pill-elixir';
+  const aiGuideSectionHtml = aiGuide
+    ? `<section class="army-modal-section army-ai-section">
+         <div class="neu-card-sm army-ai-card">
+           <div class="army-ai-head">
+             <h4 class="army-ai-title">✨ AI 实战打法拆解</h4>
+             ${aiGuide.difficulty ? `<span class="pill ${aiDiffCls}">${escapeHtml(aiGuide.difficulty)}</span>` : ''}
+           </div>
+           ${aiGuide.summaryZh ? `<p class="army-ai-summary">${escapeHtml(aiGuide.summaryZh)}</p>` : ''}
+           ${
+             aiGuide.steps.length > 0
+               ? `<ol class="army-ai-steps">
+                    ${aiGuide.steps
+                      .map(
+                        (step, idx) => `
+                        <li class="army-ai-step-item">
+                          <span class="army-ai-step-num">${idx + 1}</span>
+                          <span class="army-ai-step-text">${escapeHtml(step)}</span>
+                        </li>`
+                      )
+                      .join('')}
+                  </ol>`
+               : ''
+           }
+           ${
+             aiGuide.epicFallback
+               ? `<div class="army-ai-fallback">
+                    <span class="army-ai-fallback-k">缺史诗/神话平替</span>
+                    <p class="army-ai-fallback-p">${escapeHtml(aiGuide.epicFallback)}</p>
+                  </div>`
+               : ''
+           }
+         </div>
+       </section>`
+    : '';
 
   const heroLoadout = Array.isArray(army.heroLoadout) ? army.heroLoadout : [];
   const ccTroops = Array.isArray(army.ccTroops) ? army.ccTroops : [];
@@ -8615,6 +8903,7 @@ function openArmyDetailModal(armyId) {
     </div>
 
     <div class="army-modal-scroll" id="armyModalScroll">
+      ${aiGuideSectionHtml}
       <section class="army-modal-section">
         <div class="army-modal-sec-head">
           <h4 class="army-modal-sec-title">出战英雄 · 战宠 · 技能装备</h4>
@@ -11608,6 +11897,16 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const copyAllianceBriefBtn = e.target.closest('[data-copy-alliance-brief]');
+  if (copyAllianceBriefBtn) {
+    const brief = state.allianceAiBrief?.dailyBrief;
+    const textToCopy = String(brief?.copyText || brief?.content || '').trim();
+    if (textToCopy) {
+      copyText(textToCopy, '战报简评已复制，可直接发群！');
+    }
+    return;
+  }
+
   const copyBtn = e.target.closest('[data-copy-url]');
   if (copyBtn) {
     copyText(copyBtn.dataset.copyUrl, '已复制到剪贴板');
@@ -11915,8 +12214,10 @@ renderCurrentView();
 loadDynamicGameStats();
 loadCloudSyncedLayouts();
 loadCloudSyncedArmies();
+loadLiveArmiesAi();
 loadOfficialNews();
 loadAllianceData();
+loadAllianceAiBrief();
 loadAllianceSharedPublicData();
 if (isCloudSyncConfigured() && state.cloudSession?.accessToken) {
   runCloudSyncNow({ silent: true });

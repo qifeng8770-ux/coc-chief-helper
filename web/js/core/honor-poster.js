@@ -5,7 +5,7 @@
  * - downloadPosterPng: 兼容桌面与移动端浏览器的一键 PNG 下载
  */
 
-import { getHeroIcon, getHeroFullIcon, getEquipmentIcon } from '../data/game-icons.js?v=20261224-16';
+import { getHeroIcon, getHeroFullIcon, getEquipmentIcon } from '../data/game-icons.js?v=20261224-17';
 
 export const POSTER_THEMES = Object.freeze([
   { id: 'imax_obsidian', label: '暗夜复联', desc: '黑金青光 IMAX' },

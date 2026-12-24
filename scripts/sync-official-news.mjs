@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createBudgetedLlmClient } from './lib/free-llm.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_FILE = path.resolve(__dirname, '../web/data/official-news.json');
@@ -16,6 +17,8 @@ const NEWS_IMG_DIR = path.resolve(__dirname, '../web/assets/news');
 const SUPERCELL_HOST = 'https://supercell.com';
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+export const ALLOWED_AI_IMPACT_TAGS = ['增强削弱', '白嫖福利', '版本前瞻', '官方动态'];
 
 const PAGES = [
   'https://supercell.com/en/games/clashofclans/blog/',
@@ -208,13 +211,196 @@ async function downloadThumbnailLocal(remoteUrl, id) {
   }
 }
 
+function truncateText(text = '', maxLen = 24) {
+  const chars = Array.from(String(text || '').trim());
+  if (chars.length <= maxLen) return chars.join('');
+  return chars.slice(0, maxLen).join('');
+}
+
+function inferFallbackImpactTag(item = {}) {
+  const tag = String(item.tag || '');
+  const lower = `${item.titleEn || ''} ${item.url || ''}`.toLowerCase();
+  if (tag === '平衡调整' || /balance|nerf|buff|rework/.test(lower)) return '增强削弱';
+  if (tag === '官方活动' || /event|free|reward|gift|medal|craft|hunt|skin/.test(lower)) return '白嫖福利';
+  if (tag === '版本更新' || /release-notes|update|town hall|sneak|preview|patch/.test(lower)) return '版本前瞻';
+  return '官方动态';
+}
+
+function asSafeString(val) {
+  return typeof val === 'string' ? val : '';
+}
+
+function stripListMarkerPrefix(text) {
+  return asSafeString(text)
+    .trimStart()
+    .replace(/^(?:[•·*]\s*|-(?!\d)\s*|[①-⑩]\s*(?:[.、）)\]]\s*)?|[0-9]{1,2}(?:\.(?!\d)|[、）)\]])\s*)/, '')
+    .trimStart();
+}
+
+function normalizeAiImpactTag(rawTag, item) {
+  const t = asSafeString(rawTag).trim();
+  if (ALLOWED_AI_IMPACT_TAGS.includes(t)) return t;
+  if (/增强|削弱|平衡|改动/.test(t)) return '增强削弱';
+  if (/福利|白嫖|活动|奖励|免费/.test(t)) return '白嫖福利';
+  if (/前瞻|更新|版本|预告/.test(t)) return '版本前瞻';
+  return inferFallbackImpactTag(item);
+}
+
+function normalizeNewsAiPayload(raw, item, nowIso) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const titleCleaned = truncateText(polishCocChinese(asSafeString(raw.aiTitleZh)), 24);
+  const rawBullets = Array.isArray(raw.aiBullets) ? raw.aiBullets : [];
+  const bullets = rawBullets
+    .filter((b) => typeof b === 'string')
+    .map((b) => truncateText(polishCocChinese(stripListMarkerPrefix(b)), 45))
+    .filter(Boolean)
+    .slice(0, 3);
+
+  if (!titleCleaned || bullets.length === 0) return null;
+
+  return {
+    aiTitleZh: titleCleaned,
+    aiBullets: bullets,
+    aiImpactTag: normalizeAiImpactTag(raw.aiImpactTag, item),
+    aiUpdatedAt: nowIso
+  };
+}
+
+function hasValidCachedNewsAi(entry) {
+  return Boolean(
+    entry &&
+      typeof entry.aiTitleZh === 'string' &&
+      entry.aiTitleZh.trim().length > 0 &&
+      Array.isArray(entry.aiBullets) &&
+      entry.aiBullets.some((b) => typeof b === 'string' && b.trim().length > 0)
+  );
+}
+
+function buildNewsAiPrompt(item) {
+  const systemPrompt = [
+    '你是《部落冲突》（Clash of Clans）资深玩家与版本情报整理员。',
+    '请把下面英文/机翻官方公告整理成面向国服/国际服中文玩家的「省流精读」JSON，风格像群里老玩家说人话，禁止营销词（狂喜、炸裂、王炸、重磅、划重点）。',
+    '术语要求：Town Hall 译为 X本大本营，Equipment 译为英雄装备，Clan 译为部落，CWL 译为联赛。',
+    '严格只输出 JSON 对象，包含字段：',
+    '- aiTitleZh: 字符串，<=24字，地道中文短标题',
+    '- aiBullets: 字符串数组（1~3条），每条 <=45字，直击增强/削弱、白嫖奖励、活动/截止时间或核心玩法变动',
+    '- aiImpactTag: 只能是 "增强削弱" | "白嫖福利" | "版本前瞻" | "官方动态" 之一'
+  ].join('\n');
+
+  const userPrompt = [
+    `英文原标题：${item.titleEn || ''}`,
+    `现有中文标题：${item.titleZh || ''}`,
+    `现有摘要：${item.summaryZh || ''}`,
+    `分类标签：${item.tag || ''}`,
+    `发布日期：${item.publishDate || ''}`,
+    `原文链接：${item.url || ''}`
+  ].join('\n');
+
+  return { systemPrompt, userPrompt };
+}
+
+/**
+ * 增量用免费 LLM 为官方公告生成中文省流精读
+ * - 按 id 复用 prevItems 中已有的 aiTitleZh / aiBullets / aiImpactTag / aiUpdatedAt（绝不重复调用）
+ * - AI 失败时绝不覆盖旧缓存
+ * - 单次运行最多补齐 maxNew 条（默认 4 条）
+ */
+export async function enrichNewsItemsWithAi(items, prevItems, llmClient, opts = {}) {
+  const list = Array.isArray(items) ? items : [];
+  const prevList = Array.isArray(prevItems)
+    ? prevItems
+    : Array.isArray(prevItems?.items)
+      ? prevItems.items
+      : [];
+  const maxNew = Math.max(0, Number.isFinite(Number(opts.maxNew)) ? Number(opts.maxNew) : 4);
+  const nowIso = opts.nowIso || new Date().toISOString();
+
+  const prevById = new Map();
+  for (const prev of prevList) {
+    if (prev && prev.id) {
+      prevById.set(prev.id, prev);
+    }
+  }
+
+  const canCallLlm = Boolean(
+    llmClient &&
+      llmClient.configured !== false &&
+      typeof llmClient.generateJson === 'function'
+  );
+
+  let llmAttempts = 0;
+  const enriched = [];
+
+  for (const rawItem of list) {
+    const item = { ...rawItem };
+    const cached = item.id ? prevById.get(item.id) : null;
+
+    if (hasValidCachedNewsAi(cached)) {
+      item.aiTitleZh = cached.aiTitleZh;
+      item.aiBullets = cached.aiBullets.slice(0, 3);
+      item.aiImpactTag = normalizeAiImpactTag(cached.aiImpactTag, item);
+      if (cached.aiUpdatedAt) item.aiUpdatedAt = cached.aiUpdatedAt;
+      enriched.push(item);
+      continue;
+    }
+
+    // 若旧缓存仅有部分 AI 字段，先保留作为兜底，防止本次 AI 失败后丢失
+    const preservePartialCachedAi = () => {
+      if (!cached) return;
+      if (typeof cached.aiTitleZh === 'string' && cached.aiTitleZh.trim()) {
+        item.aiTitleZh = cached.aiTitleZh;
+      }
+      if (Array.isArray(cached.aiBullets) && cached.aiBullets.length > 0) {
+        item.aiBullets = cached.aiBullets;
+      }
+      if (typeof cached.aiImpactTag === 'string' && cached.aiImpactTag.trim()) {
+        item.aiImpactTag = normalizeAiImpactTag(cached.aiImpactTag, item);
+      }
+      if (cached.aiUpdatedAt) {
+        item.aiUpdatedAt = cached.aiUpdatedAt;
+      }
+    };
+
+    if (!canCallLlm || llmAttempts >= maxNew) {
+      preservePartialCachedAi();
+      enriched.push(item);
+      continue;
+    }
+
+    llmAttempts += 1;
+    let normalized = null;
+    try {
+      const { systemPrompt, userPrompt } = buildNewsAiPrompt(item);
+      const aiRaw = await llmClient.generateJson({ systemPrompt, userPrompt });
+      normalized = normalizeNewsAiPayload(aiRaw, item, nowIso);
+    } catch (err) {
+      normalized = null;
+    }
+
+    if (normalized) {
+      item.aiTitleZh = normalized.aiTitleZh;
+      item.aiBullets = normalized.aiBullets;
+      item.aiImpactTag = normalized.aiImpactTag;
+      item.aiUpdatedAt = normalized.aiUpdatedAt;
+    } else {
+      preservePartialCachedAi();
+    }
+
+    enriched.push(item);
+  }
+
+  return enriched;
+}
+
 async function main() {
-  // 读取已有翻译缓存，避免重复翻译旧文章
+  // 读取已有翻译与 AI 精读缓存，避免重复翻译和重复调 LLM
   let cacheByUrl = new Map();
+  let oldItems = [];
   if (fs.existsSync(OUT_FILE)) {
     try {
       const old = JSON.parse(fs.readFileSync(OUT_FILE, 'utf8'));
-      for (const item of old.items || []) {
+      oldItems = Array.isArray(old.items) ? old.items : [];
+      for (const item of oldItems) {
         if (item.url && item.titleZh && item.titleZh !== item.titleEn) {
           cacheByUrl.set(item.url, item);
         }
@@ -260,6 +446,12 @@ async function main() {
   collected.sort((a, b) => (b.publishDate || '').localeCompare(a.publishDate || ''));
   const topArticles = collected.slice(0, 16);
 
+  // 上游全部抓取失败时直接保留已有 official-news.json 与本地封面图，绝不清空已生成的 AI 精读缓存
+  if (topArticles.length === 0 && oldItems.length > 0) {
+    console.warn('[sync-official-news] upstream fetch returned 0 articles; preserving existing cache & thumbnails.');
+    return;
+  }
+
   const usedImgFiles = new Set();
 
   for (const art of topArticles) {
@@ -284,6 +476,19 @@ async function main() {
     delete art.isYoutube;
   }
 
+  // 增量 AI 中文省流精读（无 GEMINI_API_KEY 时自动跳过，绝不阻断主同步）
+  const llmClient = createBudgetedLlmClient({
+    apiKey: process.env.GEMINI_API_KEY,
+    baseUrl: process.env.GEMINI_BASE_URL,
+    model: process.env.GEMINI_MODEL,
+    maxCallsPerRun: 4
+  });
+  const finalArticles = await enrichNewsItemsWithAi(topArticles, oldItems, llmClient, { maxNew: 4 });
+  const llmStats = llmClient.getStats();
+  if (llmStats.configured && llmStats.callsUsed > 0) {
+    console.log(`[sync-official-news] AI 精读本次调用 ${llmStats.callsUsed} 次 (model=${llmStats.lastModel || 'none'})`);
+  }
+
   // 自动清理不再使用的旧公告封面图，保持仓库轻量
   if (fs.existsSync(NEWS_IMG_DIR)) {
     for (const file of fs.readdirSync(NEWS_IMG_DIR)) {
@@ -301,8 +506,8 @@ async function main() {
     updatedAt: new Date().toISOString().slice(0, 10),
     source: 'Supercell 官方博客 + Clash of Clans 官方频道',
     translated: true,
-    count: topArticles.length,
-    items: topArticles
+    count: finalArticles.length,
+    items: finalArticles
   };
 
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });

@@ -20,7 +20,7 @@ import {
   HERO_EQUIPMENTS,
   ALL_EQUIPMENT_ID_MAP,
   KEY_DEFENSES
-} from '../data/game-data.js?v=20261224-16';
+} from '../data/game-data.js?v=20261224-17';
 
 const TOWN_HALL_DATA_ID = 1000001;
 const WALL_DATA_ID = 1000010;

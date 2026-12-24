@@ -9,8 +9,10 @@ on:
     branches: ['main']
     paths:
       - 'web/**'
+      - 'scripts/lib/free-llm.mjs'
       - 'scripts/sync-live-layouts.mjs'
       - 'scripts/sync-live-armies.mjs'
+      - 'scripts/enrich-live-armies-ai.mjs'
       - 'scripts/sync-official-news.mjs'
       - 'scripts/sync-game-stats.mjs'
       - '.github/workflows/sync-and-deploy.yml'
@@ -46,8 +48,16 @@ jobs:
         continue-on-error: true
         run: node scripts/sync-live-armies.mjs
 
+      - name: Enrich live pro armies with AI tactics in cloud
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/enrich-live-armies-ai.mjs
+
       - name: Sync official Supercell Clash of Clans blog news in cloud
         continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: node scripts/sync-official-news.mjs
 
       - name: Sync latest game balance stats in cloud
@@ -58,7 +68,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add web/data/live-layouts.json web/data/live-armies.json web/data/official-news.json web/data/game-stats.json web/assets/news
+          git add web/data/live-layouts.json web/data/live-armies.json web/data/live-armies-ai.json web/data/official-news.json web/data/game-stats.json web/assets/news
           if ! git diff --cached --quiet; then
             git commit -m "chore: sync daily coc layouts, pro armies, news and balance stats"
             for i in 1 2 3; do
