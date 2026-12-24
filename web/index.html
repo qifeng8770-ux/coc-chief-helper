@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./styles/neumorphism.css?v=20261224-8" />
+  <link rel="stylesheet" href="./styles/neumorphism.css?v=20261224-9" />
 </head>
 <body>
   <div class="app-shell">
@@ -46,13 +46,21 @@
           </div>
         </div>
         <div class="top-bar-right">
-          <button class="neu-pill-btn profile-quick-btn" id="btnTopNews" type="button" title="官方公告">
-            <span class="news-dot"></span>
-            <span>公告</span>
+          <button class="neu-pill-btn top-icon-btn" id="btnTopNews" type="button" title="官方公告" aria-label="官方公告">
+            <svg class="ui-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span class="news-dot" aria-hidden="true"></span>
           </button>
-          <button class="neu-pill-btn profile-quick-btn" id="btnQuickVillage" type="button">
-            <span class="status-dot"></span>
-            <span id="topProfileBadge">TH19 · 已同步</span>
+          <button class="neu-pill-btn profile-quick-btn top-th-btn" id="btnQuickVillage" type="button" title="我的村庄" aria-label="我的村庄">
+            <span class="status-dot" id="topProfileDot" aria-hidden="true"></span>
+            <svg class="ui-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5L12 3l9 7.5"/>
+              <path d="M5 10v10h14V10"/>
+              <path d="M9 20v-6h6v6"/>
+            </svg>
+            <span id="topProfileBadge">19</span>
           </button>
         </div>
       </header>
@@ -72,6 +80,6 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toastEl"></div>
 
-  <script type="module" src="./js/app.js?v=20261224-8"></script>
+  <script type="module" src="./js/app.js?v=20261224-9"></script>
 </body>
 </html>

@@ -307,6 +307,7 @@ a {
 .main-stage {
   flex: 1;
   min-width: 0;
+  max-width: 1260px;
   padding: 16px 22px 44px;
 }
 
@@ -2137,12 +2138,17 @@ a {
   bottom: 92px;
   transform: translateX(-50%);
   z-index: 200;
-  padding: 11px 20px;
-  border-radius: 999px;
-  background: rgba(30, 41, 59, 0.92);
+  width: max-content;
+  max-width: min(calc(100vw - 32px), 420px);
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: rgba(30, 41, 59, 0.94);
   color: #FFFFFF;
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  word-break: break-word;
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.24);
   pointer-events: none;
 }
@@ -5720,5 +5726,663 @@ a {
 
   .alliance-member-item {
     padding: 8px 9px;
+  }
+}
+
+/* ==================== Icon 优先极简 UI & PC 双栏 Bento 看板 ==================== */
+
+.ui-svg-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.top-icon-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  flex-shrink: 0;
+  color: var(--text-soft);
+}
+
+.top-icon-btn .news-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.top-th-btn {
+  height: 38px;
+  padding: 0 12px;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.status-dot.is-warn {
+  background: var(--gold-soft);
+  box-shadow: 0 0 0 3px var(--gold-tint);
+}
+
+.title-with-help {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  min-width: 0;
+}
+
+.title-with-help .panel-title {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.panel-head-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.help-tip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.36);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.14s ease;
+}
+
+.help-tip-btn:hover {
+  color: var(--sapphire);
+  border-color: rgba(37, 99, 235, 0.38);
+  background: #FFFFFF;
+}
+
+.icon-circle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: var(--border-glow);
+  background: linear-gradient(145deg, #F6F9FD, #E5EBF4);
+  box-shadow: var(--shadow-out-sm);
+  color: var(--text-soft);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, color 0.14s ease;
+}
+
+.icon-circle-btn:hover {
+  transform: translateY(-1px);
+  color: var(--text);
+}
+
+.icon-circle-btn:active {
+  transform: translateY(0);
+  box-shadow: var(--shadow-in-sm);
+}
+
+.icon-circle-btn.sm {
+  width: 28px;
+  height: 28px;
+}
+
+.icon-circle-btn.tone-elixir {
+  color: var(--elixir);
+  background: linear-gradient(145deg, #F8F5FF, #EAE2FB);
+  border-color: rgba(124, 58, 237, 0.24);
+}
+
+.icon-circle-btn.tone-sapphire {
+  color: var(--sapphire);
+  background: linear-gradient(145deg, #F2F7FF, #E2ECFC);
+  border-color: rgba(37, 99, 235, 0.24);
+}
+
+.icon-circle-btn.tone-gold {
+  color: #B4690E;
+  background: linear-gradient(145deg, #FFFBF0, #F5E8CD);
+  border-color: rgba(223, 142, 20, 0.26);
+}
+
+.icon-circle-btn.tone-crimson {
+  color: var(--crimson);
+  background: linear-gradient(145deg, #FFF5F7, #FBE4EA);
+  border-color: rgba(225, 29, 72, 0.24);
+}
+
+.icon-circle-btn.tone-emerald {
+  color: #047857;
+  background: linear-gradient(145deg, #F0FDF7, #DCF7EA);
+  border-color: rgba(16, 185, 129, 0.26);
+}
+
+/* 跨 13 盟搜索结果行：左侧信息 + 右侧 3 个 32x32 圆形图标钮 */
+.alliance-member-item {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.alliance-member-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.alliance-member-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+/* 顶部部落 4 栏 + 兄弟部落合并工具栏 & 二三级紧凑分段 */
+.clan-top-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+
+.clan-top-toolbar .subtab-bar,
+.clan-top-toolbar .alliance-switcher-bar {
+  margin-bottom: 0;
+}
+
+.intel-mode-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.sub-segment-bar {
+  min-width: 0;
+}
+
+/* Bento 响应式双栏容器（< 1080px 单列，>= 1080px 双栏） */
+.overview-top-grid,
+.bento-overview-main,
+.bento-audit,
+.bento-village-profile,
+.bento-village-upgrade {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bento-sticky-side,
+.bento-main,
+.bento-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.upgrade-tiers-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 六王官方真头像墙（0 汉字，右下角数字角标 + 右上角升级小锤） */
+.hero-icon-wall {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.hero-icon-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #F8FAFE, #E2E9F4);
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: var(--shadow-out-sm);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  transition: transform 0.14s ease;
+}
+
+.hero-icon-tile:hover {
+  transform: translateY(-2px);
+}
+
+.hero-icon-tile.is-upgrading {
+  border-color: rgba(245, 158, 11, 0.7);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18), var(--shadow-out-sm);
+}
+
+.hero-icon-tile.is-empty {
+  opacity: 0.42;
+  filter: grayscale(0.9);
+}
+
+.hero-icon-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hero-lv-badge {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.84);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+.hero-upg-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FBBF24, #D97706);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.45);
+}
+
+/* 史诗 / 神话装备官方图标网格 */
+.equip-wall-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.equip-wall-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-soft);
+}
+
+.equip-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 7px;
+  width: 100%;
+}
+
+.equip-icon-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #F7F4FF, #E6DFF8);
+  border: 1.5px solid rgba(124, 58, 237, 0.28);
+  box-shadow: var(--shadow-out-sm);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.equip-icon-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.equip-icon-tile.is-mythic {
+  background: linear-gradient(145deg, #FFFBF0, #F7E2B2);
+  border-color: rgba(217, 119, 6, 0.58);
+  box-shadow: 0 0 0 1.5px rgba(245, 158, 11, 0.25), var(--shadow-out-sm);
+}
+
+.equip-icon-tile.is-dim {
+  background: linear-gradient(145deg, #EEF2F7, #E2E8F0);
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.equip-icon-tile.is-dim img {
+  filter: grayscale(0.88);
+  opacity: 0.45;
+}
+
+.equip-icon-tile.is-toggle {
+  cursor: pointer;
+}
+
+.equip-icon-tile.is-toggle:hover {
+  transform: translateY(-2px);
+}
+
+.equip-icon-tile.is-toggle.is-missing {
+  background: linear-gradient(145deg, #FFF1F3, #FADCE2);
+  border-color: rgba(225, 29, 72, 0.58);
+}
+
+.equip-icon-tile.is-toggle.is-missing img {
+  filter: grayscale(0.85);
+  opacity: 0.45;
+}
+
+.equip-lv-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  min-width: 20px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.84);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.equip-icon-tile.is-mythic .equip-lv-badge {
+  background: linear-gradient(135deg, #D97706, #B45309);
+}
+
+.equip-icon-tile.is-dim .equip-lv-badge {
+  background: rgba(100, 116, 139, 0.8);
+}
+
+.equip-miss-mark {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--crimson);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.equip-slash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    transparent 47%,
+    rgba(100, 116, 139, 0.3) 48%,
+    rgba(100, 116, 139, 0.3) 52%,
+    transparent 53%
+  );
+}
+
+.equip-fb-text {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--text-soft);
+  text-align: center;
+  line-height: 1.15;
+  padding: 2px;
+}
+
+.don-val-ok {
+  color: var(--emerald);
+  font-weight: 800;
+}
+
+.don-val-warn {
+  color: var(--crimson);
+  font-weight: 800;
+}
+
+/* ==================== PC >= 1024px 告别全宽大平铺 ==================== */
+@media (min-width: 1024px) {
+  .clan-top-toolbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+
+  .subtab-bar.subtab-compact-pc {
+    display: inline-flex;
+    width: fit-content;
+    max-width: 100%;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .subtab-bar.subtab-compact-pc .subtab-btn {
+    width: auto;
+    min-width: 84px;
+    padding: 7px 14px;
+  }
+
+  .clan-top-toolbar .alliance-switcher-bar {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 450px;
+    padding: 6px 10px;
+  }
+
+  .clan-top-toolbar .alliance-clan-select {
+    width: auto;
+    min-width: 200px;
+    max-width: 265px;
+    height: 34px;
+  }
+
+  .intel-mode-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .sub-segment-bar {
+    width: fit-content;
+    max-width: 100%;
+    padding: 5px 6px;
+  }
+
+  .sub-segment-bar .seg-switch {
+    display: inline-flex;
+    width: auto;
+    gap: 5px;
+    padding: 4px;
+  }
+
+  .sub-segment-bar .seg-btn {
+    width: auto;
+    min-width: 88px;
+    padding: 6px 14px;
+  }
+}
+
+/* ==================== PC >= 1080px 双栏 Bento 看板 ==================== */
+@media (min-width: 1080px) {
+  .overview-top-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .bento-overview-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .bento-audit {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .bento-village-profile {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+    gap: 14px;
+    align-items: start;
+    max-width: none;
+  }
+
+  .bento-village-upgrade {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    max-width: none;
+  }
+
+  .bento-sticky-side {
+    position: sticky;
+    top: 16px;
+  }
+
+  .bento-sticky-side .form-grid-2,
+  .bento-sticky-side .form-grid-3 {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .bento-sticky-side .input-row-stack {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .bento-sticky-side .input-row-inline {
+    grid-template-columns: minmax(0, 1fr) 92px;
+  }
+
+  .upgrade-tiers-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .upgrade-tiers-grid > .tier-block:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .top-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .top-th-btn {
+    height: 34px;
+    padding: 0 9px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .panel-head {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-icon-wall {
+    gap: 5px;
+  }
+
+  .hero-icon-tile {
+    border-radius: 11px;
+  }
+
+  .hero-lv-badge {
+    min-width: 18px;
+    height: 15px;
+    padding: 0 3px;
+    font-size: 9.5px;
+    line-height: 15px;
+    right: 2px;
+    bottom: 2px;
+  }
+
+  .hero-upg-badge {
+    width: 15px;
+    height: 15px;
+    top: 2px;
+    right: 2px;
+  }
+
+  .equip-icon-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .equip-icon-tile {
+    border-radius: 10px;
+    padding: 3px;
+  }
+
+  .equip-lv-badge {
+    min-width: 17px;
+    height: 14px;
+    padding: 0 3px;
+    font-size: 9px;
+    line-height: 14px;
   }
 }
