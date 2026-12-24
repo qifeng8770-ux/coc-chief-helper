@@ -4,26 +4,26 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-4';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-4';
+} from './data/game-data.js?v=20261224-5';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-5';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson
-} from './core/village-parser.js?v=20261224-4';
+} from './core/village-parser.js?v=20261224-5';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-4';
+} from './core/zap-quake.js?v=20261224-5';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-4';
-import { parseShareLink } from './core/link-parser.js?v=20261224-4';
+} from './core/upgrade-advisor.js?v=20261224-5';
+import { parseShareLink } from './core/link-parser.js?v=20261224-5';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -35,7 +35,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-4';
+} from './core/coc-calculators.js?v=20261224-5';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -68,8 +68,8 @@ import {
   parseDonationImportText,
   analyzeDonations,
   formatDonationReportText
-} from './core/clan-intel.js?v=20261224-4';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-4';
+} from './core/clan-intel.js?v=20261224-5';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-5';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -5901,23 +5901,31 @@ async function handleImportDonationsFromWar() {
     if (plans.length === 0) {
       throw new Error('未在最新部落战中提取到成员');
     }
-    const existingTags = new Set(state.donationRecords.map((r) => normalizeTag(r.tag)).filter(Boolean));
-    let added = 0;
-    for (const m of plans) {
-      if (m.memberTag && existingTags.has(m.memberTag)) continue;
-      state.donationRecords.push({
-        id: `don_${Date.now()}_${added}_${m.pos}`,
-        tag: m.memberTag,
-        name: m.memberName,
-        donated: 0,
-        received: 0,
-        note: ''
-      });
-      if (m.memberTag) existingTags.add(m.memberTag);
-      added += 1;
+    const existingByTag = new Map();
+    for (const r of state.donationRecords) {
+      const norm = normalizeTag(r.tag);
+      if (norm) existingByTag.set(norm, r);
     }
+    const baseTs = Date.now();
+    const seenTags = new Set();
+    const nextRecords = [];
+    for (const m of plans) {
+      const norm = normalizeTag(m.memberTag || '');
+      if (norm && seenTags.has(norm)) continue;
+      if (norm) seenTags.add(norm);
+      const prev = norm ? existingByTag.get(norm) : null;
+      nextRecords.push({
+        id: prev?.id || `don_${baseTs}_${nextRecords.length}_${m.pos}`,
+        tag: norm,
+        name: m.memberName,
+        donated: prev ? prev.donated : 0,
+        received: prev ? prev.received : 0,
+        note: prev ? prev.note : ''
+      });
+    }
+    state.donationRecords = nextRecords;
     persistState();
-    showToast(`已载入 ${added} 位部落成员到捐兵台账`);
+    showToast(`已载入当前部落 ${nextRecords.length} 位成员到自定义台账`);
   } catch (err) {
     showToast(err.message || '载入成员失败');
   } finally {
