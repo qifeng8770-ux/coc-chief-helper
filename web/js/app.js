@@ -3111,8 +3111,8 @@ function renderClanSpySubtab() {
                           </div>
                           <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
                             <span class="pill pill-muted">风险 ${r.score}</span>
-                            <button type="button" class="neu-pill-btn" style="color:var(--crimson)" data-quick-blacklist-tag="${escapeHtml(r.playerTag)}" data-quick-blacklist-name="${escapeHtml(r.playerName || r.playerTag)}" data-quick-blacklist-cat="间谍嫌疑" data-quick-blacklist-reason="${escapeHtml(r.reasons[0] || '查间谍标记')}">
-                              ${isBlacklisted ? '已拉黑' : '拉黑'}
+                            <button type="button" class="neu-pill-btn" style="color:${isBlacklisted ? 'var(--text-soft)' : 'var(--crimson)'}" data-quick-blacklist-tag="${escapeHtml(r.playerTag)}" data-quick-blacklist-name="${escapeHtml(r.playerName || r.playerTag)}" data-quick-blacklist-cat="间谍嫌疑" data-quick-blacklist-reason="${escapeHtml(r.reasons[0] || '查间谍标记')}">
+                              ${isBlacklisted ? '取消拉黑' : '拉黑'}
                             </button>
                           </div>
                         </div>
@@ -5350,8 +5350,8 @@ function renderClanRecruitSubtab() {
                     </div>
                     ${
                       profTag
-                        ? `<button type="button" class="neu-pill-btn" style="color:var(--crimson)" data-quick-blacklist-tag="${escapeHtml(profTag)}" data-quick-blacklist-name="${escapeHtml(prof.playerName || profTag)}" data-quick-blacklist-cat="其他违规" data-quick-blacklist-reason="${escapeHtml(prof.verdict)}">
-                             ${blHit ? '已拉黑' : '拉黑'}
+                        ? `<button type="button" class="neu-pill-btn" style="color:${blHit ? 'var(--text-soft)' : 'var(--crimson)'}" data-quick-blacklist-tag="${escapeHtml(profTag)}" data-quick-blacklist-name="${escapeHtml(prof.playerName || profTag)}" data-quick-blacklist-cat="其他违规" data-quick-blacklist-reason="${escapeHtml(prof.verdict)}">
+                             ${blHit ? '取消拉黑' : '拉黑'}
                            </button>`
                         : ''
                     }
@@ -7698,6 +7698,18 @@ function addBlacklistEntry({ tag, name = '', category = BLACKLIST_CATEGORIES[0],
   return true;
 }
 
+function removeBlacklistByTag(tag) {
+  const norm = normalizeTag(tag);
+  if (!norm) return false;
+  const before = state.blacklist.length;
+  state.blacklist = state.blacklist.filter((b) => normalizeTag(b.tag) !== norm);
+  if (state.blacklist.length === before) return false;
+  recomputeSpyResultsWithBlacklist();
+  persistState();
+  showToast(`已将 ${norm} 移出黑名单`);
+  return true;
+}
+
 async function handleAutoDetectOpponent() {
   const ownTag = normalizeTag(state.clanTag);
   if (!ownTag) {
@@ -9129,12 +9141,18 @@ document.addEventListener('click', (e) => {
 
   const quickBlBtn = e.target.closest('[data-quick-blacklist-tag]');
   if (quickBlBtn) {
-    addBlacklistEntry({
-      tag: quickBlBtn.dataset.quickBlacklistTag,
-      name: quickBlBtn.dataset.quickBlacklistName,
-      category: quickBlBtn.dataset.quickBlacklistCat,
-      reason: quickBlBtn.dataset.quickBlacklistReason
-    });
+    const blTag = normalizeTag(quickBlBtn.dataset.quickBlacklistTag);
+    const alreadyInBl = blTag && state.blacklist.some((b) => normalizeTag(b.tag) === blTag);
+    if (alreadyInBl) {
+      removeBlacklistByTag(blTag);
+    } else {
+      addBlacklistEntry({
+        tag: quickBlBtn.dataset.quickBlacklistTag,
+        name: quickBlBtn.dataset.quickBlacklistName,
+        category: quickBlBtn.dataset.quickBlacklistCat,
+        reason: quickBlBtn.dataset.quickBlacklistReason
+      });
+    }
     renderCurrentView();
     return;
   }
