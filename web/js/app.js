@@ -4,26 +4,26 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-5';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-5';
+} from './data/game-data.js?v=20261224-6';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-6';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson
-} from './core/village-parser.js?v=20261224-5';
+} from './core/village-parser.js?v=20261224-6';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-5';
+} from './core/zap-quake.js?v=20261224-6';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-5';
-import { parseShareLink } from './core/link-parser.js?v=20261224-5';
+} from './core/upgrade-advisor.js?v=20261224-6';
+import { parseShareLink } from './core/link-parser.js?v=20261224-6';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -35,7 +35,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-5';
+} from './core/coc-calculators.js?v=20261224-6';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -68,8 +68,8 @@ import {
   parseDonationImportText,
   analyzeDonations,
   formatDonationReportText
-} from './core/clan-intel.js?v=20261224-5';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-5';
+} from './core/clan-intel.js?v=20261224-6';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-6';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -3355,49 +3355,52 @@ function renderAllianceLiveWarAndRaidBlock() {
     const updText = formatAllianceUpdatedAt(live.updatedAt);
 
     parts.push(`
-      <div class="neu-card panel-card">
-        <div class="panel-head">
-          <div style="min-width:0">
-            <h3 class="panel-title">兄弟部落实时战况 · ${escapeHtml(clanLive.name || clanLive.tag)}</h3>
-            <div style="font-size:11.5px;color:var(--text-muted)">${cw.teamSize}v${cw.teamSize} · 云端更新于 ${escapeHtml(updText)}</div>
+      <details class="neu-card compact-collapse" ${!isPrep ? 'open' : ''}>
+        <summary class="compact-collapse-summary">
+          <div class="compact-summary-left">
+            <span class="pill ${isPrep ? 'pill-gold' : 'pill-crimson'}">${isPrep ? '准备日' : '战斗日'}</span>
+            <strong class="compact-summary-title">${cw.teamSize}v${cw.teamSize} · ${cw.clan?.stars ?? 0}★ : ${cw.opponent?.stars ?? 0}★</strong>
+            <span class="compact-summary-meta">vs ${escapeHtml(cw.opponent?.name || '对手')}</span>
           </div>
-          <span class="pill ${isPrep ? 'pill-gold' : 'pill-crimson'}">${isPrep ? '准备日' : '战斗日直播'}</span>
-        </div>
+          <span class="compact-summary-arrow">▾</span>
+        </summary>
+        <div class="compact-collapse-body">
+          <div style="font-size:11px;color:var(--text-muted)">云端更新于 ${escapeHtml(updText)}</div>
+          <div class="neu-inset live-war-vs-grid">
+            <div class="live-war-side">
+              <span class="live-war-clan-name">${escapeHtml(cw.clan?.name || clanLive.name || '我方')}</span>
+              <span class="live-war-score-big">${cw.clan?.stars ?? 0}★</span>
+              <span class="live-war-meta-line">${cw.clan?.destructionPercentage ?? 0}% · 剩 ${cw.clan?.remainingAttacks ?? 0}/${cw.totalPossibleAttacks ?? 0} 刀</span>
+            </div>
+            <span class="live-war-vs-badge">VS</span>
+            <div class="live-war-side opponent">
+              <span class="live-war-clan-name">${escapeHtml(cw.opponent?.name || '对手')}</span>
+              <span class="live-war-score-big">${cw.opponent?.stars ?? 0}★</span>
+              <span class="live-war-meta-line">${cw.opponent?.destructionPercentage ?? 0}% · 已出 ${cw.opponent?.attacks ?? 0} 刀</span>
+            </div>
+          </div>
 
-        <div class="neu-inset live-war-vs-grid">
-          <div class="live-war-side">
-            <span class="live-war-clan-name">${escapeHtml(cw.clan?.name || clanLive.name || '我方')}</span>
-            <span class="live-war-score-big">${cw.clan?.stars ?? 0}★</span>
-            <span class="live-war-meta-line">${cw.clan?.destructionPercentage ?? 0}% · 剩 ${cw.clan?.remainingAttacks ?? 0}/${cw.totalPossibleAttacks ?? 0} 刀</span>
-          </div>
-          <span class="live-war-vs-badge">VS</span>
-          <div class="live-war-side opponent">
-            <span class="live-war-clan-name">${escapeHtml(cw.opponent?.name || '对手')}</span>
-            <span class="live-war-score-big">${cw.opponent?.stars ?? 0}★</span>
-            <span class="live-war-meta-line">${cw.opponent?.destructionPercentage ?? 0}% · 已出 ${cw.opponent?.attacks ?? 0} 刀</span>
-          </div>
+          ${
+            !isPrep && unattacked.length > 0
+              ? `<div class="unattacked-box">
+                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                     <strong style="font-size:12.5px;color:var(--crimson)">尚未出完刀（${unattacked.length} 人）</strong>
+                     <button type="button" class="neu-pill-btn" id="btnCopyLiveWarRemind" style="padding:4px 12px;font-size:12px;color:var(--crimson)">一键复制催刀</button>
+                   </div>
+                   <div class="unattacked-chips">
+                     ${unattacked
+                       .map(
+                         (m) => `<span class="pill pill-crimson">#${escapeHtml(m.mapPosition)} ${escapeHtml(m.name)} · 剩${escapeHtml(m.attacksRemaining)}刀</span>`
+                       )
+                       .join('')}
+                   </div>
+                 </div>`
+              : !isPrep
+                ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="pill pill-emerald">✓ 全员已出完刀</span></div>'
+                : ''
+          }
         </div>
-
-        ${
-          !isPrep && unattacked.length > 0
-            ? `<div class="unattacked-box">
-                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                   <strong style="font-size:12.5px;color:var(--crimson)">尚未出完刀（${unattacked.length} 人）</strong>
-                   <button type="button" class="neu-pill-btn" id="btnCopyLiveWarRemind" style="padding:4px 12px;font-size:12px;color:var(--crimson)">一键复制催刀</button>
-                 </div>
-                 <div class="unattacked-chips">
-                   ${unattacked
-                     .map(
-                       (m) => `<span class="pill pill-crimson">#${escapeHtml(m.mapPosition)} ${escapeHtml(m.name)} · 剩${escapeHtml(m.attacksRemaining)}刀</span>`
-                     )
-                     .join('')}
-                 </div>
-               </div>`
-            : !isPrep
-              ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="pill pill-emerald">✓ 全员已出完刀</span></div>'
-              : ''
-        }
-      </div>
+      </details>
     `);
   }
 
@@ -3411,73 +3414,75 @@ function renderAllianceLiveWarAndRaidBlock() {
     const isOngoing = rw.state === 'ongoing';
 
     parts.push(`
-      <div class="neu-card panel-card">
-        <div class="panel-head">
-          <div style="min-width:0">
-            <h3 class="panel-title">周末都城突袭 6 刀 · ${escapeHtml(clanLive.name || clanLive.tag)}</h3>
-            <div style="font-size:11.5px;color:var(--text-muted)">${rw.participantCount || raidRows.length} 人参战 · ${rw.unfinishedCount > 0 ? `未打完 ${rw.unfinishedCount} 人` : '参战全员满勤'}</div>
+      <details class="neu-card compact-collapse" ${isOngoing ? 'open' : ''}>
+        <summary class="compact-collapse-summary">
+          <div class="compact-summary-left">
+            <span class="pill ${isOngoing ? 'pill-gold' : 'pill-muted'}">${isOngoing ? '突袭中' : '周末都城'}</span>
+            <strong class="compact-summary-title">预估 ${Number(rw.estimatedMedals || 0).toLocaleString()} 奖章</strong>
+            <span class="compact-summary-meta">${rw.unfinishedCount > 0 ? `未满6刀 ${rw.unfinishedCount}人` : `${rw.participantCount || raidRows.length}人满勤`}</span>
           </div>
-          <span class="pill ${isOngoing ? 'pill-gold' : 'pill-muted'}">${isOngoing ? '突袭进行中' : '最近一期'}</span>
+          <span class="compact-summary-arrow">▾</span>
+        </summary>
+        <div class="compact-collapse-body">
+          <div class="stat-grid-3">
+            <div class="neu-card-sm stat-tile">
+              <span class="stat-tile-label">总掠夺都城币</span>
+              <span class="stat-tile-val" style="color:var(--gold)">${Number(rw.capitalTotalLoot || 0).toLocaleString()}</span>
+              <span class="stat-tile-sub">摧毁 ${rw.enemyDistrictsDestroyed || 0} 卫城</span>
+            </div>
+            <div class="neu-card-sm stat-tile">
+              <span class="stat-tile-label">总出刀数</span>
+              <span class="stat-tile-val" style="color:var(--sapphire)">${rw.totalAttacks || 0} 刀</span>
+              <span class="stat-tile-sub">${rw.unfinishedCount > 0 ? `缺 ${rw.unfinishedCount} 人未满` : '满勤 0 缺刀'}</span>
+            </div>
+            <div class="neu-card-sm stat-tile">
+              <span class="stat-tile-label">预估突袭奖章</span>
+              <span class="stat-tile-val" style="color:var(--emerald)">${Number(rw.estimatedMedals || 0).toLocaleString()}</span>
+              <span class="stat-tile-sub">攻${rw.offensiveReward || 0}×6 + 防${rw.defensiveReward || 0}</span>
+            </div>
+          </div>
+
+          ${
+            raidRows.length > 0
+              ? `<div class="pro-table-wrap" style="max-height:min(42vh, 320px)">
+                   <table class="pro-data-table" aria-label="周末都城突袭成员出刀明细表">
+                     <thead>
+                       <tr>
+                         <th class="col-sticky"># / 成员</th>
+                         <th>已打/上限</th>
+                         <th>剩余刀</th>
+                         <th>掠夺都城币</th>
+                       </tr>
+                     </thead>
+                     <tbody>
+                       ${raidRows
+                         .map(
+                           (m, idx) => `
+                           <tr>
+                             <td class="col-sticky">
+                               <div class="tbl-player-cell">
+                                 <span class="tbl-rank">${idx + 1}</span>
+                                 <span class="tbl-player-name" title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</span>
+                               </div>
+                             </td>
+                             <td>${m.attacks}/${m.totalAttackLimit}</td>
+                             <td><span class="pill ${m.remainingAttacks > 0 ? 'pill-crimson' : 'pill-emerald'}">${m.remainingAttacks > 0 ? `剩 ${m.remainingAttacks} 刀` : '满刀'}</span></td>
+                             <td><strong>${Number(m.capitalResourcesLooted || 0).toLocaleString()}</strong></td>
+                           </tr>
+                         `
+                         )
+                         .join('')}
+                     </tbody>
+                   </table>
+                 </div>`
+              : ''
+          }
+
+          <button type="button" class="neu-btn neu-btn-gold btn-full" id="btnCopyRaidRemind">
+            一键复制都城催刀榜
+          </button>
         </div>
-
-        <div class="stat-grid-3">
-          <div class="neu-card-sm stat-tile">
-            <span class="stat-tile-label">总掠夺都城币</span>
-            <span class="stat-tile-val" style="color:var(--gold)">${Number(rw.capitalTotalLoot || 0).toLocaleString()}</span>
-            <span class="stat-tile-sub">摧毁 ${rw.enemyDistrictsDestroyed || 0} 卫城</span>
-          </div>
-          <div class="neu-card-sm stat-tile">
-            <span class="stat-tile-label">总出刀数</span>
-            <span class="stat-tile-val" style="color:var(--sapphire)">${rw.totalAttacks || 0} 刀</span>
-            <span class="stat-tile-sub">${rw.unfinishedCount > 0 ? `缺 ${rw.unfinishedCount} 人未满` : '满勤 0 缺刀'}</span>
-          </div>
-          <div class="neu-card-sm stat-tile">
-            <span class="stat-tile-label">预估突袭奖章</span>
-            <span class="stat-tile-val" style="color:var(--emerald)">${Number(rw.estimatedMedals || 0).toLocaleString()}</span>
-            <span class="stat-tile-sub">攻${rw.offensiveReward || 0}×6 + 防${rw.defensiveReward || 0}</span>
-          </div>
-        </div>
-
-        ${
-          raidRows.length > 0
-            ? `<div class="pro-table-wrap" style="max-height:min(42vh, 320px)">
-                 <table class="pro-data-table" aria-label="周末都城突袭成员出刀明细表">
-                   <thead>
-                     <tr>
-                       <th class="col-sticky"># / 成员</th>
-                       <th>已打/上限</th>
-                       <th>剩余刀</th>
-                       <th>掠夺都城币</th>
-                     </tr>
-                   </thead>
-                   <tbody>
-                     ${raidRows
-                       .map(
-                         (m, idx) => `
-                         <tr>
-                           <td class="col-sticky">
-                             <div class="tbl-player-cell">
-                               <span class="tbl-rank">${idx + 1}</span>
-                               <span class="tbl-player-name" title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</span>
-                             </div>
-                           </td>
-                           <td>${m.attacks}/${m.totalAttackLimit}</td>
-                           <td><span class="pill ${m.remainingAttacks > 0 ? 'pill-crimson' : 'pill-emerald'}">${m.remainingAttacks > 0 ? `剩 ${m.remainingAttacks} 刀` : '满刀'}</span></td>
-                           <td><strong>${Number(m.capitalResourcesLooted || 0).toLocaleString()}</strong></td>
-                         </tr>
-                       `
-                       )
-                       .join('')}
-                   </tbody>
-                 </table>
-               </div>`
-            : ''
-        }
-
-        <button type="button" class="neu-btn neu-btn-gold btn-full" id="btnCopyRaidRemind">
-          一键复制都城催刀榜
-        </button>
-      </div>
+      </details>
     `);
   }
 
@@ -3718,71 +3723,73 @@ function renderClanWarSubtab() {
 
       ${
         !isCombined && warCards.length > 0
-          ? `<div class="neu-card panel-card">
-               <div class="panel-head">
-                 <h3 class="panel-title">近期${isCwl ? ' CWL 联赛' : '普通部落战'}对阵记录</h3>
-                 <span class="pill pill-muted">共 ${warCards.length} ${isCwl ? '轮' : '场'}</span>
+          ? `<details class="neu-card compact-collapse">
+               <summary class="compact-collapse-summary">
+                 <div class="compact-summary-left">
+                   <strong class="compact-summary-title">近期${isCwl ? ' CWL 联赛' : '普通部落战'}对阵记录</strong>
+                   <span class="pill pill-muted">共 ${warCards.length} ${isCwl ? '轮' : '场'}</span>
+                 </div>
+                 <span class="compact-summary-arrow">▾</span>
+               </summary>
+               <div class="compact-collapse-body">
+                 <div class="war-cards-grid">
+                   ${visibleWarCards
+                     .map(
+                       (w) => `
+                       <div class="neu-card-sm war-history-card ${w.result}">
+                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                           <span class="pill ${w.result === 'win' ? 'pill-emerald' : w.result === 'loss' ? 'pill-crimson' : 'pill-gold'}">${escapeHtml(w.resultLabel)} · ${w.teamSize}v${w.teamSize}</span>
+                           <span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(w.dateText)}</span>
+                         </div>
+                         <div style="font-size:13.5px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                           vs ${escapeHtml(w.opponentName)}
+                         </div>
+                         <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-soft)">
+                           <strong>${w.ownStars}★ (${w.ownDestruction}%)</strong>
+                           <span>:</span>
+                           <span>${w.opponentStars}★ (${w.opponentDestruction}%)</span>
+                         </div>
+                       </div>
+                     `
+                     )
+                     .join('')}
+                 </div>
+                 ${
+                   warCards.length > 6
+                     ? `<div class="war-cards-toggle-row">
+                          <button type="button" class="neu-pill-btn" id="btnToggleAllWarCards">
+                            ${it.warShowAllCards ? '收起至前 6 场 ▴' : `展开全部 ${warCards.length} ${isCwl ? '轮' : '场'} ▾`}
+                          </button>
+                        </div>`
+                     : ''
+                 }
                </div>
-               <div class="war-cards-grid">
-                 ${visibleWarCards
-                   .map(
-                     (w) => `
-                     <div class="neu-card-sm war-history-card ${w.result}">
-                       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                         <span class="pill ${w.result === 'win' ? 'pill-emerald' : w.result === 'loss' ? 'pill-crimson' : 'pill-gold'}">${escapeHtml(w.resultLabel)} · ${w.teamSize}v${w.teamSize}</span>
-                         <span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(w.dateText)}</span>
-                       </div>
-                       <div style="font-size:13.5px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-                         vs ${escapeHtml(w.opponentName)}
-                       </div>
-                       <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-soft)">
-                         <strong>${w.ownStars}★ (${w.ownDestruction}%)</strong>
-                         <span>:</span>
-                         <span>${w.opponentStars}★ (${w.opponentDestruction}%)</span>
-                       </div>
-                     </div>
-                   `
-                   )
-                   .join('')}
-               </div>
-               ${
-                 warCards.length > 6
-                   ? `<div class="war-cards-toggle-row">
-                        <button type="button" class="neu-pill-btn" id="btnToggleAllWarCards">
-                          ${it.warShowAllCards ? '收起至前 6 场 ▴' : `展开全部 ${warCards.length} ${isCwl ? '轮' : '场'} ▾`}
-                        </button>
-                      </div>`
-                   : ''
-               }
-             </div>`
+             </details>`
           : ''
       }
     `;
   } else {
     reportBodyHtml =
-      '<div class="neu-card empty-box" style="padding:36px 20px"><div class="empty-title">输入部落标签，一键生成普通战 / CWL 联赛双表专业战报</div><div>自动切分 2 刀普通战与 1 刀联赛轮次，提供 14 列冻结首列大表格与一键导出 8 工作表标准 Excel (.xlsx)。</div></div>';
+      '<div class="neu-card empty-box" style="padding:28px 16px"><div class="empty-title">切换上方兄弟部落或输入标签，一键生成战报</div><div>自动分离普通战与 CWL 联赛，支持双向冻结大表格与 8 表 Excel 导出。</div></div>';
   }
 
   return `
     <div class="intel-stack">
-      ${renderAllianceLiveWarAndRaidBlock()}
-
-      <div class="neu-card panel-card">
-        <div class="panel-head">
-          <h3 class="panel-title">部落战 & CWL 联赛专业报表</h3>
-        </div>
-        <div class="input-row-stack">
-          <input class="neu-inset text-input" id="warClanTagInput" placeholder="输入自家或对手部落标签，例如 #2RUUUJ8JJ" value="${escapeHtml(it.warSearchTag || state.clanTag)}" />
+      <div class="neu-card compact-search-bar">
+        <div class="input-row-inline">
+          <input class="neu-inset text-input" id="warClanTagInput" placeholder="输入其他部落 #标签，例如 #2RUUUJ8JJ" value="${escapeHtml(it.warSearchTag || state.clanTag)}" />
           <button type="button" class="neu-btn neu-btn-gold" id="btnFetchClanWar" ${it.warLoading ? 'disabled' : ''}>
-            ${it.warLoading ? '拉取中...' : '拉取战绩 & 联赛报表'}
+            ${it.warLoading ? '拉取中...' : '拉取战报'}
           </button>
         </div>
         ${it.warError ? `<div class="error-banner">${escapeHtml(it.warError)}</div>` : ''}
       </div>
 
+      ${renderAllianceLiveWarAndRaidBlock()}
+
       ${reportBodyHtml}
 
-      ${cwl ? renderCwlArchiveCard(cwl) : ''}
+      ${cwl && (!hasReport || it.warMode === 'cwl') ? renderCwlArchiveCard(cwl) : ''}
     </div>
   `;
 }
@@ -4318,10 +4325,13 @@ function renderClanDonationsSubtab() {
       <div class="neu-card panel-card">
         <div class="panel-head">
           <div style="min-width:0">
-            <h3 class="panel-title">官方云端实时捐兵榜 · ${escapeHtml(clanLive.name || clanLive.tag)}</h3>
-            <div style="font-size:12px;color:var(--text-muted)">每 2 小时自动同步 · 更新于 ${escapeHtml(updText)}</div>
+            <h3 class="panel-title">官方实时捐兵 · ${escapeHtml(clanLive.name || clanLive.tag)}</h3>
+            <div style="font-size:11.5px;color:var(--text-muted)">每 2 小时自动同步 · ${escapeHtml(updText)} · ${members.length} 人</div>
           </div>
-          <span class="pill pill-emerald">${members.length} 人</span>
+          <label class="live-goal-pill">
+            <span>达标</span>
+            <input type="number" class="mini-input live-goal-input" id="donationGoalInput" min="0" step="50" value="${state.donationMinGoal}" />
+          </label>
         </div>
 
         <div class="stat-grid-3">
@@ -4393,75 +4403,96 @@ function renderClanDonationsSubtab() {
     `;
   }
 
+  const customLedgerInnerHtml = `
+    <div class="panel-head">
+      <h3 class="panel-title">本地自定义台账</h3>
+      ${state.donationRecords.length > 0 ? '<button type="button" class="neu-pill-btn panel-clear-btn" id="btnClearDonRecords">清空</button>' : ''}
+    </div>
+
+    ${
+      !hasLiveMembers
+        ? `<div class="neu-inset goal-inline-bar">
+             <span style="font-size:12.5px;font-weight:700;color:var(--text-soft)">本月捐兵达标线</span>
+             <input type="number" class="mini-input" style="width:96px;font-weight:700;text-align:center" id="donationGoalInput" min="0" step="50" value="${state.donationMinGoal}" />
+           </div>`
+        : ''
+    }
+
+    <div id="donationKpiSlot">${kpiHtml}</div>
+
+    <div class="btn-grid-2">
+      <button type="button" class="neu-btn neu-btn-sapphire" id="btnImportDonFromWar" ${it.donImportingWar ? 'disabled' : ''}>
+        ${it.donImportingWar ? '载入中...' : '从部落战载入全员'}
+      </button>
+      <button type="button" class="neu-btn" id="btnToggleDonImport">${it.showDonBatchBox ? '收起批量导入' : '批量粘贴导入'}</button>
+      <button type="button" class="neu-btn" id="btnAddDonRow">+ 手动添加成员</button>
+      <button type="button" class="neu-btn neu-btn-gold" id="btnCopyDonReport">复制捐兵红黑榜</button>
+    </div>
+
+    ${
+      it.showDonBatchBox
+        ? `<div class="neu-inset" style="padding:10px;display:flex;flex-direction:column;gap:8px">
+             <div style="font-size:12px;color:var(--text-soft)">每行一条，支持 <code>昵称 捐兵 收兵</code>、<code>#标签 昵称 捐兵 收兵</code> 或逗号/Tab 分隔：</div>
+             <textarea class="neu-card-sm json-textarea" style="min-height:84px;background:#F4F7FC" id="donBatchInput" placeholder="阿强 1800 900&#10;#QCLJJRU08 小明 120 1400&#10;副首领,2500,600">${escapeHtml(it.donBatchDraft)}</textarea>
+             <button type="button" class="neu-btn neu-btn-sapphire btn-full" id="btnApplyDonBatch">识别并追加到捐兵台账</button>
+           </div>`
+        : ''
+    }
+
+    ${
+      analysis.rows.length === 0
+        ? '<div class="empty-box" style="padding:20px 12px"><div class="empty-title">暂无本地记录</div><div>需要手动调整或统计非兄弟部落时可在此录入。</div></div>'
+        : `<div class="member-list">
+             ${analysis.rows
+               .map((r) => {
+                 const badgeCls =
+                   r.status === 'qualified' ? 'pill-emerald' : r.status === 'warning' ? 'pill-crimson' : 'pill-gold';
+                 return `
+                   <div class="neu-card-sm donation-item">
+                     <div class="don-head">
+                       <input class="mini-input don-name-input" data-don-id="${escapeHtml(r.id)}" data-don-field="name" value="${escapeHtml(r.name)}" placeholder="昵称" />
+                       <span class="pill ${badgeCls} don-status-pill">${escapeHtml(r.statusLabel)}</span>
+                       <button type="button" class="neu-pill-btn don-del-btn" data-don-del="${escapeHtml(r.id)}">删</button>
+                     </div>
+                     <div class="don-metrics">
+                       <label class="don-num-field">
+                         <span class="don-num-prefix">捐</span>
+                         <input type="number" class="don-num-input" min="0" data-don-id="${escapeHtml(r.id)}" data-don-field="donated" value="${escapeHtml(toSafeInt(r.donated, 0, 10000000, 0))}" title="捐兵数" placeholder="0" />
+                       </label>
+                       <label class="don-num-field">
+                         <span class="don-num-prefix">收</span>
+                         <input type="number" class="don-num-input" min="0" data-don-id="${escapeHtml(r.id)}" data-don-field="received" value="${escapeHtml(toSafeInt(r.received, 0, 10000000, 0))}" title="收兵数" placeholder="0" />
+                       </label>
+                       <span class="pill pill-muted don-ratio-pill">比 ${escapeHtml(r.ratioLabel)}</span>
+                     </div>
+                   </div>
+                 `;
+               })
+               .join('')}
+           </div>`
+    }
+  `;
+
   return `
     <div class="intel-stack">
       ${allianceLiveDonationHtml}
 
-      <div class="neu-card panel-card">
-        <div class="panel-head">
-          <h3 class="panel-title">全员捐兵统计台账</h3>
-          ${state.donationRecords.length > 0 ? '<button type="button" class="neu-pill-btn panel-clear-btn" id="btnClearDonRecords">清空</button>' : ''}
-        </div>
-
-        <div class="neu-inset goal-inline-bar">
-          <span style="font-size:12.5px;font-weight:700;color:var(--text-soft)">本月捐兵达标线</span>
-          <input type="number" class="mini-input" style="width:96px;font-weight:700;text-align:center" id="donationGoalInput" min="0" step="50" value="${state.donationMinGoal}" />
-        </div>
-
-        <div id="donationKpiSlot">${kpiHtml}</div>
-
-        <div class="btn-grid-2">
-          <button type="button" class="neu-btn neu-btn-sapphire" id="btnImportDonFromWar" ${it.donImportingWar ? 'disabled' : ''}>
-            ${it.donImportingWar ? '载入中...' : '从部落战载入全员'}
-          </button>
-          <button type="button" class="neu-btn" id="btnToggleDonImport">${it.showDonBatchBox ? '收起批量导入' : '批量粘贴导入'}</button>
-          <button type="button" class="neu-btn" id="btnAddDonRow">+ 手动添加成员</button>
-          <button type="button" class="neu-btn neu-btn-gold" id="btnCopyDonReport">复制捐兵红黑榜</button>
-        </div>
-
-        ${
-          it.showDonBatchBox
-            ? `<div class="neu-inset" style="padding:12px;display:flex;flex-direction:column;gap:10px">
-                 <div style="font-size:12px;color:var(--text-soft)">每行一条，支持 <code>昵称 捐兵 收兵</code>、<code>#标签 昵称 捐兵 收兵</code> 或逗号/Tab 分隔：</div>
-                 <textarea class="neu-card-sm json-textarea" style="min-height:92px;background:#F4F7FC" id="donBatchInput" placeholder="阿强 1800 900&#10;#QCLJJRU08 小明 120 1400&#10;副首领,2500,600">${escapeHtml(it.donBatchDraft)}</textarea>
-                 <button type="button" class="neu-btn neu-btn-sapphire btn-full" id="btnApplyDonBatch">识别并追加到捐兵台账</button>
-               </div>`
-            : ''
-        }
-
-        ${
-          analysis.rows.length === 0
-            ? '<div class="empty-box" style="padding:28px 16px"><div class="empty-title">暂无捐兵台账记录</div><div>可一键从最新部落战载入全员名单，或直接批量粘贴群接龙文本。</div></div>'
-            : `<div class="member-list">
-                 ${analysis.rows
-                   .map((r) => {
-                     const badgeCls =
-                       r.status === 'qualified' ? 'pill-emerald' : r.status === 'warning' ? 'pill-crimson' : 'pill-gold';
-                     return `
-                       <div class="neu-card-sm donation-item">
-                         <div class="don-head">
-                           <input class="mini-input don-name-input" data-don-id="${escapeHtml(r.id)}" data-don-field="name" value="${escapeHtml(r.name)}" placeholder="昵称" />
-                           <span class="pill ${badgeCls} don-status-pill">${escapeHtml(r.statusLabel)}</span>
-                           <button type="button" class="neu-pill-btn don-del-btn" data-don-del="${escapeHtml(r.id)}">删</button>
-                         </div>
-                         <div class="don-metrics">
-                           <label class="don-num-field">
-                             <span class="don-num-prefix">捐</span>
-                             <input type="number" class="don-num-input" min="0" data-don-id="${escapeHtml(r.id)}" data-don-field="donated" value="${escapeHtml(toSafeInt(r.donated, 0, 10000000, 0))}" title="捐兵数" placeholder="0" />
-                           </label>
-                           <label class="don-num-field">
-                             <span class="don-num-prefix">收</span>
-                             <input type="number" class="don-num-input" min="0" data-don-id="${escapeHtml(r.id)}" data-don-field="received" value="${escapeHtml(toSafeInt(r.received, 0, 10000000, 0))}" title="收兵数" placeholder="0" />
-                           </label>
-                           <span class="pill pill-muted don-ratio-pill">比 ${escapeHtml(r.ratioLabel)}</span>
-                         </div>
-                       </div>
-                     `;
-                   })
-                   .join('')}
-               </div>`
-        }
-      </div>
+      ${
+        hasLiveMembers
+          ? `<details class="neu-card compact-collapse">
+               <summary class="compact-collapse-summary">
+                 <div class="compact-summary-left">
+                   <strong class="compact-summary-title">本地自定义 / 手工补录台账</strong>
+                   <span class="pill pill-muted">${state.donationRecords.length} 条</span>
+                 </div>
+                 <span class="compact-summary-arrow">▾</span>
+               </summary>
+               <div class="compact-collapse-body">
+                 ${customLedgerInnerHtml}
+               </div>
+             </details>`
+          : `<div class="neu-card panel-card">${customLedgerInnerHtml}</div>`
+      }
     </div>
   `;
 }
