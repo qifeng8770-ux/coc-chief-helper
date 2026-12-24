@@ -4,32 +4,32 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-12';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-12';
+} from './data/game-data.js?v=20261224-13';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-13';
 import {
   getHeroIcon,
   getEquipmentIcon,
   uiIcon
-} from './data/game-icons.js?v=20261224-12';
+} from './data/game-icons.js?v=20261224-13';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson,
   parseOfficialPlayerToVillage
-} from './core/village-parser.js?v=20261224-12';
+} from './core/village-parser.js?v=20261224-13';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-12';
+} from './core/zap-quake.js?v=20261224-13';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-12';
-import { parseShareLink } from './core/link-parser.js?v=20261224-12';
+} from './core/upgrade-advisor.js?v=20261224-13';
+import { parseShareLink } from './core/link-parser.js?v=20261224-13';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -41,7 +41,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-12';
+} from './core/coc-calculators.js?v=20261224-13';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -78,8 +78,8 @@ import {
   formatAllianceRecruitText,
   formatInactiveRadarText,
   searchAllianceMembers
-} from './core/clan-intel.js?v=20261224-12';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-12';
+} from './core/clan-intel.js?v=20261224-13';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-13';
 import {
   computeVillageProgress8D,
   createGrowthSnapshot,
@@ -87,12 +87,13 @@ import {
   extractCareerHighlights,
   evaluateHonorBadges,
   generateChiefTitle
-} from './core/personal-honors.js?v=20261224-12';
+} from './core/personal-honors.js?v=20261224-13';
 import {
+  POSTER_THEMES,
   buildPosterViewModel,
   renderHonorPosterToDataUrl,
   downloadPosterPng
-} from './core/honor-poster.js?v=20261224-12';
+} from './core/honor-poster.js?v=20261224-13';
 import {
   isCloudSyncConfigured,
   signUpWithEmailPassword,
@@ -104,7 +105,7 @@ import {
   pushGrowthSnapshot,
   fetchGrowthSnapshots,
   mergeLocalAndCloudState
-} from './core/cloud-sync.js?v=20261224-12';
+} from './core/cloud-sync.js?v=20261224-13';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -1231,6 +1232,7 @@ const state = {
     momentNoteDraft: '',
     posterDataUrl: '',
     posterFilename: '',
+    posterTheme: 'imax_obsidian',
     posterLoading: false,
     posterError: ''
   },
@@ -3253,19 +3255,19 @@ function renderWarBucketTable(members, { isCwl, hasLiveRoster, sortKey, sortDir 
         <thead>
           <tr>
             ${renderSortableTh('# / 玩家', 'name', sortKey, sortDir, 'col-sticky', '玩家昵称')}
-            ${renderSortableTh(recentColLabel, 'latestRounds', sortKey, sortDir, '', isCwl ? '当季上场轮次' : '近5场参战')}
+            ${renderSortableTh(isCwl ? '当季上场' : '近5场', 'latestRounds', sortKey, sortDir, '', isCwl ? '当季上场轮次' : '近5场参战')}
             ${renderSortableTh('参战', 'warsParticipated', sortKey, sortDir, '', '总参战场次')}
-            ${renderSortableTh('出/应', 'actualAttacks', sortKey, sortDir, '', '实际进攻/应出刀')}
-            ${renderSortableTh('漏', 'missedAttacks', sortKey, sortDir, '', '漏刀次数')}
-            ${renderSortableTh('★★★%', 'tripleRate', sortKey, sortDir, '', '三星次数与三星率')}
-            ${renderSortableTh('★★%', 'twoStarRate', sortKey, sortDir, '', '二星次数与二星率')}
-            ${renderSortableTh('★%', 'oneStarRate', sortKey, sortDir, '', '一星次数与一星率')}
-            ${renderSortableTh('0★%', 'zeroStarRate', sortKey, sortDir, '', '零星次数与零星率')}
-            ${renderSortableTh('均★', 'avgStars', sortKey, sortDir, '', '平均星数')}
-            ${renderSortableTh('真★', 'trueAvgStars', sortKey, sortDir, '', '真实均星（含漏刀）')}
-            ${renderSortableTh('防★', 'avgDefenseStars', sortKey, sortDir, '', '防守均星')}
-            ${renderSortableTh('±★', 'netStarDiff', sortKey, sortDir, '', '攻防星差')}
-            ${renderSortableTh('💥%', 'avgDestruction', sortKey, sortDir, '', '平均摧毁率')}
+            ${renderSortableTh('出刀/应打', 'actualAttacks', sortKey, sortDir, '', '实际进攻/应出刀')}
+            ${renderSortableTh('漏刀', 'missedAttacks', sortKey, sortDir, '', '漏刀次数')}
+            ${renderSortableTh('三星率', 'tripleRate', sortKey, sortDir, '', '三星次数与三星率')}
+            ${renderSortableTh('二星率', 'twoStarRate', sortKey, sortDir, '', '二星次数与二星率')}
+            ${renderSortableTh('一星率', 'oneStarRate', sortKey, sortDir, '', '一星次数与一星率')}
+            ${renderSortableTh('零星率', 'zeroStarRate', sortKey, sortDir, '', '零星次数与零星率')}
+            ${renderSortableTh('平均星', 'avgStars', sortKey, sortDir, '', '平均星数')}
+            ${renderSortableTh('真实均星', 'trueAvgStars', sortKey, sortDir, '', '真实均星（含漏刀）')}
+            ${renderSortableTh('防守均星', 'avgDefenseStars', sortKey, sortDir, '', '防守均星')}
+            ${renderSortableTh('攻防星差', 'netStarDiff', sortKey, sortDir, '', '攻防星差')}
+            ${renderSortableTh('摧毁率', 'avgDestruction', sortKey, sortDir, '', '平均摧毁率')}
           </tr>
         </thead>
         <tbody>
@@ -3321,19 +3323,19 @@ function renderCombinedTable(rows, { hasLiveRoster, sortKey, sortDir }) {
         <thead>
           <tr>
             ${renderSortableTh('# / 玩家', 'name', sortKey, sortDir, 'col-sticky', '玩家昵称')}
-            ${renderSortableTh('TH', 'th', sortKey, sortDir, 'col-center', '大本等级')}
-            ${renderSortableTh('态', 'inClan', sortKey, sortDir, 'col-center', '在部状态')}
-            ${renderSortableTh('普战', 'regWars', sortKey, sortDir, '', '普通战参战场次')}
-            ${renderSortableTh('普3★%', 'regTripleRate', sortKey, sortDir, '', '普通战三星率')}
-            ${renderSortableTh('普真★', 'regTrueAvgStars', sortKey, sortDir, '', '普通战真实均星')}
-            ${renderSortableTh('普±★', 'regNetDiff', sortKey, sortDir, '', '普通战攻防星差')}
+            ${renderSortableTh('大本', 'th', sortKey, sortDir, 'col-center', '大本等级')}
+            ${renderSortableTh('状态', 'inClan', sortKey, sortDir, 'col-center', '在部状态')}
+            ${renderSortableTh('普通战', 'regWars', sortKey, sortDir, '', '普通战参战场次')}
+            ${renderSortableTh('普三星%', 'regTripleRate', sortKey, sortDir, '', '普通战三星率')}
+            ${renderSortableTh('普真均星', 'regTrueAvgStars', sortKey, sortDir, '', '普通战真实均星')}
+            ${renderSortableTh('普星差', 'regNetDiff', sortKey, sortDir, '', '普通战攻防星差')}
             ${renderSortableTh('联赛', 'cwlWars', sortKey, sortDir, '', 'CWL 联赛参战轮次')}
             ${renderSortableTh('当季', 'cwlLatestRounds', sortKey, sortDir, '', '当季 CWL 上场轮次')}
-            ${renderSortableTh('联3★%', 'cwlTripleRate', sortKey, sortDir, '', '联赛三星率')}
-            ${renderSortableTh('联真★', 'cwlTrueAvgStars', sortKey, sortDir, '', '联赛真实均星')}
-            ${renderSortableTh('联±★', 'cwlNetDiff', sortKey, sortDir, '', '联赛攻防星差')}
-            ${renderSortableTh('综真★', 'overallTrueAvgStars', sortKey, sortDir, '', '综合真实均星')}
-            ${renderSortableTh('综±★', 'overallNetDiff', sortKey, sortDir, '', '综合攻防星差')}
+            ${renderSortableTh('联三星%', 'cwlTripleRate', sortKey, sortDir, '', '联赛三星率')}
+            ${renderSortableTh('联真均星', 'cwlTrueAvgStars', sortKey, sortDir, '', '联赛真实均星')}
+            ${renderSortableTh('联星差', 'cwlNetDiff', sortKey, sortDir, '', '联赛攻防星差')}
+            ${renderSortableTh('综真均星', 'overallTrueAvgStars', sortKey, sortDir, '', '综合真实均星')}
+            ${renderSortableTh('综星差', 'overallNetDiff', sortKey, sortDir, '', '综合攻防星差')}
           </tr>
         </thead>
         <tbody>
@@ -4446,12 +4448,12 @@ function renderClanOverviewSubtab() {
                        <thead>
                          <tr>
                            <th class="col-sticky" title="兄弟部落">部落</th>
-                           <th title="在部人数 / 招人空位">人数/+空</th>
-                           <th title="本季总捐兵">↑捐兵</th>
-                           <th title="当前连胜">🔥</th>
-                           <th title="实时部落战况">⚔️战况</th>
-                           <th title="周末都城预估奖章">🏅</th>
-                           <th title="7天低活跃/疑似死鱼">💤</th>
+                           <th title="在部人数 / 招人空位">人数/空位</th>
+                           <th title="本季总捐兵">总捐兵</th>
+                           <th title="当前连胜">连胜</th>
+                           <th title="实时部落战况">实时战况</th>
+                           <th title="周末都城预估奖章">都城奖章</th>
+                           <th title="7天低活跃/疑似死鱼">低活跃</th>
                          </tr>
                        </thead>
                        <tbody>
@@ -5591,11 +5593,11 @@ function renderClanDonationsSubtab() {
             <thead>
               <tr>
                 <th class="col-sticky" title="成员昵称">成员</th>
-                <th class="col-center" title="大本等级">TH</th>
-                <th title="本季捐兵（绿=达标 / 红=未达标）">↑</th>
-                <th title="本季收兵">↓</th>
-                <th title="捐收比">比</th>
-                <th title="当前奖杯数">🏆</th>
+                <th class="col-center" title="大本等级">大本</th>
+                <th title="本季捐兵（绿=达标 / 红=未达标）">捐兵</th>
+                <th title="本季收兵">收兵</th>
+                <th title="捐收比">捐收比</th>
+                <th title="当前奖杯数">奖杯</th>
               </tr>
             </thead>
             <tbody>
@@ -6605,6 +6607,65 @@ async function handleFetchHonorsHighlights() {
   }
 }
 
+async function renderHonorPosterInModal(themeId) {
+  const activeTheme = POSTER_THEMES.some((t) => t.id === themeId) ? themeId : 'imax_obsidian';
+  state.honors.posterTheme = activeTheme;
+
+  const posterReqSeq = ++state.honors.posterReqSeq;
+  const bundle = getHonorsComputedBundle();
+  const safeFileBase = `${bundle.normTag ? bundle.normTag.slice(1) : 'chief'}-${activeTheme}-poster.png`;
+  state.honors.posterLoading = true;
+  state.honors.posterError = '';
+  state.honors.posterDataUrl = '';
+  state.honors.posterFilename = safeFileBase;
+
+  document.querySelectorAll('[data-poster-theme]').forEach((btn) => {
+    btn.classList.toggle('active-gold', btn.dataset.posterTheme === activeTheme);
+  });
+
+  const stage = document.getElementById('honorPosterStage');
+  const dlBtn = document.getElementById('btnDownloadHonorPoster');
+  if (stage) {
+    stage.innerHTML = '<div style="font-size:13px;color:var(--text-muted)">正在渲染 1080×1440 电影风高清海报...</div>';
+  }
+  if (dlBtn) {
+    dlBtn.disabled = true;
+  }
+
+  try {
+    const vm = buildPosterViewModel({
+      profile: state.profile,
+      progress8D: bundle.progress8D,
+      highlights: bundle.highlights,
+      badges: bundle.badges,
+      titleInfo: bundle.titleInfo,
+      clanName: bundle.clanName,
+      officialPlayer: bundle.officialPlayer
+    });
+    const dataUrl = await renderHonorPosterToDataUrl(vm, { theme: activeTheme });
+    if (posterReqSeq !== state.honors.posterReqSeq) return;
+    state.honors.posterDataUrl = dataUrl;
+    state.honors.posterLoading = false;
+
+    const latestStage = document.getElementById('honorPosterStage');
+    const latestDlBtn = document.getElementById('btnDownloadHonorPoster');
+    if (latestStage) {
+      latestStage.innerHTML = `<img id="honorPosterImg" src="${escapeHtml(dataUrl)}" alt="首领荣誉战绩海报" />`;
+    }
+    if (latestDlBtn) {
+      latestDlBtn.disabled = false;
+    }
+  } catch (err) {
+    if (posterReqSeq !== state.honors.posterReqSeq) return;
+    state.honors.posterLoading = false;
+    state.honors.posterError = err?.message || '战绩海报渲染失败';
+    const latestStage = document.getElementById('honorPosterStage');
+    if (latestStage) {
+      latestStage.innerHTML = `<div style="font-size:13px;color:var(--crimson)">${escapeHtml(state.honors.posterError)}</div>`;
+    }
+  }
+}
+
 async function openHonorPosterModal() {
   state.openArmyModalId = null;
   const modal = document.getElementById('previewModal');
@@ -6612,23 +6673,22 @@ async function openHonorPosterModal() {
   body.classList.remove('modal-panel-wide', 'modal-panel-army');
   body.classList.add('modal-panel-poster');
 
-  const posterReqSeq = ++state.honors.posterReqSeq;
-  const bundle = getHonorsComputedBundle();
-  const safeFileBase = (bundle.normTag ? bundle.normTag.slice(1) : 'chief') + '-honor-poster.png';
-  state.honors.posterLoading = true;
-  state.honors.posterError = '';
-  state.honors.posterDataUrl = '';
-  state.honors.posterFilename = safeFileBase;
-
+  const activeTheme = state.honors.posterTheme || 'imax_obsidian';
   body.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
       <div style="display:flex;align-items:center;gap:8px;min-width:0">
-        <span class="pill pill-gold">1080×1440 高清战绩海报</span>
+        <span class="pill pill-gold">1080×1440 电影风战绩海报</span>
       </div>
       <button type="button" class="neu-pill-btn" id="btnCloseModal" style="padding:6px 14px;flex-shrink:0">关闭</button>
     </div>
+    <div class="poster-theme-bar" role="tablist" aria-label="切换海报风格">
+      ${POSTER_THEMES.map(
+        (t) =>
+          `<button type="button" class="poster-theme-btn ${t.id === activeTheme ? 'active-gold' : ''}" data-poster-theme="${escapeHtml(t.id)}" title="${escapeHtml(t.desc)}">${escapeHtml(t.label)}</button>`
+      ).join('')}
+    </div>
     <div class="neu-inset poster-preview-stage" id="honorPosterStage">
-      <div style="font-size:13px;color:var(--text-muted)">正在本地渲染高清 PNG 海报...</div>
+      <div style="font-size:13px;color:var(--text-muted)">正在渲染高清 PNG 海报...</div>
     </div>
     <div style="display:flex;gap:10px">
       <button type="button" class="neu-btn neu-btn-gold" style="flex:1" id="btnDownloadHonorPoster" disabled>
@@ -6642,38 +6702,7 @@ async function openHonorPosterModal() {
   body.scrollTop = 0;
   document.body.style.overflow = 'hidden';
 
-  try {
-    const vm = buildPosterViewModel({
-      profile: state.profile,
-      progress8D: bundle.progress8D,
-      highlights: bundle.highlights,
-      badges: bundle.badges,
-      titleInfo: bundle.titleInfo,
-      clanName: bundle.clanName,
-      officialPlayer: bundle.officialPlayer
-    });
-    const dataUrl = await renderHonorPosterToDataUrl(vm);
-    if (posterReqSeq !== state.honors.posterReqSeq) return;
-    state.honors.posterDataUrl = dataUrl;
-    state.honors.posterLoading = false;
-
-    const stage = document.getElementById('honorPosterStage');
-    const dlBtn = document.getElementById('btnDownloadHonorPoster');
-    if (stage) {
-      stage.innerHTML = `<img id="honorPosterImg" src="${escapeHtml(dataUrl)}" alt="首领荣誉战绩海报" />`;
-    }
-    if (dlBtn) {
-      dlBtn.disabled = false;
-    }
-  } catch (err) {
-    if (posterReqSeq !== state.honors.posterReqSeq) return;
-    state.honors.posterLoading = false;
-    state.honors.posterError = err?.message || '战绩海报渲染失败';
-    const stage = document.getElementById('honorPosterStage');
-    if (stage) {
-      stage.innerHTML = `<div style="font-size:13px;color:var(--crimson)">${escapeHtml(state.honors.posterError)}</div>`;
-    }
-  }
+  await renderHonorPosterInModal(activeTheme);
 }
 
 function matchOfficialSyncPlayers(queryStr) {
@@ -9567,6 +9596,12 @@ document.addEventListener('click', (e) => {
 
   if (e.target.closest('#btnOpenHonorPoster')) {
     openHonorPosterModal();
+    return;
+  }
+
+  const posterThemeBtn = e.target.closest('[data-poster-theme]');
+  if (posterThemeBtn) {
+    renderHonorPosterInModal(posterThemeBtn.dataset.posterTheme);
     return;
   }
 

@@ -12,6 +12,15 @@ export const HERO_ICON_BY_KEY = Object.freeze({
   dd: './assets/heroes/h_7.png'
 });
 
+export const HERO_FULL_ICON_BY_KEY = Object.freeze({
+  bk: './assets/heroes-full/h_0_full.png',
+  aq: './assets/heroes-full/h_1_full.png',
+  gw: './assets/heroes-full/h_2_full.png',
+  rc: './assets/heroes-full/h_4_full.png',
+  mp: './assets/heroes-full/h_6_full.png',
+  dd: './assets/heroes-full/h_7_full.png'
+});
+
 const HERO_ID_TO_KEY = new Map([
   [28000000, 'bk'],
   [28000001, 'aq'],
@@ -139,6 +148,20 @@ export function getHeroIcon(heroKeyOrId) {
     }
   }
 
+  return '';
+}
+
+/**
+ * 获取官方英雄全身透明立绘 PNG 路径（用于超英电影风战绩海报）
+ */
+export function getHeroFullIcon(heroKeyOrId) {
+  const portrait = getHeroIcon(heroKeyOrId);
+  if (!portrait) return '';
+  for (const [key, iconPath] of Object.entries(HERO_ICON_BY_KEY)) {
+    if (iconPath === portrait) {
+      return HERO_FULL_ICON_BY_KEY[key] || '';
+    }
+  }
   return '';
 }
 

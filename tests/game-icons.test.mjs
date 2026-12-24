@@ -6,12 +6,14 @@ import { fileURLToPath } from 'node:url';
 
 import {
   HERO_ICON_BY_KEY,
+  HERO_FULL_ICON_BY_KEY,
   EQUIPMENT_ICON_BY_KEY,
   PET_ICON_BY_ID,
   KNOWN_EQUIPMENT_INDICES,
   KNOWN_PET_INDICES,
   UI_ICONS,
   getHeroIcon,
+  getHeroFullIcon,
   getEquipmentIcon,
   getPetIcon,
   uiIcon
@@ -46,6 +48,14 @@ test('disk asset integrity: every mapped hero, equipment, and pet PNG exists on 
   assert.deepEqual(heroMappedFiles, heroDiskFiles);
   for (const relPath of Object.values(HERO_ICON_BY_KEY)) {
     assertValidImageOnDisk(relPath);
+  }
+
+  // 1b. 英雄全身透明立绘（全部 6 张）
+  for (const [key, relPath] of Object.entries(HERO_FULL_ICON_BY_KEY)) {
+    assert.equal(getHeroFullIcon(key), relPath);
+    const absPath = path.resolve(WEB_DIR, relPath);
+    assert.ok(fs.existsSync(absPath), `磁盘缺失全身立绘: ${relPath}`);
+    assert.ok(fs.statSync(absPath).size > 10000, `全身立绘过小: ${relPath}`);
   }
 
   // 2. 装备图标（全部 44 张）

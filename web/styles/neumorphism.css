@@ -6980,6 +6980,37 @@ a {
   padding: 16px 18px 18px;
 }
 
+.poster-theme-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.poster-theme-btn {
+  border: 0;
+  border-radius: 12px;
+  padding: 7px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-soft);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.poster-theme-btn:hover {
+  color: var(--text);
+}
+
+.poster-theme-btn.active-gold {
+  color: #B45309;
+  background: linear-gradient(145deg, #FFF7E2, #F8ECCF);
+  box-shadow: inset 2px 2px 5px rgba(180, 83, 9, 0.16), inset -2px -2px 5px rgba(255, 255, 255, 0.85);
+}
+
 .poster-preview-stage {
   display: flex;
   flex-direction: column;
