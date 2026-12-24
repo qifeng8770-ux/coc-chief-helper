@@ -70,16 +70,37 @@ const EQUIP_SHORT_MAP = {
   57: { name: '烈焰喷射器' },
   59: { name: '雷电獠牙' },
   60: { key: 'revenge_deck', name: '复仇牌组' },
-  61: { name: '传送吊坠' }
+  61: { name: '传送吊坠' },
+  63: { name: '暴风雪战斧' }
 };
 
-const HERO_SHORT_NAME = {
-  0: '蛮王',
-  1: '女王',
-  2: '咏王',
-  4: '闰土',
-  6: '亡灵王',
-  7: '龙爵'
+const HERO_META_BY_ID = {
+  0: { short: '蛮王', full: '野蛮人之王' },
+  1: { short: '女王', full: '弓箭女皇' },
+  2: { short: '咏王', full: '大守护者' },
+  4: { short: '闰土', full: '飞盾战神' },
+  6: { short: '亡灵王', full: '亡灵王子' },
+  7: { short: '龙爵', full: '飞龙公爵' }
+};
+
+const PET_SHORT_NAME = {
+  0: '莱希',
+  1: '大牦',
+  2: '闪枭',
+  3: '独角',
+  4: '凤凰',
+  7: '剧毒蜥蜴',
+  8: '地兽',
+  9: '冰牙',
+  10: '灵狐',
+  11: '愤怒水母',
+  16: '喷嚏精',
+  17: '贪婪渡鸦'
+};
+
+const HERO_MODE_NAME = {
+  0: '地面',
+  1: '空中'
 };
 
 const TROOP_CN = {
@@ -559,23 +580,55 @@ export function decodeArmyParam(armyParam, staticLookup) {
   const ccParts = [ccTroopText, ccSpellText].filter(Boolean);
   const ccNote = ccParts.length > 0 ? `援军建议：${ccParts.join(' / ')}` : '';
 
-  // 解析英雄与装备（如 h4p10e40_50-1p9e39_48 或 h2m1p16e4_5）
+  // 解析出战英雄、咏王空地模式、搭配战宠与双装备（如 h4p10e40_50-1p9e39_48 或 h2m1p16e4_5）
   const requiredEquipments = new Set();
   const heroHints = [];
+  const heroLoadout = [];
   for (const seg of hSection.split('-').filter(Boolean)) {
     const hMatch = /^(\d+)/.exec(seg);
+    if (!hMatch) continue;
+    const heroId = Number(hMatch[1]);
+    const heroMeta = HERO_META_BY_ID[heroId];
+    const heroName = heroMeta?.short || `英雄#${heroId}`;
+    const heroFullName = heroMeta?.full || heroName;
+    const heroIcon = heroMeta ? `./assets/heroes/h_${heroId}.png` : '';
+
+    const mMatch = /m(\d+)/i.exec(seg);
+    const mode = mMatch ? HERO_MODE_NAME[Number(mMatch[1])] || '' : '';
+
+    const pMatch = /p(\d+)/i.exec(seg);
+    const petId = pMatch ? Number(pMatch[1]) : null;
+    const petName = petId !== null ? PET_SHORT_NAME[petId] || `战宠#${petId}` : '';
+    const petIcon = petId !== null && PET_SHORT_NAME[petId] ? `./assets/pets/p_${petId}.png` : '';
+
     const eMatch = /e(\d+)(?:_(\d+))?/i.exec(seg);
-    const heroName = hMatch ? HERO_SHORT_NAME[Number(hMatch[1])] || `英雄#${hMatch[1]}` : '';
     const eqNames = [];
+    const equipments = [];
     if (eMatch) {
       for (const eqRaw of [eMatch[1], eMatch[2]].filter(Boolean)) {
-        const eqMeta = EQUIP_SHORT_MAP[Number(eqRaw)];
-        if (eqMeta) {
-          eqNames.push(eqMeta.name);
-          if (eqMeta.key) requiredEquipments.add(eqMeta.key);
-        }
+        const eqId = Number(eqRaw);
+        const eqMeta = EQUIP_SHORT_MAP[eqId];
+        const eqName = eqMeta?.name || `装备#${eqId}`;
+        const eqKey = eqMeta?.key || '';
+        const eqIcon = eqMeta ? `./assets/equipment/e_${eqId}.png` : '';
+        equipments.push({ id: eqId, key: eqKey, name: eqName, icon: eqIcon });
+        eqNames.push(eqName);
+        if (eqKey) requiredEquipments.add(eqKey);
       }
     }
+
+    heroLoadout.push({
+      heroId,
+      heroName,
+      heroFullName,
+      heroIcon,
+      mode,
+      petId,
+      petName,
+      petIcon,
+      equipments
+    });
+
     if (heroName && eqNames.length > 0) {
       heroHints.push(`${heroName}(${eqNames.join('+')})`);
     }
@@ -607,6 +660,7 @@ export function decodeArmyParam(armyParam, staticLookup) {
     style,
     requiredEquipments: Array.from(requiredEquipments),
     requiredConditions: hasSuperTroop ? ['super_troop'] : [],
+    heroLoadout,
     heroesHint: heroHints.join(' · ') || '点击链接直接导入完整英雄与装备配比'
   };
 }
@@ -806,7 +860,10 @@ export async function fetchWarReportArmies(staticLookup, options = {}) {
           '数据来源 War Report（warreport.app）每日传奇杯/全服高分段实测统计，点击下方按钮即可直达游戏导入完整配兵与援军。',
         troops: decoded.troops,
         spells: decoded.spells,
+        ccTroops: decoded.ccTroops,
+        ccSpells: decoded.ccSpells,
         siegeMachine: decoded.siegeMachine,
+        heroLoadout: decoded.heroLoadout,
         heroesHint: decoded.heroesHint,
         copyUrl,
         videoUrl: '',
@@ -896,7 +953,10 @@ async function fetchCreatorFeedArmies(creator, staticLookup, oldMap) {
           alternativeTip: `原教学视频由 ${creator.name} 发布，点击下方「看视频教程」可查看详细下兵节奏。`,
           troops: decoded.troops,
           spells: decoded.spells,
+          ccTroops: decoded.ccTroops,
+          ccSpells: decoded.ccSpells,
           siegeMachine: decoded.siegeMachine,
+          heroLoadout: decoded.heroLoadout,
           heroesHint: decoded.heroesHint,
           copyUrl: fullUrl,
           videoUrl,

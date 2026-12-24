@@ -3,6 +3,9 @@
  * 从 Clash of Clans 官方 Fandom Wiki MediaWiki API 批量下载统一风格的真实游戏图标：
  * 1. 家乡全部兵种 / 攻城机器 / 法术 -> web/assets/units/
  * 2. 闪震计算器 11 座核心防守建筑 -> web/assets/defenses/
+ * 3. 6 位家乡英雄 -> web/assets/heroes/
+ * 4. 12 只战宠 -> web/assets/pets/
+ * 5. 全部英雄装备（含 static_data.json 43 件 + 新上线装备）-> web/assets/equipment/
  * 内置 SHA-256 唯一性校验，彻底杜绝占位图
  */
 
@@ -15,8 +18,14 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UNITS_DIR = path.resolve(__dirname, '../web/assets/units');
 const DEFENSES_DIR = path.resolve(__dirname, '../web/assets/defenses');
+const HEROES_DIR = path.resolve(__dirname, '../web/assets/heroes');
+const PETS_DIR = path.resolve(__dirname, '../web/assets/pets');
+const EQUIPMENT_DIR = path.resolve(__dirname, '../web/assets/equipment');
 fs.mkdirSync(UNITS_DIR, { recursive: true });
 fs.mkdirSync(DEFENSES_DIR, { recursive: true });
+fs.mkdirSync(HEROES_DIR, { recursive: true });
+fs.mkdirSync(PETS_DIR, { recursive: true });
+fs.mkdirSync(EQUIPMENT_DIR, { recursive: true });
 
 const STATIC_DATA_URL = 'https://assets.clashk.ing/static_data.json';
 const WIKI_API = 'https://clashofclans.fandom.com/api.php';
@@ -114,7 +123,12 @@ async function queryWikiPageThumbs(pageTitles) {
   return result;
 }
 
-async function downloadBatch(entries, outDir, useSips) {
+// static_data.json 尚未收录、但已在国际服实装并在全服配兵深链中出现的新装备补充清单
+const EXTRA_EQUIPMENT_ENTRIES = [
+  { shortId: 63, name: 'Blizzard Axe' }
+];
+
+async function downloadBatch(entries, outDir, useSips, maxDim = 108) {
   const allFileTitles = [
     ...new Set(entries.flatMap((e) => [e.primary, e.fallback, e.tertiary].filter(Boolean)))
   ];
@@ -160,7 +174,7 @@ async function downloadBatch(entries, outDir, useSips) {
           fs.writeFileSync(outFile, buf);
           if (useSips) {
             try {
-              execFileSync('sips', ['-Z', '108', outFile], { stdio: 'ignore' });
+              execFileSync('sips', ['-Z', String(maxDim), outFile], { stdio: 'ignore' });
             } catch {
               // 忽略缩放失败
             }
@@ -208,12 +222,91 @@ async function main() {
     unitEntries.push({ key: `s_${shortId}`, name: s.name, primary, fallback });
   }
 
-  const unitStats = await downloadBatch(unitEntries, UNITS_DIR, useSips);
-  const defStats = await downloadBatch(DEFENSE_ENTRIES, DEFENSES_DIR, useSips);
+  const heroEntries = [];
+  const seenHeroes = new Set();
+  for (const h of staticJson.heroes || []) {
+    if (h.village !== 'home') continue;
+    const shortId = Number(h._id) - 28000000;
+    if (shortId < 0 || !h.name || seenHeroes.has(shortId)) continue;
+    seenHeroes.add(shortId);
+    const under = h.name.replace(/\s+/g, '_');
+    heroEntries.push({
+      key: `h_${shortId}`,
+      name: h.name,
+      primary: `File:Avatar_Hero_${under}.png`,
+      fallback: `File:Avatar_${under}.png`,
+      tertiary: `File:${under}_info.png`
+    });
+  }
 
-  console.log('Unit icons:', JSON.stringify(unitStats), '| Defense icons:', JSON.stringify(defStats));
+  const petEntries = [];
+  const seenPets = new Set();
+  for (const p of staticJson.pets || []) {
+    const shortId = Number(p._id) - 73000000;
+    if (shortId < 0 || !p.name || seenPets.has(shortId)) continue;
+    seenPets.add(shortId);
+    const under = p.name.replace(/\s+/g, '_');
+    petEntries.push({
+      key: `p_${shortId}`,
+      name: p.name,
+      primary: `File:Avatar_${under}.png`,
+      fallback: `File:${under}_info.png`,
+      tertiary: `File:${under}.png`
+    });
+  }
+
+  const equipmentEntries = [];
+  const seenEquip = new Set();
+  for (const eq of staticJson.equipment || []) {
+    const shortId = Number(eq._id) - 90000000;
+    if (shortId < 0 || !eq.name || seenEquip.has(shortId)) continue;
+    seenEquip.add(shortId);
+    const under = eq.name.replace(/\s+/g, '_');
+    equipmentEntries.push({
+      key: `e_${shortId}`,
+      name: eq.name,
+      primary: `File:${under}.png`,
+      fallback: `File:Hero_Equipment_${under}.png`,
+      tertiary: `File:${under}_Icon.png`
+    });
+  }
+  for (const extra of EXTRA_EQUIPMENT_ENTRIES) {
+    if (seenEquip.has(extra.shortId)) continue;
+    seenEquip.add(extra.shortId);
+    const under = extra.name.replace(/\s+/g, '_');
+    equipmentEntries.push({
+      key: `e_${extra.shortId}`,
+      name: extra.name,
+      primary: `File:${under}.png`,
+      fallback: `File:Hero_Equipment_${under}.png`,
+      tertiary: `File:${under}_Icon.png`
+    });
+  }
+
+  const unitStats = await downloadBatch(unitEntries, UNITS_DIR, useSips, 108);
+  const defStats = await downloadBatch(DEFENSE_ENTRIES, DEFENSES_DIR, useSips, 108);
+  const heroStats = await downloadBatch(heroEntries, HEROES_DIR, useSips, 96);
+  const petStats = await downloadBatch(petEntries, PETS_DIR, useSips, 96);
+  const equipStats = await downloadBatch(equipmentEntries, EQUIPMENT_DIR, useSips, 96);
+
+  console.log(
+    'Unit icons:', JSON.stringify(unitStats),
+    '| Defense icons:', JSON.stringify(defStats),
+    '| Hero icons:', JSON.stringify(heroStats),
+    '| Pet icons:', JSON.stringify(petStats),
+    '| Equipment icons:', JSON.stringify(equipStats)
+  );
   if (unitStats.unique < 40) {
     throw new Error(`Too few unique unit icons (${unitStats.unique})`);
+  }
+  if (heroStats.missing > 0 || heroStats.unique !== heroEntries.length) {
+    throw new Error(`Hero icons incomplete or duplicated: ${JSON.stringify(heroStats)} (expected ${heroEntries.length})`);
+  }
+  if (petStats.missing > 0 || petStats.unique !== petEntries.length) {
+    throw new Error(`Pet icons incomplete or duplicated: ${JSON.stringify(petStats)} (expected ${petEntries.length})`);
+  }
+  if (equipStats.missing > 0 || equipStats.unique !== equipmentEntries.length) {
+    throw new Error(`Equipment icons incomplete or duplicated: ${JSON.stringify(equipStats)} (expected ${equipmentEntries.length})`);
   }
 }
 

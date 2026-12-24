@@ -4,26 +4,26 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261223-19';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261223-19';
+} from './data/game-data.js?v=20261224-1';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-1';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson
-} from './core/village-parser.js?v=20261223-19';
+} from './core/village-parser.js?v=20261224-1';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261223-19';
+} from './core/zap-quake.js?v=20261224-1';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261223-19';
-import { parseShareLink } from './core/link-parser.js?v=20261223-19';
+} from './core/upgrade-advisor.js?v=20261224-1';
+import { parseShareLink } from './core/link-parser.js?v=20261224-1';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -35,7 +35,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261223-19';
+} from './core/coc-calculators.js?v=20261224-1';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -68,8 +68,8 @@ import {
   parseDonationImportText,
   analyzeDonations,
   formatDonationReportText
-} from './core/clan-intel.js?v=20261223-19';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261223-19';
+} from './core/clan-intel.js?v=20261224-1';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-1';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -760,7 +760,8 @@ const state = {
   restoreJsonDraft: '',
   isWeChatBrowser: /MicroMessenger/i.test(navigator.userAgent || ''),
   dismissWxBanner: false,
-  isComposing: false
+  isComposing: false,
+  openArmyModalId: null
 };
 
 function getLiveRemainingSec(timerSec) {
@@ -883,6 +884,9 @@ async function loadCloudSyncedArmies() {
       if (state.activeTab === 'armies' || state.activeTab === 'village') {
         renderCurrentView();
       }
+      if (state.openArmyModalId) {
+        openArmyDetailModal(state.openArmyModalId);
+      }
     }
   } catch (err) {
     // 离线时使用内置配兵库
@@ -937,8 +941,10 @@ async function loadOfficialNews() {
 }
 
 function openNewsModal() {
+  state.openArmyModalId = null;
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
+  body.classList.remove('modal-panel-army');
   body.classList.add('modal-panel-wide');
 
   const allItems = state.officialNews;
@@ -1279,14 +1285,8 @@ function isHotArmy(army) {
   );
 }
 
-function renderArmiesView() {
-  const f = state.armyFilter;
-  const missingSet = new Set(state.profile.missingItems);
-  const favSet = new Set(state.favoriteIds);
-  const thOptions = ['all', 19, 18, 17, 16, 15, 14, 13, 12];
-
-  // 计算所有 War Report 全服热门榜的全局排名（按登场率降序）
-  const allHotSorted = state.armies
+function getHotArmiesSorted() {
+  return state.armies
     .filter((a) => isHotArmy(a))
     .sort((a, b) => {
       const pa = Number(a.stats?.percentage) || 0;
@@ -1294,6 +1294,136 @@ function renderArmiesView() {
       if (pb !== pa) return pb - pa;
       return (Number(b.stats?.averageStars) || 0) - (Number(a.stats?.averageStars) || 0);
     });
+}
+
+function getHotRankMap() {
+  return new Map(getHotArmiesSorted().map((a, i) => [a.id, i + 1]));
+}
+
+function getArmyAffectedBalances(army) {
+  const affectedList = [];
+  const seen = new Set();
+  const pushUnique = (name, bal) => {
+    if (!name || !bal || seen.has(name)) return;
+    seen.add(name);
+    affectedList.push({ name, ...bal });
+  };
+  for (const u of army.troops || []) {
+    const b = state.troopBalanceMap[u.name];
+    if (b) pushUnique(u.name, b);
+  }
+  const loadoutEquipNames = new Set(
+    (army.heroLoadout || []).flatMap((h) => (h.equipments || []).map((eq) => eq.name))
+  );
+  const hintStr = `${army.heroesHint || ''} ${army.title || ''}`;
+  for (const [eqName, b] of Object.entries(state.equipmentBalanceMap || {})) {
+    const shortKey = eqName === '冰冻之箭' ? '冰箭' : eqName;
+    if (loadoutEquipNames.has(eqName) || hintStr.includes(eqName) || hintStr.includes(shortKey)) {
+      pushUnique(eqName, b);
+    }
+  }
+  return affectedList;
+}
+
+function renderUnitSlotHtml({ name, count, icon, kind = 'troop', bal = null, fullLabel = false }) {
+  const isSpell = kind === 'spell';
+  const isSiege = kind === 'siege';
+  const boxCls = isSpell ? ' spell-box' : isSiege ? ' siege-box' : '';
+  const resolvedIcon = icon || (isSpell ? getSpellIcon(name) : getTroopIcon(name));
+  const rawName = String(name || '');
+  const shortLabel = isSiege
+    ? fullLabel
+      ? rawName
+      : rawName.split(/[（(\/]/)[0].trim().replace(/^攻城/, '')
+    : isSpell
+      ? fullLabel
+        ? rawName
+        : rawName.replace(/法术$/, '')
+      : fullLabel
+        ? rawName
+        : rawName.replace(/^超级/, '超').replace(/法术$/, '');
+  const balDot = bal
+    ? `<span class="unit-bal-dot ${bal.status}" title="${escapeHtml(bal.detail || '')}">${fullLabel ? (bal.status === 'buff' ? '↑增强' : '↓削弱') : bal.status === 'buff' ? '↑' : '↓'}</span>`
+    : '';
+  const qtyText = isSiege && (count === undefined || count === null || count === '') ? '攻城' : `×${escapeHtml(count)}`;
+  const titleAttr = `${rawName}${isSiege && (count === undefined || count === null || count === '') ? '' : ` ×${count}`}${bal ? ` (${bal.status === 'buff' ? '增强' : '削弱'}: ${bal.detail || ''})` : ''}`;
+  const fallbackChars = (shortLabel || rawName || '?').slice(0, 3);
+
+  return `
+    <div class="unit-slot" title="${escapeHtml(titleAttr)}">
+      <div class="unit-portrait-box${boxCls}">
+        ${
+          resolvedIcon
+            ? `<img class="unit-portrait" src="${escapeHtml(resolvedIcon)}" alt="${escapeHtml(rawName)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="unit-fallback-text" style="display:none">${escapeHtml(fallbackChars)}</span>`
+            : `<span class="unit-fallback-text">${escapeHtml(fallbackChars)}</span>`
+        }
+        ${balDot}
+        <span class="unit-qty-badge">${qtyText}</span>
+      </div>
+      <span class="unit-slot-name">${escapeHtml(shortLabel || rawName)}</span>
+    </div>
+  `;
+}
+
+function formatHeroShortWithMode(hero) {
+  const baseName = String(hero?.heroName || hero?.heroFullName || '').trim();
+  const mode = String(hero?.mode || '').trim();
+  if (!mode) return baseName;
+  const modeShort = mode.startsWith('空') ? '空' : mode.startsWith('地') ? '地' : mode;
+  return `${baseName}·${modeShort}`;
+}
+
+function renderArmyHeroMiniStrip(army, missingSet) {
+  const loadout = Array.isArray(army.heroLoadout) ? army.heroLoadout : [];
+  if (loadout.length > 0) {
+    const shown = loadout.slice(0, 4);
+    return `
+      <div class="army-hero-strip" style="grid-template-columns:repeat(${shown.length}, minmax(0, 1fr))">
+        ${shown
+          .map((h) => {
+            const label = formatHeroShortWithMode(h);
+            const petText = h.petName ? String(h.petName) : '自选';
+            const heroHasMissing = (h.equipments || []).some((eq) => eq.key && missingSet.has(eq.key));
+            const fallbackChar = (h.heroName || h.heroFullName || '王').slice(0, 1);
+            return `
+              <div class="army-hero-mini${heroHasMissing ? ' has-missing' : ''}" title="${escapeHtml(h.heroFullName || h.heroName || '')}${h.mode ? `(${escapeHtml(h.mode)})` : ''} · 战宠：${escapeHtml(h.petName || '自选战宠')}">
+                <div class="army-hero-mini-avatar">
+                  ${
+                    h.heroIcon
+                      ? `<img src="${escapeHtml(h.heroIcon)}" alt="${escapeHtml(h.heroName || '')}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><span class="army-hero-mini-fb" style="display:none">${escapeHtml(fallbackChar)}</span>`
+                      : `<span class="army-hero-mini-fb">${escapeHtml(fallbackChar)}</span>`
+                  }
+                </div>
+                <div class="army-hero-mini-text">
+                  <span class="army-hero-mini-name">${escapeHtml(label)}</span>
+                  <span class="army-hero-mini-pet">${escapeHtml(petText)}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+  if (army.heroesHint) {
+    return `
+      <div class="army-hero-strip-fallback" title="${escapeHtml(army.heroesHint)}">
+        <span class="army-hero-strip-tag">英雄</span>
+        <span class="army-hero-strip-hint">${escapeHtml(army.heroesHint)}</span>
+      </div>
+    `;
+  }
+  return '';
+}
+
+function renderArmiesView() {
+  const f = state.armyFilter;
+  const missingSet = new Set(state.profile.missingItems);
+  const favSet = new Set(state.favoriteIds);
+  const thOptions = ['all', 19, 18, 17, 16, 15, 14, 13, 12];
+
+  // 计算所有 War Report 全服热门榜的全局排名（按登场率降序）
+  const allHotSorted = getHotArmiesSorted();
   const hotRankMap = new Map(allHotSorted.map((a, i) => [a.id, i + 1]));
 
   const scoped = state.armies.filter((a) => {
@@ -1406,7 +1536,7 @@ function renderArmiesView() {
     </div>
 
     <div class="result-meta-bar">
-      <span>共 ${displayed.length} 套${f.source === 'hot' ? '全服热门榜' : f.source === 'pro' ? '大神/平替配兵' : '配兵'} · 第 ${state.armyPage}/${totalPages} 页</span>
+      <span>共 ${displayed.length} 套${f.source === 'hot' ? '全服热门榜' : f.source === 'pro' ? '大神/平替配兵' : '配兵'} · 第 ${state.armyPage}/${totalPages} 页 · 点卡片看英雄装备与援军</span>
       ${hasAnyFilter ? '<button type="button" class="neu-pill-btn reset-filter-btn" id="btnResetArmyFilters">重置筛选</button>' : ''}
     </div>
 
@@ -1445,21 +1575,6 @@ function renderArmiesView() {
                 const hot = isHotArmy(army);
                 const hotRank = hotRankMap.get(army.id);
 
-                const affectedList = [];
-                for (const u of army.troops) {
-                  const b = state.troopBalanceMap[u.name];
-                  if (b) {
-                    affectedList.push({ name: u.name, ...b });
-                  }
-                }
-                const hintStr = `${army.heroesHint || ''} ${army.title || ''}`;
-                for (const [eqName, b] of Object.entries(state.equipmentBalanceMap || {})) {
-                  const shortKey = eqName === '冰冻之箭' ? '冰箭' : eqName;
-                  if (hintStr.includes(eqName) || hintStr.includes(shortKey)) {
-                    affectedList.push({ name: eqName, ...b });
-                  }
-                }
-
                 const statParts = [];
                 if (army.stats && Number.isFinite(Number(army.stats.percentage))) {
                   statParts.push(`登场 ${Number(army.stats.percentage).toFixed(1)}%`);
@@ -1469,7 +1584,7 @@ function renderArmiesView() {
                 }
                 const hotRankBadgeHtml =
                   hot && hotRank
-                    ? `<span class="pill pill-hot-rank">#${hotRank} 热门${army.stats?.percentage != null ? ` · 登场 ${Number(army.stats.percentage).toFixed(1)}%` : ''}</span>`
+                    ? `<span class="pill pill-hot-rank">#${hotRank} 热门${army.stats?.percentage != null ? ` · ${Number(army.stats.percentage).toFixed(1)}%` : ''}</span>`
                     : '';
                 const statBadgeHtml =
                   hot && army.stats?.averageStars != null
@@ -1481,11 +1596,11 @@ function renderArmiesView() {
                 let equipStatusBadgeHtml = '';
                 if (missingHits.length > 0) {
                   const shownNames = missingHits
-                    .slice(0, 2)
+                    .slice(0, 1)
                     .map((k) => EQUIP_LABEL_MAP[k] || k)
                     .join('、');
-                  const extra = missingHits.length > 2 ? ` 等${missingHits.length}项` : '';
-                  equipStatusBadgeHtml = `<span class="pill pill-warn-soft">缺/低级：${escapeHtml(shownNames)}${extra} · 可平替</span>`;
+                  const extra = missingHits.length > 1 ? ` 等${missingHits.length}项` : '';
+                  equipStatusBadgeHtml = `<span class="pill pill-warn-soft">缺：${escapeHtml(shownNames)}${extra}</span>`;
                 } else if (missingSet.size > 0) {
                   equipStatusBadgeHtml = '<span class="pill pill-emerald">✓ 装备已齐</span>';
                 } else if (reqLabels.length === 0) {
@@ -1494,123 +1609,77 @@ function renderArmiesView() {
                   equipStatusBadgeHtml = `<span class="pill pill-crimson">需${reqLabels.length}项门槛</span>`;
                 }
 
+                // 组合卡片图标墙：最多 8 格（<=8 全显示；>8 展示前 7 格 + 第 8 格「+N 全部」按钮）
+                const cardUnits = [
+                  ...(army.troops || []).map((u) => ({
+                    name: u.name,
+                    count: u.count,
+                    icon: u.icon,
+                    kind: 'troop',
+                    bal: state.troopBalanceMap[u.name] || null
+                  })),
+                  ...(army.spells || []).map((s) => ({
+                    name: s.name,
+                    count: s.count,
+                    icon: s.icon,
+                    kind: 'spell',
+                    bal: null
+                  })),
+                  ...(army.siegeMachine
+                    ? [{ name: army.siegeMachine, count: '', icon: '', kind: 'siege', bal: null }]
+                    : [])
+                ];
+                const overflowCount = cardUnits.length > 8 ? cardUnits.length - 7 : 0;
+                const shownCardUnits = overflowCount > 0 ? cardUnits.slice(0, 7) : cardUnits;
+
                 return `
                   <article class="neu-card army-card">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-                      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                        ${hotRankBadgeHtml}
-                        <span class="pill pill-gold">TH${escapeHtml(army.townHall)}</span>
-                        ${!hot && army.source === 'live' ? `<span class="pill pill-sapphire">${escapeHtml(army.creator || army.author || '大神实测')}</span>` : ''}
-                        ${!hot && army.source !== 'live' ? `<span class="pill pill-elixir">${escapeHtml(army.difficulty)}</span>` : ''}
-                        ${statBadgeHtml}
-                        ${equipStatusBadgeHtml}
+                    <div class="army-card-clickzone" data-open-army-detail="${escapeHtml(army.id)}" role="button" tabindex="0" aria-label="查看 ${escapeHtml(army.title)} 战术详情">
+                      <div class="army-card-head">
+                        <div class="army-card-badges">
+                          ${hotRankBadgeHtml}
+                          <span class="pill pill-gold">TH${escapeHtml(army.townHall)}</span>
+                          ${!hot && army.source === 'live' ? `<span class="pill pill-sapphire">${escapeHtml(army.creator || army.author || '大神实测')}</span>` : ''}
+                          ${!hot && army.source !== 'live' ? `<span class="pill pill-elixir">${escapeHtml(army.difficulty)}</span>` : ''}
+                          ${statBadgeHtml}
+                          ${equipStatusBadgeHtml}
+                        </div>
+                        <span class="army-card-cap">${escapeHtml(army.housingSpace)}人口·${escapeHtml(army.spellSpace)}法术</span>
                       </div>
-                      <span style="font-size:11.5px;font-weight:700;color:var(--text-muted)">${army.housingSpace}人口 · ${army.spellSpace}法术</span>
+
+                      <h3 class="card-title army-card-title">${escapeHtml(army.title)}</h3>
+
+                      <div class="neu-inset unit-shelf unit-shelf-card">
+                        <div class="unit-tiles unit-tiles-card">
+                          ${shownCardUnits.map((item) => renderUnitSlotHtml(item)).join('')}
+                          ${
+                            overflowCount > 0
+                              ? `<button type="button" class="unit-slot unit-more-slot" data-open-army-detail="${escapeHtml(army.id)}" title="查看全部 ${cardUnits.length} 项兵种与法术">
+                                   <div class="unit-portrait-box unit-more-box">
+                                     <span class="unit-more-num">+${overflowCount}</span>
+                                   </div>
+                                   <span class="unit-slot-name unit-more-text">全部</span>
+                                 </button>`
+                              : ''
+                          }
+                        </div>
+                      </div>
+
+                      ${renderArmyHeroMiniStrip(army, missingSet)}
                     </div>
 
-                    <div>
-                      <h3 class="card-title">${escapeHtml(army.title)}</h3>
-                    </div>
-
-                    <div class="neu-inset unit-shelf">
-                      ${
-                        (army.troops?.length || 0) + (army.spells?.length || 0) > 10
-                          ? `<div class="unit-shelf-summary">
-                               <span>完整阵容：${army.troops.length} 种兵种 · ${army.spells.length} 种法术${army.siegeMachine ? ' · 攻城机器' : ''}</span>
-                             </div>`
-                          : ''
-                      }
-                      <div class="unit-tiles ${(army.troops?.length || 0) + (army.spells?.length || 0) > 10 ? 'unit-tiles-compact' : ''}">
-                        ${(army.troops || [])
-                          .map((u) => {
-                            const bal = state.troopBalanceMap[u.name];
-                            const icon = u.icon || getTroopIcon(u.name);
-                            const balDot = bal
-                              ? `<span class="unit-bal-dot ${bal.status}" title="${escapeHtml(bal.detail || '')}">${bal.status === 'buff' ? '↑' : '↓'}</span>`
-                              : '';
-                            const shortLabel = u.name.replace(/^超级/, '超').replace(/法术$/, '');
-                            return `
-                              <div class="unit-slot" title="${escapeHtml(u.name)} ×${escapeHtml(u.count)}${bal ? ` (${bal.status === 'buff' ? '增强' : '削弱'}: ${escapeHtml(bal.detail)})` : ''}">
-                                <div class="unit-portrait-box">
-                                  ${icon ? `<img class="unit-portrait" src="${escapeHtml(icon)}" alt="${escapeHtml(u.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="unit-fallback-text" style="display:none">${escapeHtml(shortLabel.slice(0, 3))}</span>` : `<span class="unit-fallback-text">${escapeHtml(shortLabel.slice(0, 3))}</span>`}
-                                  ${balDot}
-                                  <span class="unit-qty-badge">×${escapeHtml(u.count)}</span>
-                                </div>
-                                <span class="unit-slot-name">${escapeHtml(shortLabel)}</span>
-                              </div>
-                            `;
-                          })
-                          .join('')}
-                        ${(army.spells || [])
-                          .map((s) => {
-                            const icon = s.icon || getSpellIcon(s.name);
-                            const shortLabel = s.name.replace(/法术$/, '');
-                            return `
-                              <div class="unit-slot" title="${escapeHtml(s.name)} ×${escapeHtml(s.count)}">
-                                <div class="unit-portrait-box spell-box">
-                                  ${icon ? `<img class="unit-portrait" src="${escapeHtml(icon)}" alt="${escapeHtml(s.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="unit-fallback-text" style="display:none">${escapeHtml(shortLabel.slice(0, 3))}</span>` : `<span class="unit-fallback-text">${escapeHtml(shortLabel.slice(0, 3))}</span>`}
-                                  <span class="unit-qty-badge">×${escapeHtml(s.count)}</span>
-                                </div>
-                                <span class="unit-slot-name">${escapeHtml(shortLabel)}</span>
-                              </div>
-                            `;
-                          })
-                          .join('')}
-                        ${
-                          army.siegeMachine
-                            ? (() => {
-                                const siegeIcon = getTroopIcon(army.siegeMachine);
-                                const siegeShort = (army.siegeMachine || '攻城').split(/[（(\/]/)[0].trim().replace(/^攻城/, '');
-                                return `
-                                  <div class="unit-slot" title="攻城机器：${escapeHtml(army.siegeMachine)}">
-                                    <div class="unit-portrait-box siege-box">
-                                      ${siegeIcon ? `<img class="unit-portrait" src="${escapeHtml(siegeIcon)}" alt="${escapeHtml(army.siegeMachine)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="unit-fallback-text" style="display:none">${escapeHtml(siegeShort.slice(0, 3))}</span>` : `<span class="unit-fallback-text">${escapeHtml(siegeShort.slice(0, 3))}</span>`}
-                                      <span class="unit-qty-badge">攻城</span>
-                                    </div>
-                                    <span class="unit-slot-name">${escapeHtml(siegeShort)}</span>
-                                  </div>
-                                `;
-                              })()
-                            : ''
-                        }
-                      </div>
-                    </div>
-
-                    <details class="army-details">
-                      <summary>
-                        <span>打法 / 装备建议${affectedList.length > 0 ? ` · ${affectedList.length}项增削` : ''}</span>
-                        <span style="font-size:11px;opacity:0.75">展开 ▾</span>
-                      </summary>
-                      <div class="army-details-body">
-                        <div><strong>思路：</strong>${escapeHtml(army.summary)}</div>
-                        ${
-                          affectedList.length > 0
-                            ? `<div style="display:flex;flex-wrap:wrap;gap:6px">
-                                 ${affectedList
-                                   .map(
-                                     (b) => `<span class="bal-tag ${b.status === 'buff' ? 'bal-buff' : 'bal-nerf'}">${escapeHtml(b.name)} ${b.status === 'buff' ? '↑增强' : '↓削弱'} · ${escapeHtml(b.detail)}</span>`
-                                   )
-                                   .join('')}
-                               </div>`
-                            : ''
-                        }
-                        ${reqLabels.length > 0 ? `<div><strong>所需条件：</strong>${reqLabels.map(escapeHtml).join('、')}</div>` : ''}
-                        <div><strong>英雄装备：</strong>${escapeHtml(army.heroesHint)}</div>
-                        ${army.ccNote ? `<div><strong>援军建议：</strong>${escapeHtml(String(army.ccNote).replace(/^援军建议[：:]\s*/, ''))}</div>` : ''}
-                        <div><strong>平替说明：</strong>${escapeHtml(army.alternativeTip)}</div>
-                        ${army.videoUrl ? `<div><a href="${escapeHtml(army.videoUrl)}" target="_blank" rel="noopener" style="color:var(--sapphire);font-weight:700">观看 ${escapeHtml(army.creator || '大神')} 原教学视频 ↗</a></div>` : ''}
-                      </div>
-                    </details>
-
-                    <div class="card-actions" style="padding-top:2px">
-                      <a class="neu-btn neu-btn-elixir primary-link" href="${escapeHtml(army.copyUrl)}" target="_blank" rel="noopener" data-direct-launch="${escapeHtml(army.copyUrl)}">
-                        一键直达游戏配兵
-                      </a>
-                      <button type="button" class="neu-btn icon-btn" title="复制链接" data-copy-url="${escapeHtml(army.copyUrl)}">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <div class="card-actions army-card-actions">
+                      <button type="button" class="neu-btn army-detail-btn" data-open-army-detail="${escapeHtml(army.id)}">
+                        详情
                       </button>
-                      <button type="button" class="neu-btn icon-btn ${isFav ? 'fav-on' : ''}" title="收藏" data-toggle-fav="${escapeHtml(army.id)}">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <a class="neu-btn neu-btn-elixir primary-link" href="${escapeHtml(army.copyUrl)}" target="_blank" rel="noopener" data-direct-launch="${escapeHtml(army.copyUrl)}">
+                        直达游戏配兵
+                      </a>
+                      <button type="button" class="neu-btn icon-btn" title="复制链接" aria-label="复制链接" data-copy-url="${escapeHtml(army.copyUrl)}">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      </button>
+                      <button type="button" class="neu-btn icon-btn ${isFav ? 'fav-on' : ''}" title="${isFav ? '取消收藏' : '收藏'}" aria-label="${isFav ? '取消收藏' : '收藏'}" data-toggle-fav="${escapeHtml(army.id)}">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                       </button>
                     </div>
                   </article>
@@ -4522,9 +4591,10 @@ function renderVaultView() {
 function openPreviewModal(layoutId) {
   const item = state.layouts.find((l) => l.id === layoutId);
   if (!item) return;
+  state.openArmyModalId = null;
   const modal = document.getElementById('previewModal');
   const body = document.getElementById('previewModalBody');
-  body.classList.remove('modal-panel-wide');
+  body.classList.remove('modal-panel-wide', 'modal-panel-army');
 
   body.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
@@ -4544,11 +4614,393 @@ function openPreviewModal(layoutId) {
     </div>
   `;
   modal.classList.remove('hidden');
+  body.scrollTop = 0;
   document.body.style.overflow = 'hidden';
 }
 
+function openArmyDetailModal(armyId) {
+  const army = state.armies.find((a) => a.id === armyId);
+  if (!army) return;
+  state.openArmyModalId = army.id;
+
+  const modal = document.getElementById('previewModal');
+  const body = document.getElementById('previewModalBody');
+  body.classList.add('modal-panel-wide', 'modal-panel-army');
+
+  const missingSet = new Set(state.profile.missingItems);
+  const isFav = state.favoriteIds.includes(army.id);
+  const hot = isHotArmy(army);
+  const hotRank = getHotRankMap().get(army.id);
+  const reqKeys = [...(army.requiredEquipments || []), ...(army.requiredConditions || [])];
+  const reqLabels = reqKeys.map((k) => ({ key: k, label: EQUIP_LABEL_MAP[k] || k, missing: missingSet.has(k) }));
+  const missingHits = reqLabels.filter((r) => r.missing);
+  const affectedList = getArmyAffectedBalances(army);
+
+  const heroLoadout = Array.isArray(army.heroLoadout) ? army.heroLoadout : [];
+  const ccTroops = Array.isArray(army.ccTroops) ? army.ccTroops : [];
+  const ccSpells = Array.isArray(army.ccSpells) ? army.ccSpells : [];
+  const hasStructuredCc = ccTroops.length > 0 || ccSpells.length > 0;
+  const cleanCcNote = army.ccNote ? String(army.ccNote).replace(/^援军建议[：:]\s*/, '').trim() : '';
+
+  const siegeNames = String(army.siegeMachine || '')
+    .split(/\s*\/\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const safeVideoUrl = sanitizeHttpUrl(army.videoUrl);
+  const safeSourceUrl = sanitizeHttpUrl(army.sourceUrl);
+
+  const sourceLabel = hot
+    ? `#${hotRank || 1} 全服热门${army.stats?.percentage != null ? ` · 登场 ${Number(army.stats.percentage).toFixed(1)}%` : ''}`
+    : army.source === 'live'
+      ? army.creator || army.author || '大神实测'
+      : '内置精选';
+
+  const heroSectionHtml =
+    heroLoadout.length > 0
+      ? `<div class="hero-loadout-grid">
+           ${heroLoadout
+             .map((hero) => {
+               const heroTitle = hero.heroFullName || hero.heroName || '出战英雄';
+               const modeText = String(hero.mode || '').trim();
+               const modeCls = modeText.includes('空') ? 'mode-air' : modeText.includes('地') ? 'mode-ground' : '';
+               const fallbackChar = (hero.heroName || heroTitle).slice(0, 1);
+               const hasPet = Boolean(hero.petName || hero.petIcon);
+               const petFallback = (hero.petName || '宠').slice(0, 1);
+               const equips = Array.isArray(hero.equipments) ? hero.equipments : [];
+
+               return `
+                 <div class="neu-card-sm hero-loadout-card">
+                   <div class="hero-loadout-top">
+                     <div class="hero-identity">
+                       <div class="hero-avatar-box">
+                         ${
+                           hero.heroIcon
+                             ? `<img src="${escapeHtml(hero.heroIcon)}" alt="${escapeHtml(heroTitle)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><span class="hero-avatar-fb" style="display:none">${escapeHtml(fallbackChar)}</span>`
+                             : `<span class="hero-avatar-fb">${escapeHtml(fallbackChar)}</span>`
+                         }
+                       </div>
+                       <div class="hero-name-wrap">
+                         <div class="hero-name-line">
+                           <span class="hero-name-text">${escapeHtml(heroTitle)}</span>
+                           ${modeText ? `<span class="hero-mode-pill ${modeCls}">${escapeHtml(modeText)}</span>` : ''}
+                         </div>
+                       </div>
+                     </div>
+
+                     ${
+                       hasPet
+                         ? `<div class="hero-pet-badge" title="搭配战宠：${escapeHtml(hero.petName || '')}">
+                              <div class="hero-pet-avatar">
+                                ${
+                                  hero.petIcon
+                                    ? `<img src="${escapeHtml(hero.petIcon)}" alt="${escapeHtml(hero.petName || '')}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><span class="hero-pet-fb" style="display:none">${escapeHtml(petFallback)}</span>`
+                                    : `<span class="hero-pet-fb">${escapeHtml(petFallback)}</span>`
+                                }
+                              </div>
+                              <span class="hero-pet-name">${escapeHtml(hero.petName || '战宠')}</span>
+                            </div>`
+                         : '<span class="hero-pet-badge pet-any">自选战宠</span>'
+                     }
+                   </div>
+
+                   <div class="hero-equip-grid">
+                     ${
+                       equips.length > 0
+                         ? equips
+                             .map((eq) => {
+                               const isMissing = Boolean(eq.key && missingSet.has(eq.key));
+                               const eqBal = state.equipmentBalanceMap?.[eq.name] || null;
+                               const eqFb = String(eq.name || '装').slice(0, 2);
+                               return `
+                                 <div class="hero-equip-card${isMissing ? ' is-missing' : ''}" title="${escapeHtml(eq.name || '')}${isMissing ? '（缺/低级）' : ''}">
+                                   <div class="hero-equip-icon-box">
+                                     ${
+                                       eq.icon
+                                         ? `<img src="${escapeHtml(eq.icon)}" alt="${escapeHtml(eq.name || '')}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><span class="hero-equip-fb" style="display:none">${escapeHtml(eqFb)}</span>`
+                                         : `<span class="hero-equip-fb">${escapeHtml(eqFb)}</span>`
+                                     }
+                                     ${eqBal ? `<span class="unit-bal-dot ${eqBal.status}">${eqBal.status === 'buff' ? '↑' : '↓'}</span>` : ''}
+                                   </div>
+                                   <div class="hero-equip-meta">
+                                     <span class="hero-equip-name">${escapeHtml(eq.name || '装备')}</span>
+                                     ${isMissing ? '<span class="hero-equip-missing-tag">缺/低级</span>' : ''}
+                                   </div>
+                                 </div>
+                               `;
+                             })
+                             .join('')
+                         : '<div class="hero-equip-empty">常规装备搭配</div>'
+                     }
+                   </div>
+                 </div>
+               `;
+             })
+             .join('')}
+         </div>`
+      : `<div class="neu-inset army-modal-text-box">${escapeHtml(army.heroesHint || '暂无详细英雄与装备说明')}</div>`;
+
+  const ccSectionHtml =
+    hasStructuredCc || cleanCcNote
+      ? `<section class="army-modal-section">
+           <div class="army-modal-sec-head">
+             <h4 class="army-modal-sec-title">部落城堡援军配比</h4>
+             ${
+               hasStructuredCc
+                 ? `<span class="pill pill-muted">${ccTroops.length > 0 ? `${ccTroops.length} 种援兵` : ''}${ccTroops.length > 0 && ccSpells.length > 0 ? ' · ' : ''}${ccSpells.length > 0 ? `${ccSpells.length} 种援军法术` : ''}</span>`
+                 : ''
+             }
+           </div>
+           ${
+             hasStructuredCc
+               ? `<div class="neu-inset unit-shelf army-modal-unit-shelf">
+                    <div class="unit-tiles unit-tiles-modal">
+                      ${ccTroops
+                        .map((u) =>
+                          renderUnitSlotHtml({
+                            name: u.name,
+                            count: u.count,
+                            icon: u.icon,
+                            kind: 'troop',
+                            bal: state.troopBalanceMap[u.name] || null,
+                            fullLabel: true
+                          })
+                        )
+                        .join('')}
+                      ${ccSpells
+                        .map((s) =>
+                          renderUnitSlotHtml({
+                            name: s.name,
+                            count: s.count,
+                            icon: s.icon,
+                            kind: 'spell',
+                            bal: null,
+                            fullLabel: true
+                          })
+                        )
+                        .join('')}
+                    </div>
+                  </div>`
+               : `<div class="neu-inset army-modal-text-box">${escapeHtml(cleanCcNote)}</div>`
+           }
+         </section>`
+      : '';
+
+  body.innerHTML = `
+    <div class="army-modal-header">
+      <div class="army-modal-head-main">
+        <div class="army-modal-badges">
+          <span class="pill ${hot ? 'pill-hot-rank' : army.source === 'live' ? 'pill-sapphire' : 'pill-elixir'}">${escapeHtml(sourceLabel)}</span>
+          <span class="pill pill-gold">TH${escapeHtml(army.townHall)}</span>
+          ${army.stats?.averageStars != null ? `<span class="pill pill-warreport">均 ${Number(army.stats.averageStars).toFixed(2)}★</span>` : ''}
+          ${army.stats?.averageDestruction != null ? `<span class="pill pill-muted">摧毁 ${Number(army.stats.averageDestruction).toFixed(1)}%</span>` : ''}
+          ${!hot && army.difficulty ? `<span class="pill pill-muted">${escapeHtml(army.difficulty)}</span>` : ''}
+          <span class="pill pill-muted">${escapeHtml(army.housingSpace)}人口 · ${escapeHtml(army.spellSpace)}法术</span>
+          ${
+            missingHits.length > 0
+              ? `<span class="pill pill-warn-soft">缺/低级 ${missingHits.length} 项</span>`
+              : missingSet.size > 0
+                ? '<span class="pill pill-emerald">✓ 装备已齐</span>'
+                : reqLabels.length === 0
+                  ? '<span class="pill pill-emerald">零史诗</span>'
+                  : ''
+          }
+        </div>
+        <h3 class="army-modal-title">${escapeHtml(army.title)}</h3>
+      </div>
+      <button type="button" class="neu-disc army-modal-close" id="btnCloseModal" aria-label="关闭弹窗" title="关闭">×</button>
+    </div>
+
+    <div class="army-modal-scroll" id="armyModalScroll">
+      <section class="army-modal-section">
+        <div class="army-modal-sec-head">
+          <h4 class="army-modal-sec-title">出战英雄 · 战宠 · 技能装备</h4>
+          ${heroLoadout.length > 0 ? `<span class="pill pill-muted">${heroLoadout.length} 位出战</span>` : ''}
+        </div>
+        ${heroSectionHtml}
+      </section>
+
+      <section class="army-modal-section">
+        <div class="army-modal-sec-head">
+          <h4 class="army-modal-sec-title">完整部队、法术与攻城机器</h4>
+          <span class="pill pill-muted">${(army.troops || []).length} 兵种 · ${(army.spells || []).length} 法术${siegeNames.length > 0 ? ` · ${siegeNames.length} 攻城` : ''}</span>
+        </div>
+
+        <div class="army-modal-unit-groups">
+          ${
+            (army.troops || []).length > 0
+              ? `<div class="neu-inset unit-shelf army-modal-unit-shelf">
+                   <div class="unit-shelf-label">主力部队（${army.troops.length} 种 · ${escapeHtml(army.housingSpace)} 人口）</div>
+                   <div class="unit-tiles unit-tiles-modal">
+                     ${army.troops
+                       .map((u) =>
+                         renderUnitSlotHtml({
+                           name: u.name,
+                           count: u.count,
+                           icon: u.icon,
+                           kind: 'troop',
+                           bal: state.troopBalanceMap[u.name] || null,
+                           fullLabel: true
+                         })
+                       )
+                       .join('')}
+                   </div>
+                 </div>`
+              : ''
+          }
+
+          ${
+            (army.spells || []).length > 0
+              ? `<div class="neu-inset unit-shelf army-modal-unit-shelf">
+                   <div class="unit-shelf-label">法术配置（${army.spells.length} 种 · ${escapeHtml(army.spellSpace)} 空间）</div>
+                   <div class="unit-tiles unit-tiles-modal">
+                     ${army.spells
+                       .map((s) =>
+                         renderUnitSlotHtml({
+                           name: s.name,
+                           count: s.count,
+                           icon: s.icon,
+                           kind: 'spell',
+                           bal: null,
+                           fullLabel: true
+                         })
+                       )
+                       .join('')}
+                   </div>
+                 </div>`
+              : ''
+          }
+
+          ${
+            siegeNames.length > 0
+              ? `<div class="neu-inset unit-shelf army-modal-unit-shelf">
+                   <div class="unit-shelf-label">攻城机器</div>
+                   <div class="unit-tiles unit-tiles-modal">
+                     ${siegeNames
+                       .map((sn) =>
+                         renderUnitSlotHtml({
+                           name: sn,
+                           count: '',
+                           icon: '',
+                           kind: 'siege',
+                           bal: null,
+                           fullLabel: true
+                         })
+                       )
+                       .join('')}
+                   </div>
+                 </div>`
+              : ''
+          }
+        </div>
+      </section>
+
+      ${ccSectionHtml}
+
+      <section class="army-modal-section">
+        <div class="army-modal-sec-head">
+          <h4 class="army-modal-sec-title">版本增削变动 · 打法与平替建议</h4>
+        </div>
+
+        <div class="army-modal-notes">
+          ${
+            affectedList.length > 0
+              ? `<div class="balance-callout">
+                   <span style="font-weight:700;color:var(--text)">近期增削：</span>
+                   ${affectedList
+                     .map(
+                       (b) => `<span class="bal-tag ${b.status === 'buff' ? 'bal-buff' : 'bal-nerf'}">${escapeHtml(b.name)} ${b.status === 'buff' ? '↑增强' : '↓削弱'}${b.detail ? ` · ${escapeHtml(b.detail)}` : ''}</span>`
+                     )
+                     .join('')}
+                 </div>`
+              : ''
+          }
+
+          ${
+            reqLabels.length > 0
+              ? `<div class="army-modal-req-bar">
+                   <span class="army-modal-note-k">门槛条件</span>
+                   <div class="army-modal-req-chips">
+                     ${reqLabels
+                       .map(
+                         (r) => `<span class="pill ${r.missing ? 'pill-warn-soft' : 'pill-muted'}">${r.missing ? '缺/低级 · ' : ''}${escapeHtml(r.label)}</span>`
+                       )
+                       .join('')}
+                   </div>
+                 </div>`
+              : ''
+          }
+
+          ${
+            army.summary
+              ? `<div class="neu-inset army-modal-text-box">
+                   <div class="army-modal-note-k">打法思路</div>
+                   <p class="army-modal-note-p">${escapeHtml(army.summary)}</p>
+                 </div>`
+              : ''
+          }
+
+          ${
+            army.alternativeTip
+              ? `<div class="alt-box">
+                   <div class="army-modal-note-k" style="color:#1E40AF">平替与实用提示</div>
+                   <p class="army-modal-note-p">${escapeHtml(army.alternativeTip)}</p>
+                 </div>`
+              : ''
+          }
+
+          ${
+            safeVideoUrl || safeSourceUrl
+              ? `<div class="army-modal-ext-links">
+                   ${safeVideoUrl ? `<a class="neu-pill-btn" href="${escapeHtml(safeVideoUrl)}" target="_blank" rel="noopener">观看 ${escapeHtml(army.creator || '大神')} 原教学视频 ↗</a>` : ''}
+                   ${safeSourceUrl ? `<a class="neu-pill-btn" href="${escapeHtml(safeSourceUrl)}" target="_blank" rel="noopener">查看榜单来源（${escapeHtml(army.creator || army.author || '原站')}）↗</a>` : ''}
+                 </div>`
+              : ''
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="army-modal-footer">
+      <a class="neu-btn neu-btn-elixir army-modal-primary" href="${escapeHtml(army.copyUrl)}" target="_blank" rel="noopener" data-direct-launch="${escapeHtml(army.copyUrl)}">
+        一键直达游戏导入配兵
+      </a>
+      <div class="army-modal-sub-actions">
+        <button type="button" class="neu-btn" data-copy-url="${escapeHtml(army.copyUrl)}">
+          复制链接
+        </button>
+        <button type="button" class="neu-btn army-modal-fav-btn ${isFav ? 'fav-on' : ''}" id="btnArmyModalFav" data-toggle-fav="${escapeHtml(army.id)}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>${isFav ? '已收藏' : '收藏'}</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  modal.classList.remove('hidden');
+  const scroller = document.getElementById('armyModalScroll');
+  if (scroller) scroller.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+}
+
+function syncArmyModalFavButton(armyId) {
+  if (!state.openArmyModalId || state.openArmyModalId !== armyId) return;
+  const btn = document.getElementById('btnArmyModalFav');
+  if (!btn) return;
+  const isFav = state.favoriteIds.includes(armyId);
+  btn.classList.toggle('fav-on', isFav);
+  const poly = btn.querySelector('polygon');
+  if (poly) poly.setAttribute('fill', isFav ? 'currentColor' : 'none');
+  const span = btn.querySelector('span');
+  if (span) span.textContent = isFav ? '已收藏' : '收藏';
+}
+
 function closePreviewModal() {
-  document.getElementById('previewModal').classList.add('hidden');
+  state.openArmyModalId = null;
+  const modal = document.getElementById('previewModal');
+  const body = document.getElementById('previewModalBody');
+  modal.classList.add('hidden');
+  body.classList.remove('modal-panel-wide', 'modal-panel-army');
   document.body.style.overflow = '';
 }
 
@@ -5286,6 +5738,12 @@ document.addEventListener('click', (e) => {
   const previewTarget = e.target.closest('[data-preview-layout]');
   if (previewTarget) {
     openPreviewModal(previewTarget.dataset.previewLayout);
+    return;
+  }
+
+  const armyDetailTrigger = e.target.closest('[data-open-army-detail]');
+  if (armyDetailTrigger) {
+    openArmyDetailModal(armyDetailTrigger.dataset.openArmyDetail);
     return;
   }
 
@@ -6064,6 +6522,7 @@ document.addEventListener('click', (e) => {
       : [id, ...state.favoriteIds];
     persistState();
     renderCurrentView();
+    syncArmyModalFavButton(id);
     showToast(exists ? '已取消收藏' : '已加入私藏');
   }
 });
@@ -6119,10 +6578,15 @@ document.addEventListener('change', (e) => {
   }
 });
 
-// 键盘 ESC 关闭预览弹窗
+// 键盘 ESC 关闭预览弹窗 & 回车/空格打开聚焦配兵详情
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closePreviewModal();
+    return;
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target?.matches?.('.army-card-clickzone[data-open-army-detail]')) {
+    e.preventDefault();
+    openArmyDetailModal(e.target.dataset.openArmyDetail);
   }
 });
 

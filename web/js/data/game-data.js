@@ -143,8 +143,57 @@ export const ALL_EQUIPMENT_ID_MAP = {
   90000057: { name: '烈焰喷射器', hero: '龙爵', rarity: 'common' },
   90000059: { name: '雷电獠牙', hero: '龙爵', rarity: 'common' },
   90000060: { name: '复仇牌组', hero: '龙爵', rarity: 'epic', key: 'revenge_deck' },
-  90000061: { name: '传送吊坠', hero: '亡灵王', rarity: 'common' }
+  90000061: { name: '传送吊坠', hero: '亡灵王', rarity: 'common' },
+  90000063: { name: '暴风雪战斧', hero: '蛮王', rarity: 'legendary' }
 };
+
+const CURATED_HERO_META = {
+  0: { short: '蛮王', full: '野蛮人之王' },
+  1: { short: '女王', full: '弓箭女皇' },
+  2: { short: '咏王', full: '大守护者' },
+  4: { short: '闰土', full: '飞盾战神' },
+  6: { short: '亡灵王', full: '亡灵王子' },
+  7: { short: '龙爵', full: '飞龙公爵' }
+};
+
+const CURATED_PET_NAME = {
+  0: '莱希',
+  1: '大牦',
+  2: '闪枭',
+  3: '独角',
+  4: '凤凰',
+  7: '剧毒蜥蜴',
+  8: '地兽',
+  9: '冰牙',
+  10: '灵狐',
+  11: '愤怒水母',
+  16: '喷嚏精',
+  17: '贪婪渡鸦'
+};
+
+function makeHeroLoadout(heroId, { mode = '', petId = null, eqIds = [] } = {}) {
+  const heroMeta = CURATED_HERO_META[heroId] || { short: `英雄#${heroId}`, full: `英雄#${heroId}` };
+  const hasPet = petId !== null && petId !== undefined && Boolean(CURATED_PET_NAME[petId]);
+  return {
+    heroId,
+    heroName: heroMeta.short,
+    heroFullName: heroMeta.full,
+    heroIcon: `./assets/heroes/h_${heroId}.png`,
+    mode,
+    petId: hasPet ? petId : null,
+    petName: hasPet ? CURATED_PET_NAME[petId] : '',
+    petIcon: hasPet ? `./assets/pets/p_${petId}.png` : '',
+    equipments: eqIds.map((id) => {
+      const meta = ALL_EQUIPMENT_ID_MAP[90000000 + id];
+      return {
+        id,
+        key: meta?.key || '',
+        name: meta?.name || `装备#${id}`,
+        icon: `./assets/equipment/e_${id}.png`
+      };
+    })
+  };
+}
 
 /**
  * 真实 TH15–TH19 关键新建/合并防御清单（gameId 全部对齐 static_data.json）
@@ -304,6 +353,12 @@ export const GLOBAL_ARMIES = [
       { name: '冰冻法术', count: 2 }
     ],
     siegeMachine: '攻城飞艇 / 滚木车',
+    heroLoadout: [
+      makeHeroLoadout(4, { petId: 10, eqIds: [40, 13] }),
+      makeHeroLoadout(7, { petId: 4, eqIds: [53, 60] }),
+      makeHeroLoadout(6, { petId: 17, eqIds: [43, 49] }),
+      makeHeroLoadout(2, { mode: '空中', petId: 16, eqIds: [4, 24] })
+    ],
     heroesHint: '闰土(电靴+火箭长矛) · 龙爵(火箭背包+复仇牌组) · 亡灵王(暗黑宝珠+流星法杖) · 咏王(永生+狂暴)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u12x8-10x5-2x65-2x23s7x35-1x2-2x5'
   },
@@ -332,6 +387,12 @@ export const GLOBAL_ARMIES = [
       { name: '冰冻法术', count: 3 }
     ],
     siegeMachine: '攻城训练营',
+    heroLoadout: [
+      makeHeroLoadout(0, { petId: 9, eqIds: [14, 32] }),
+      makeHeroLoadout(1, { petId: 3, eqIds: [48, 17] }),
+      makeHeroLoadout(2, { mode: '地面', petId: 7, eqIds: [4, 34] }),
+      makeHeroLoadout(4, { petId: 10, eqIds: [40, 13] })
+    ],
     heroesHint: '蛮王(尖刺足球+蛇形手环) · 女王(动作人偶+巨箭) · 咏王(永生+治疗书) · 闰土(电靴+长矛)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x110-10x12-4x123-1x97-2x28s2x70-2x2-3x5'
   },
@@ -360,6 +421,12 @@ export const GLOBAL_ARMIES = [
       { name: '冰冻法术', count: 3 }
     ],
     siegeMachine: '攻城滚木车 / 烈焰战车',
+    heroLoadout: [
+      makeHeroLoadout(1, { petId: 9, eqIds: [48, 20] }),
+      makeHeroLoadout(2, { mode: '地面', petId: 16, eqIds: [4, 34] }),
+      makeHeroLoadout(4, { petId: 10, eqIds: [40, 13] }),
+      makeHeroLoadout(7, { petId: 4, eqIds: [52, 53] })
+    ],
     heroesHint: '女王(动作人偶+天使人偶) · 咏王(永生+治疗书) · 闰土(电靴+长矛) · 龙爵(火焰之心+火箭背包)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u10x132-3x150-4x110-4x7-2x28s2x98-2x2-3x5'
   },
@@ -389,6 +456,12 @@ export const GLOBAL_ARMIES = [
       { name: '毒药法术', count: 1 }
     ],
     siegeMachine: '烈焰战车',
+    heroLoadout: [
+      makeHeroLoadout(2, { mode: '地面', petId: 16, eqIds: [22, 24] }),
+      makeHeroLoadout(1, { petId: 3, eqIds: [39, 20] }),
+      makeHeroLoadout(0, { petId: 4, eqIds: [14, 8] }),
+      makeHeroLoadout(4, { petId: 10, eqIds: [40, 13] })
+    ],
     heroesHint: '刚需满级咏王火球 + 女王魔镜，火球接地震直接蒸发超法塔群',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u4x66-5x7-3x28-6x5-2x82s2x10-4x35-2x2-1x9'
   },
@@ -418,6 +491,12 @@ export const GLOBAL_ARMIES = [
       { name: '冰冻法术', count: 1 }
     ],
     siegeMachine: '攻城飞艇（援军配超级雪怪）',
+    heroLoadout: [
+      makeHeroLoadout(2, { mode: '空中', petId: 16, eqIds: [4, 24] }),
+      makeHeroLoadout(7, { petId: 4, eqIds: [53, 52] }),
+      makeHeroLoadout(1, { petId: 3, eqIds: [17, 20] }),
+      makeHeroLoadout(6, { petId: 17, eqIds: [43, 44] })
+    ],
     heroesHint: '咏王金身护送飞艇进中圈，龙爵配火箭背包+火焰之心快速收边',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u11x8-10x5-1x147-2x23s2x16-2x2-1x5'
   },
@@ -444,6 +523,12 @@ export const GLOBAL_ARMIES = [
       { name: '冰冻法术', count: 3 }
     ],
     siegeMachine: '攻城飞艇（满气球）',
+    heroLoadout: [
+      makeHeroLoadout(1, { petId: 3, eqIds: [17, 20] }),
+      makeHeroLoadout(2, { mode: '空中', petId: 16, eqIds: [4, 24] }),
+      makeHeroLoadout(6, { petId: 4, eqIds: [43, 44] }),
+      makeHeroLoadout(4, { petId: 10, eqIds: [6, 12] })
+    ],
     heroesHint: '全普通装备：女王(巨箭+天使人偶) · 咏王(永生书+狂暴宝石) · 亡灵王(暗黑宝珠+金属裤)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u12x8-10x5-1x65s2x16-1x2-3x5'
   },
@@ -469,6 +554,12 @@ export const GLOBAL_ARMIES = [
       { name: '冰冻法术', count: 5 }
     ],
     siegeMachine: '攻城飞艇 / 攻城大气球',
+    heroLoadout: [
+      makeHeroLoadout(6, { petId: 4, eqIds: [43, 44] }),
+      makeHeroLoadout(2, { mode: '空中', petId: 16, eqIds: [4, 24] }),
+      makeHeroLoadout(1, { petId: 3, eqIds: [17, 20] }),
+      makeHeroLoadout(4, { petId: 10, eqIds: [6, 9] })
+    ],
     heroesHint: '亡灵王(暗黑宝珠+金属裤) · 咏王(永生+狂暴宝石) · 女王(巨箭清吹风机)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x59-14x5-1x23s3x2-5x5'
   },
@@ -498,6 +589,12 @@ export const GLOBAL_ARMIES = [
       { name: '狂暴法术', count: 1 }
     ],
     siegeMachine: '攻城训练营',
+    heroLoadout: [
+      makeHeroLoadout(4, { petId: 10, eqIds: [40, 12] }),
+      makeHeroLoadout(2, { mode: '地面', petId: 7, eqIds: [4, 34] }),
+      makeHeroLoadout(0, { petId: 4, eqIds: [8, 14] }),
+      makeHeroLoadout(1, { petId: 9, eqIds: [17, 20] })
+    ],
     heroesHint: '闰土(电靴+长矛/急速瓶) · 咏王(永生+治疗书) · 蛮王(地震靴+足球)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x110-10x12-1x97-4x26-5x6s9x35-1x2'
   },
@@ -524,6 +621,12 @@ export const GLOBAL_ARMIES = [
       { name: '狂暴法术', count: 1 }
     ],
     siegeMachine: '攻城飞艇（援军配超级弓箭手）',
+    heroLoadout: [
+      makeHeroLoadout(2, { mode: '空中', petId: 2, eqIds: [4, 24] }),
+      makeHeroLoadout(6, { petId: 4, eqIds: [43, 44] }),
+      makeHeroLoadout(1, { petId: 3, eqIds: [17, 20] }),
+      makeHeroLoadout(4, { petId: 10, eqIds: [6, 12] })
+    ],
     heroesHint: '普通装备即可：咏王(永生+狂暴) · 亡灵王(暗黑宝珠+金属裤)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x8-4x65-12x5s2x16-4x35-1x2'
   },
@@ -548,6 +651,12 @@ export const GLOBAL_ARMIES = [
       { name: '冰冻法术', count: 5 }
     ],
     siegeMachine: '攻城飞艇',
+    heroLoadout: [
+      makeHeroLoadout(2, { mode: '空中', petId: 2, eqIds: [4, 34] }),
+      makeHeroLoadout(6, { petId: 4, eqIds: [43, 44] }),
+      makeHeroLoadout(1, { petId: 3, eqIds: [17, 20] }),
+      makeHeroLoadout(0, { petId: 9, eqIds: [8, 1] })
+    ],
     heroesHint: '咏王(永生+治疗书) · 亡灵王(暗黑宝珠) · 女王(巨箭)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u7x81-8x5s3x2-5x5'
   },
@@ -577,6 +686,12 @@ export const GLOBAL_ARMIES = [
       { name: '冰冻法术', count: 3 }
     ],
     siegeMachine: '攻城训练营',
+    heroLoadout: [
+      makeHeroLoadout(2, { mode: '地面', petId: 7, eqIds: [4, 34] }),
+      makeHeroLoadout(0, { petId: 4, eqIds: [10, 1] }),
+      makeHeroLoadout(1, { petId: 3, eqIds: [15, 20] }),
+      makeHeroLoadout(4, { petId: 10, eqIds: [12, 9] })
+    ],
     heroesHint: '咏王(永生+治疗书) · 蛮王(巨型手套/足球) · 女王(冰箭/天使人偶)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x110-10x12-4x123-1x97s2x70-2x2-3x5'
   },
@@ -607,6 +722,12 @@ export const GLOBAL_ARMIES = [
       { name: '毒药法术', count: 1 }
     ],
     siegeMachine: '攻城训练营 / 烈焰战车',
+    heroLoadout: [
+      makeHeroLoadout(2, { mode: '地面', petId: 9, eqIds: [4, 24] }),
+      makeHeroLoadout(1, { petId: 3, eqIds: [3, 20] }),
+      makeHeroLoadout(0, { petId: 4, eqIds: [8, 1] }),
+      makeHeroLoadout(4, { petId: 8, eqIds: [6, 9] })
+    ],
     heroesHint: '咏王(永生+狂暴宝石) · 女王(隐身+天使人偶)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u5x80-5x7-2x58-3x28-2x53-5x6s3x2-1x3-2x5-1x9'
   },
@@ -633,6 +754,12 @@ export const GLOBAL_ARMIES = [
       { name: '急速法术', count: 2 }
     ],
     siegeMachine: '攻城训练营（备用）',
+    heroLoadout: [
+      makeHeroLoadout(0, { petId: 1, eqIds: [8, 11] }),
+      makeHeroLoadout(1, { petId: 3, eqIds: [3, 17] }),
+      makeHeroLoadout(2, { mode: '地面', petId: 2, eqIds: [4, 5] }),
+      makeHeroLoadout(4, { petId: 8, eqIds: [6, 7] })
+    ],
     heroesHint: '零装备门槛，刷满新墙攒资源的第一选择',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u94x55-4x28-6x0s3x3-3x35-2x11'
   },
@@ -665,6 +792,12 @@ export const GLOBAL_ARMIES = [
       { name: '毒药法术', count: 1 }
     ],
     siegeMachine: '烈焰战车 / 攻城飞艇',
+    heroLoadout: [
+      makeHeroLoadout(2, { mode: '地面', petId: 9, eqIds: [4, 34] }),
+      makeHeroLoadout(4, { petId: 8, eqIds: [6, 12] }),
+      makeHeroLoadout(1, { petId: 3, eqIds: [3, 20] }),
+      makeHeroLoadout(0, { petId: 4, eqIds: [8, 1] })
+    ],
     heroesHint: '普通装备完全胜任：咏王(永生+治疗书) · 闰土(飞盾+急速)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u4x95-5x7-2x53-3x28-6x5-4x6s3x2-1x3-2x5-1x9'
   },
@@ -695,6 +828,12 @@ export const GLOBAL_ARMIES = [
       { name: '毒药法术', count: 1 }
     ],
     siegeMachine: '攻城大气球 / 攻城飞艇',
+    heroLoadout: [
+      makeHeroLoadout(1, { petId: 3, eqIds: [3, 20] }),
+      makeHeroLoadout(2, { mode: '空中', petId: 2, eqIds: [4, 5] }),
+      makeHeroLoadout(4, { petId: 8, eqIds: [12, 6] }),
+      makeHeroLoadout(0, { petId: 4, eqIds: [1, 11] })
+    ],
     heroesHint: '女王(隐身+天使人偶) · 咏王(永生+生命宝石) · 闰土(急速+飞盾)',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u2x17-26x5-5x7-10x10-6x4-2x82s2x2-3x11-3x5-1x9'
   },
@@ -722,6 +861,12 @@ export const GLOBAL_ARMIES = [
       { name: '冰冻法术', count: 5 }
     ],
     siegeMachine: '攻城飞艇（援军配双雪怪）',
+    heroLoadout: [
+      makeHeroLoadout(1, { petId: 3, eqIds: [17, 20] }),
+      makeHeroLoadout(2, { mode: '空中', petId: 2, eqIds: [4, 24] }),
+      makeHeroLoadout(0, { petId: 1, eqIds: [1, 8] }),
+      makeHeroLoadout(4, { petId: 0, eqIds: [6, 7] })
+    ],
     heroesHint: '女王巨箭先穿防空，咏王永生书护飞艇直抵大本',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u8x8-4x65-8x5s3x2-5x5'
   },
@@ -751,6 +896,12 @@ export const GLOBAL_ARMIES = [
       { name: '毒药法术', count: 1 }
     ],
     siegeMachine: '攻城训练营',
+    heroLoadout: [
+      makeHeroLoadout(1, { eqIds: [3, 20] }),
+      makeHeroLoadout(2, { mode: '地面', eqIds: [4, 5] }),
+      makeHeroLoadout(4, { eqIds: [6, 7] }),
+      makeHeroLoadout(0, { eqIds: [1, 11] })
+    ],
     heroesHint: '女王(隐身+天使人偶) · 咏王(永生+生命宝石) · 闰土跟野猪一起收尾',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u16x24-15x11-5x7-2x23-5x5-5x4s3x1-2x2-1x9'
   },
@@ -778,6 +929,12 @@ export const GLOBAL_ARMIES = [
       { name: '毒药法术', count: 1 }
     ],
     siegeMachine: '攻城滚木车',
+    heroLoadout: [
+      makeHeroLoadout(0, { eqIds: [8, 1] }),
+      makeHeroLoadout(1, { eqIds: [3, 20] }),
+      makeHeroLoadout(2, { mode: '地面', eqIds: [4, 5] }),
+      makeHeroLoadout(6, { eqIds: [43, 42] })
+    ],
     heroesHint: '开战前记得在「闪震计算」页核对闪电等级是否够震掉对方地狱塔',
     copyUrl: 'https://link.clashofclans.com/en?action=CopyArmy&army=u3x13-14x15-6x4-2x6s8x0-2x10-1x9'
   }

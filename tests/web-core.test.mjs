@@ -133,10 +133,23 @@ test('sync-official-news: extracts Supercell blog articles from __NEXT_DATA__ an
   assert.equal(polishCocChinese('全新设备稀有度即将上线氏族战联赛'), '全新英雄装备稀有度即将上线部落对战联赛');
 });
 
-test('game-data: has >=18 curated armies spanning TH12-TH19 with valid official CopyArmy links', () => {
+test('game-data: has >=18 curated armies spanning TH12-TH19 with valid official CopyArmy links and structured heroLoadout', () => {
   assert.ok(GLOBAL_ARMIES.length >= 18, `Expected >=18 armies, got ${GLOBAL_ARMIES.length}`);
   for (const army of GLOBAL_ARMIES) {
     assert.match(army.copyUrl, /^https:\/\/link\.clashofclans\.com\/en\?action=CopyArmy&army=u\d+x\d+/);
+    assert.ok(Array.isArray(army.heroLoadout) && army.heroLoadout.length === 4, `${army.id} should have 4 heroes`);
+    for (const h of army.heroLoadout) {
+      assert.equal(typeof h.heroId, 'number');
+      assert.ok(h.heroName && h.heroFullName);
+      assert.match(h.heroIcon, /^\.\/assets\/heroes\/h_\d+\.png$/);
+      assert.ok(['', '地面', '空中'].includes(h.mode));
+      assert.ok(Array.isArray(h.equipments) && h.equipments.length === 2);
+      for (const eq of h.equipments) {
+        assert.equal(typeof eq.id, 'number');
+        assert.ok(eq.name && !/[A-Za-z]/.test(eq.name));
+        assert.match(eq.icon, /^\.\/assets\/equipment\/e_\d+\.png$/);
+      }
+    }
   }
 });
 
@@ -256,6 +269,79 @@ test('sync-live-armies: keeps >7 troops and >5 spells without truncation and par
   );
   assert.equal(decoded.siegeMachine, '攻城飞艇');
   assert.equal(decoded.ccNote, '援军建议：雪怪×2、攻城飞艇×1 / 狂暴法术×1、冰冻法术×1');
+});
+
+test('sync-live-armies: decodes heroLoadout with mode (m0/m1), pet (p), and dual equipments (e)', () => {
+  const staticLookup = {
+    troopByShortId: {
+      8: { name: 'Dragon', housing_space: 20 }
+    },
+    spellByShortId: {
+      2: { name: 'Rage Spell', housing_space: 2 }
+    }
+  };
+
+  // 咏王[空中]+喷嚏精+永恒书卷+生命宝石 / 蛮王+冰牙+蛇形手环+尖刺足球 / 龙爵+无战宠+火焰之心+复仇牌组 / 咏王[地面]+莱希+火球+狂暴宝石
+  const armyParam = 'h2m1p16e4_5-0p9e32_14-7e52_60-2m0p0e22_24u10x8s2x2';
+  const decoded = decodeArmyParam(armyParam, staticLookup);
+
+  assert.equal(decoded.heroLoadout.length, 4);
+
+  assert.deepEqual(decoded.heroLoadout[0], {
+    heroId: 2,
+    heroName: '咏王',
+    heroFullName: '大守护者',
+    heroIcon: './assets/heroes/h_2.png',
+    mode: '空中',
+    petId: 16,
+    petName: '喷嚏精',
+    petIcon: './assets/pets/p_16.png',
+    equipments: [
+      { id: 4, key: '', name: '永恒书卷', icon: './assets/equipment/e_4.png' },
+      { id: 5, key: '', name: '生命宝石', icon: './assets/equipment/e_5.png' }
+    ]
+  });
+
+  assert.deepEqual(decoded.heroLoadout[1], {
+    heroId: 0,
+    heroName: '蛮王',
+    heroFullName: '野蛮人之王',
+    heroIcon: './assets/heroes/h_0.png',
+    mode: '',
+    petId: 9,
+    petName: '冰牙',
+    petIcon: './assets/pets/p_9.png',
+    equipments: [
+      { id: 32, key: 'snake_bracelet', name: '蛇形手环', icon: './assets/equipment/e_32.png' },
+      { id: 14, key: 'spiky_ball', name: '尖刺足球', icon: './assets/equipment/e_14.png' }
+    ]
+  });
+
+  // 无战宠时 petId 必须为 null、petName/petIcon 为空串
+  assert.deepEqual(decoded.heroLoadout[2], {
+    heroId: 7,
+    heroName: '龙爵',
+    heroFullName: '飞龙公爵',
+    heroIcon: './assets/heroes/h_7.png',
+    mode: '',
+    petId: null,
+    petName: '',
+    petIcon: '',
+    equipments: [
+      { id: 52, key: '', name: '火焰之心', icon: './assets/equipment/e_52.png' },
+      { id: 60, key: 'revenge_deck', name: '复仇牌组', icon: './assets/equipment/e_60.png' }
+    ]
+  });
+
+  // m0 -> '地面' 且 petId === 0 (莱希) 不可被 falsy 误判
+  assert.equal(decoded.heroLoadout[3].mode, '地面');
+  assert.equal(decoded.heroLoadout[3].petId, 0);
+  assert.equal(decoded.heroLoadout[3].petName, '莱希');
+  assert.equal(decoded.heroLoadout[3].petIcon, './assets/pets/p_0.png');
+  assert.ok(decoded.requiredEquipments.includes('snake_bracelet'));
+  assert.ok(decoded.requiredEquipments.includes('spiky_ball'));
+  assert.ok(decoded.requiredEquipments.includes('revenge_deck'));
+  assert.ok(decoded.requiredEquipments.includes('fireball'));
 });
 
 test('sync-live-armies: stable content-hash IDs stay invariant across order, rank, and date changes', async () => {
