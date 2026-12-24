@@ -83,6 +83,9 @@ export function translateCloudError(errOrMessage, status = 0) {
   if (status === 401 || /jwt expired|invalid jwt|invalid refresh token|refresh_token_not_found/.test(lower)) {
     return '登录状态已过期，请重新登录';
   }
+  if (raw && /[\u4e00-\u9fa5]/.test(raw) && !/permission denied|row-level security/.test(lower)) {
+    return raw;
+  }
   if (status === 403 || /permission denied|row-level security/.test(lower)) {
     return '无权限访问该云端数据，请重新登录';
   }
@@ -289,7 +292,7 @@ export async function pullCloudProfile(session, cfg = CLOUD_SYNC_CONFIG) {
   const { accessToken, userId } = extractSessionAuth(session);
 
   const rows = await cloudFetchJson(
-    `${baseUrl}/rest/v1/user_profiles?select=*&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
+    `${baseUrl}/rest/v1/user_profiles?select=user_id,payload,updated_at&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
     {
       method: 'GET',
       headers: {
@@ -347,6 +350,35 @@ function normalizeTagFilter(rawTag) {
   return cleaned ? `#${cleaned}` : '';
 }
 
+export function isOfficialClashShareUrl(rawUrl) {
+  const text = String(rawUrl || '').trim();
+  if (!text || text.length > 1024) return false;
+  try {
+    const parsed = new URL(text);
+    if (parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password) return false;
+    return parsed.hostname.toLowerCase() === 'link.clashofclans.com';
+  } catch (_) {
+    return false;
+  }
+}
+
+function stripUserPrefixFromSnapshotId(rawId, userId = '') {
+  let id = String(rawId || '').trim();
+  if (!id) return '';
+  const uid = String(userId || '').trim();
+  if (uid) {
+    const prefix = `${uid}_`;
+    while (id.startsWith(prefix)) {
+      id = id.slice(prefix.length);
+    }
+  }
+  // 兜底剥离历史或其他账号遗留的 UUID_ 或任意账号_snap_ 前缀，保持业务快照 ID 干净可去重
+  id = id.replace(/^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_)+/i, '');
+  id = id.replace(/^.+_(snap_)/, '$1');
+  return id;
+}
+
 export async function pushGrowthSnapshot(session, snapshot, cfg = CLOUD_SYNC_CONFIG) {
   const { baseUrl, anonKey } = assertConfigured(cfg);
   const { accessToken, userId } = extractSessionAuth(session);
@@ -356,7 +388,10 @@ export async function pushGrowthSnapshot(session, snapshot, cfg = CLOUD_SYNC_CON
 
   const capturedAt = String(snapshot.at || snapshot.captured_at || new Date().toISOString());
   const playerTag = normalizeTagFilter(snapshot.tag || snapshot.player_tag || '') || String(snapshot.tag || '').trim() || '#UNKNOWN';
-  const id = String(snapshot.id || `${playerTag.replace('#', '')}_${capturedAt.slice(0, 10)}`).trim();
+  const rawId = String(snapshot.id || `${playerTag.replace('#', '')}_${capturedAt.slice(0, 10)}`).trim();
+  const bizId = stripUserPrefixFromSnapshotId(rawId, userId) || `${playerTag.replace('#', '')}_${capturedAt.slice(0, 10)}`;
+  const id = `${userId}_${bizId}`;
+  const cleanSnapshot = { ...snapshot, id: bizId };
 
   const rowBody = {
     id,
@@ -366,7 +401,7 @@ export async function pushGrowthSnapshot(session, snapshot, cfg = CLOUD_SYNC_CON
     hero_sum: Math.max(0, Number(snapshot.heroSum ?? snapshot.hero_sum ?? 0) || 0),
     ready_epics: Math.max(0, Number(snapshot.readyEpics ?? snapshot.ready_epics ?? 0) || 0),
     overall_pct: Math.max(0, Math.min(100, Number(snapshot.overallPct ?? snapshot.overall_pct ?? 0) || 0)),
-    snapshot,
+    snapshot: cleanSnapshot,
     captured_at: capturedAt
   };
 
@@ -387,12 +422,12 @@ export async function pushGrowthSnapshot(session, snapshot, cfg = CLOUD_SYNC_CON
 
 export async function fetchGrowthSnapshots(session, tag = '', cfg = CLOUD_SYNC_CONFIG) {
   const { baseUrl, anonKey } = assertConfigured(cfg);
-  const { accessToken } = extractSessionAuth(session);
+  const { accessToken, userId } = extractSessionAuth(session);
   const normTag = normalizeTagFilter(tag);
   const tagQuery = normTag ? `&player_tag=eq.${encodeURIComponent(normTag)}` : '';
 
   const rows = await cloudFetchJson(
-    `${baseUrl}/rest/v1/village_snapshots?select=*${tagQuery}&order=captured_at.desc&limit=60`,
+    `${baseUrl}/rest/v1/village_snapshots?select=id,player_tag,town_hall,hero_sum,ready_epics,overall_pct,snapshot,captured_at${tagQuery}&order=captured_at.desc&limit=40`,
     {
       method: 'GET',
       headers: {
@@ -406,9 +441,12 @@ export async function fetchGrowthSnapshots(session, tag = '', cfg = CLOUD_SYNC_C
   if (!Array.isArray(rows)) return [];
   return rows.map((row) => {
     const inner = row?.snapshot && typeof row.snapshot === 'object' ? row.snapshot : {};
+    const bizId =
+      stripUserPrefixFromSnapshotId(inner.id || row?.id || '', userId) ||
+      String(row?.id || inner.id || '');
     return {
       ...inner,
-      id: String(row?.id || inner.id || ''),
+      id: bizId,
       tag: String(row?.player_tag || inner.tag || ''),
       th: Number(row?.town_hall ?? inner.th ?? 0) || 0,
       heroSum: Number(row?.hero_sum ?? inner.heroSum ?? 0) || 0,
@@ -555,11 +593,43 @@ function mergeCollectionById(localArr, cloudArr, { fallbackKey, limit }) {
     .map((entry) => entry.item);
 }
 
+function mergeGrowthSnapshots(localArr, cloudArr, limit) {
+  const map = new Map();
+  const ingest = (list, source) => {
+    if (!Array.isArray(list)) return;
+    for (const raw of list) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+      const item = cloneShallowObject(raw);
+      const cleanId = stripUserPrefixFromSnapshotId(item.id || '');
+      if (cleanId) item.id = cleanId;
+      const normTag = normalizeTagFilter(item.tag || item.player_tag || '');
+      const dateStr = extractSnapshotDate(item);
+      // 优先按 标准化标签+日期 去重，确保旧版无前缀与新版带前缀快照合并为同一条
+      const key =
+        normTag && dateStr
+          ? `${normTag}_${dateStr}`
+          : cleanId || `${normTag}_${String(item.at || '').slice(0, 10)}`;
+      if (!key || key === '_') continue;
+      const ts = getItemTimestamp(item);
+      const existing = map.get(key);
+      if (!existing || ts > existing.ts || (ts === existing.ts && source === 'local')) {
+        map.set(key, { item, ts, source });
+      }
+    }
+  };
+  ingest(localArr, 'local');
+  ingest(cloudArr, 'cloud');
+  return Array.from(map.values())
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, limit)
+    .map((entry) => entry.item);
+}
+
 /**
  * 纯函数：Local-First 无损合并本地与云端用户状态
  * - profile: 按 updatedAt / importedAt / syncedAt 较新者胜出（云端为空保留本地）
  * - favoriteIds: 并集去重
- * - customLinks / blacklist / customMoments / growthSnapshots: 按稳定 id 并集去重，冲突取较新时间，降序裁剪
+ * - customLinks / blacklist / customMoments / growthSnapshots: 按稳定 id / 业务主键并集去重，冲突取较新时间，降序裁剪
  */
 export function mergeLocalAndCloudState(localState = {}, cloudState = {}) {
   const local = localState && typeof localState === 'object' ? localState : {};
@@ -583,10 +653,11 @@ export function mergeLocalAndCloudState(localState = {}, cloudState = {}) {
     limit: MERGE_LIMITS.customMoments
   });
 
-  const growthSnapshots = mergeCollectionById(local.growthSnapshots, cloud.growthSnapshots, {
-    fallbackKey: (x) => `${normalizeTagFilter(x.tag)}_${String(x.at || '').slice(0, 10)}`,
-    limit: MERGE_LIMITS.growthSnapshots
-  });
+  const growthSnapshots = mergeGrowthSnapshots(
+    local.growthSnapshots,
+    cloud.growthSnapshots,
+    MERGE_LIMITS.growthSnapshots
+  );
 
   const clanTag = String(local.clanTag || cloud.clanTag || '').trim();
 
@@ -598,5 +669,787 @@ export function mergeLocalAndCloudState(localState = {}, cloudState = {}) {
     customMoments,
     growthSnapshots,
     ...(clanTag ? { clanTag } : {})
+  };
+}
+
+// ---------- Phase 2: 全盟协同 + 社交留存云端接口 ----------
+
+function buildPublicReadHeaders(anonKey) {
+  return {
+    apikey: anonKey,
+    Accept: 'application/json'
+  };
+}
+
+function buildAuthedHeaders(anonKey, accessToken, extra = {}) {
+  return {
+    apikey: anonKey,
+    Authorization: `Bearer ${accessToken}`,
+    Accept: 'application/json',
+    ...extra
+  };
+}
+
+function isGracefulTableUnavailableError(err, { propagateAuthError = false } = {}) {
+  if (!err) return false;
+  const code = String(err.code || '').toUpperCase();
+  if (code === 'PGRST205' || code === 'PGRST204' || code === '42P01') return true;
+  const msg = String(err.message || '');
+  if (/does not exist|could not find the table/i.test(msg)) return true;
+  const status = Number(err.status || 0);
+  if (status === 401 && propagateAuthError) return false;
+  return status === 404 || status === 401 || status === 403;
+}
+
+function normalizeBlacklistRow(row) {
+  const normTag = normalizeTagFilter(row?.player_tag || row?.tag || '') || String(row?.player_tag || row?.tag || '').trim();
+  const ts = String(row?.updated_at || row?.addedAt || row?.created_at || '');
+  return {
+    id: String(row?.id || `bl_${normTag.replace('#', '')}`),
+    tag: normTag,
+    name: String(row?.player_name || row?.name || normTag),
+    category: String(row?.category || '其他违规'),
+    reason: String(row?.reason || ''),
+    reporterName: String(row?.reporter_name || row?.reporterName || ''),
+    reporterClan: String(row?.reporter_clan || row?.reporterClan || ''),
+    addedAt: ts,
+    updatedAt: ts,
+    shared: true
+  };
+}
+
+function normalizeWarPlanRow(row, fallbackTag = '') {
+  if (!row || typeof row !== 'object') return null;
+  return {
+    clanTag: normalizeTagFilter(row.clan_tag || row.clanTag || fallbackTag) || fallbackTag,
+    clanName: String(row.clan_name || row.clanName || ''),
+    plans: Array.isArray(row.plans) ? row.plans : [],
+    updatedByName: String(row.updated_by_name || row.updatedByName || ''),
+    updatedAt: String(row.updated_at || row.updatedAt || '')
+  };
+}
+
+function normalizeSharedLinkRow(row) {
+  return {
+    id: String(row?.id || ''),
+    kind: row?.kind === 'army' ? 'army' : 'layout',
+    village: String(row?.village || 'home'),
+    townHall: Number(row?.town_hall ?? row?.townHall ?? 19) || 19,
+    title: String(row?.title || ''),
+    url: String(row?.url || ''),
+    note: String(row?.note || ''),
+    authorName: String(row?.author_name || row?.authorName || '匿名首领'),
+    authorClan: String(row?.author_clan || row?.authorClan || ''),
+    authorTag: normalizeTagFilter(row?.author_tag || row?.authorTag || '') || String(row?.author_tag || row?.authorTag || ''),
+    userId: String(row?.user_id || row?.userId || ''),
+    likesCount: Math.max(0, Number(row?.likes_count ?? row?.likesCount ?? 0) || 0),
+    createdAt: String(row?.created_at || row?.createdAt || '')
+  };
+}
+
+function normalizeHonorBoardRow(row) {
+  const rawFastest = row?.fastest_triple_sec ?? row?.fastestTripleSec;
+  const fastestNum = rawFastest === null || rawFastest === undefined || rawFastest === '' ? null : Number(rawFastest);
+  return {
+    userId: String(row?.user_id || row?.userId || ''),
+    playerTag: normalizeTagFilter(row?.player_tag || row?.playerTag || '') || String(row?.player_tag || row?.playerTag || ''),
+    nickname: String(row?.nickname || '首领'),
+    clanTag: normalizeTagFilter(row?.clan_tag || row?.clanTag || '') || String(row?.clan_tag || row?.clanTag || ''),
+    clanName: String(row?.clan_name || row?.clanName || ''),
+    townHall: Number(row?.town_hall ?? row?.townHall ?? 19) || 19,
+    overallPct: Math.max(0, Math.min(100, Number(row?.overall_pct ?? row?.overallPct ?? 0) || 0)),
+    heroSum: Math.max(0, Number(row?.hero_sum ?? row?.heroSum ?? 0) || 0),
+    readyEpics: Math.max(0, Number(row?.ready_epics ?? row?.readyEpics ?? 0) || 0),
+    mythicCount: Math.max(0, Number(row?.mythic_count ?? row?.mythicCount ?? 0) || 0),
+    unlockedBadges: Math.max(0, Number(row?.unlocked_badges ?? row?.unlockedBadges ?? 0) || 0),
+    warStars: Math.max(0, Number(row?.war_stars ?? row?.warStars ?? 0) || 0),
+    tripleRate: Number(row?.triple_rate ?? row?.tripleRate ?? 0) || 0,
+    fastestTripleSec: Number.isFinite(fastestNum) && fastestNum > 0 ? Math.round(fastestNum) : null,
+    clanDays: Math.max(0, Number(row?.clan_days ?? row?.clanDays ?? 0) || 0),
+    chiefTitle: String(row?.chief_title ?? row?.chiefTitle ?? ''),
+    badges: Array.isArray(row?.badges) ? row.badges : [],
+    isPublic: row?.is_public !== false && row?.isPublic !== false,
+    updatedAt: String(row?.updated_at || row?.updatedAt || '')
+  };
+}
+
+function normalizeAdminRow(row, fallbackEmail = '') {
+  const role = row?.role === 'owner' ? 'owner' : 'admin';
+  return {
+    email: String(row?.email || fallbackEmail).trim().toLowerCase(),
+    userId: String(row?.user_id || row?.userId || '').trim(),
+    role,
+    clanTag: normalizeTagFilter(row?.clan_tag || row?.clanTag || '') || String(row?.clan_tag || row?.clanTag || ''),
+    nickname: String(row?.nickname || ''),
+    createdAt: String(row?.created_at || row?.createdAt || '')
+  };
+}
+
+const HONOR_BOARD_SELECT =
+  'user_id,player_tag,nickname,clan_tag,clan_name,town_hall,overall_pct,hero_sum,ready_epics,mythic_count,unlocked_badges,war_stars,triple_rate,fastest_triple_sec,clan_days,chief_title,badges,is_public,updated_at';
+
+// --- 公开只读接口（游客不登录即可调用，仅带 apikey；未建表 404/401 优雅降级） ---
+
+export async function fetchAllianceBlacklist(cfg = CLOUD_SYNC_CONFIG) {
+  if (!isCloudSyncConfigured(cfg)) return [];
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  try {
+    const rows = await cloudFetchJson(
+      `${baseUrl}/rest/v1/alliance_blacklist?select=id,player_tag,player_name,category,reason,reporter_name,reporter_clan,created_by,updated_at&order=updated_at.desc&limit=500`,
+      {
+        method: 'GET',
+        headers: buildPublicReadHeaders(anonKey)
+      }
+    );
+    if (!Array.isArray(rows)) return [];
+    return rows.map(normalizeBlacklistRow).filter((item) => Boolean(item.tag));
+  } catch (err) {
+    if (isGracefulTableUnavailableError(err)) return [];
+    throw err;
+  }
+}
+
+export async function fetchAllianceWarPlan(clanTag, cfg = CLOUD_SYNC_CONFIG) {
+  const normTag = normalizeTagFilter(clanTag);
+  if (!isCloudSyncConfigured(cfg) || !normTag) return null;
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  try {
+    const rows = await cloudFetchJson(
+      `${baseUrl}/rest/v1/alliance_war_plans?select=clan_tag,clan_name,plans,updated_by_name,updated_by,updated_at&clan_tag=eq.${encodeURIComponent(normTag)}&limit=1`,
+      {
+        method: 'GET',
+        headers: buildPublicReadHeaders(anonKey)
+      }
+    );
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    return normalizeWarPlanRow(rows[0], normTag);
+  } catch (err) {
+    if (isGracefulTableUnavailableError(err)) return null;
+    throw err;
+  }
+}
+
+export async function fetchAllianceSharedLinks({ kind = 'all', townHall = 0, limit = 60 } = {}, cfg = CLOUD_SYNC_CONFIG) {
+  if (!isCloudSyncConfigured(cfg)) return [];
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const safeLimit = Math.max(1, Math.min(200, Number(limit) || 60));
+  const params = [
+    'select=id,kind,village,town_hall,title,url,note,author_name,author_clan,author_tag,user_id,likes_count,created_at'
+  ];
+  if (kind === 'layout' || kind === 'army') {
+    params.push(`kind=eq.${encodeURIComponent(kind)}`);
+  }
+  const thNum = Number(townHall) || 0;
+  if (thNum > 0) {
+    params.push(`town_hall=eq.${Math.round(thNum)}`);
+  }
+  params.push('order=likes_count.desc,created_at.desc');
+  params.push(`limit=${safeLimit}`);
+
+  try {
+    const rows = await cloudFetchJson(
+      `${baseUrl}/rest/v1/alliance_shared_links?${params.join('&')}`,
+      {
+        method: 'GET',
+        headers: buildPublicReadHeaders(anonKey)
+      }
+    );
+    if (!Array.isArray(rows)) return [];
+    return rows.map(normalizeSharedLinkRow).filter((item) => Boolean(item.id && item.url));
+  } catch (err) {
+    if (isGracefulTableUnavailableError(err)) return [];
+    throw err;
+  }
+}
+
+export async function fetchChiefHonorsBoard({ limit = 300 } = {}, cfg = CLOUD_SYNC_CONFIG) {
+  if (!isCloudSyncConfigured(cfg)) return [];
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const safeLimit = Math.max(1, Math.min(500, Number(limit) || 300));
+  try {
+    const rows = await cloudFetchJson(
+      `${baseUrl}/rest/v1/chief_honors_board?select=${HONOR_BOARD_SELECT}&is_public=eq.true&order=overall_pct.desc,hero_sum.desc&limit=${safeLimit}`,
+      {
+        method: 'GET',
+        headers: buildPublicReadHeaders(anonKey)
+      }
+    );
+    if (!Array.isArray(rows)) return [];
+    return rows.map(normalizeHonorBoardRow).filter((item) => Boolean(item.playerTag));
+  } catch (err) {
+    if (isGracefulTableUnavailableError(err)) return [];
+    throw err;
+  }
+}
+
+export async function fetchMyChiefHonorCard(session, cfg = CLOUD_SYNC_CONFIG, { propagateAuthError = false } = {}) {
+  if (!isCloudSyncConfigured(cfg)) return null;
+  const accessToken = String(session?.accessToken || session?.access_token || '').trim();
+  const userId = String(session?.user?.id || session?.userId || session?.user_id || '').trim();
+  if (!accessToken || !userId) return null;
+
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  try {
+    const rows = await cloudFetchJson(
+      `${baseUrl}/rest/v1/chief_honors_board?select=${HONOR_BOARD_SELECT}&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
+      {
+        method: 'GET',
+        headers: buildAuthedHeaders(anonKey, accessToken)
+      }
+    );
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    return normalizeHonorBoardRow(rows[0]);
+  } catch (err) {
+    if (isGracefulTableUnavailableError(err, { propagateAuthError })) return null;
+    throw err;
+  }
+}
+
+export async function fetchAllianceDailyHistory(clanTag, days = 90, cfg = CLOUD_SYNC_CONFIG) {
+  const normTag = normalizeTagFilter(clanTag);
+  if (!isCloudSyncConfigured(cfg) || !normTag) return [];
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const safeDays = Math.max(1, Math.min(365, Math.round(Number(days) || 90)));
+  const sinceDate = new Date(Date.now() - safeDays * 86400000).toISOString().slice(0, 10);
+  try {
+    const rows = await cloudFetchJson(
+      `${baseUrl}/rest/v1/alliance_daily_history?select=day_date,clan_tag,clan_name,member_count,total_donations,total_received,war_win_streak,raid_medals,suspect_count,snapshot&clan_tag=eq.${encodeURIComponent(normTag)}&day_date=gte.${sinceDate}&order=day_date.asc&limit=${safeDays}`,
+      {
+        method: 'GET',
+        headers: buildPublicReadHeaders(anonKey)
+      }
+    );
+    if (!Array.isArray(rows)) return [];
+    return rows.map((row) => ({
+      dayDate: String(row?.day_date || ''),
+      clanTag: normalizeTagFilter(row?.clan_tag || '') || normTag,
+      clanName: String(row?.clan_name || ''),
+      memberCount: Number(row?.member_count || 0) || 0,
+      totalDonations: Number(row?.total_donations || 0) || 0,
+      totalReceived: Number(row?.total_received || 0) || 0,
+      warWinStreak: Number(row?.war_win_streak || 0) || 0,
+      raidMedals: Number(row?.raid_medals || 0) || 0,
+      suspectCount: Number(row?.suspect_count || 0) || 0,
+      snapshot: row?.snapshot && typeof row.snapshot === 'object' ? row.snapshot : {}
+    }));
+  } catch (err) {
+    if (isGracefulTableUnavailableError(err)) return [];
+    throw err;
+  }
+}
+
+// --- 认证读写接口（携带 apikey + Authorization: Bearer accessToken） ---
+
+export async function fetchMyAdminRole(session, cfg = CLOUD_SYNC_CONFIG, { propagateAuthError = false } = {}) {
+  const fallback = { isAdmin: false, isOwner: false, role: 'member', record: null };
+  if (!isCloudSyncConfigured(cfg)) return fallback;
+  const accessToken = String(session?.accessToken || session?.access_token || '').trim();
+  const userId = String(session?.user?.id || session?.userId || session?.user_id || '').trim();
+  const email = String(session?.user?.email || session?.email || '').trim().toLowerCase();
+  if (!accessToken || !userId) return fallback;
+
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  try {
+    const rows = await cloudFetchJson(
+      `${baseUrl}/rest/v1/alliance_admins?select=email,user_id,role,clan_tag,nickname,created_at&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
+      {
+        method: 'GET',
+        headers: buildAuthedHeaders(anonKey, accessToken)
+      }
+    );
+    if (!Array.isArray(rows) || rows.length === 0) return fallback;
+    const record = normalizeAdminRow(rows[0], email);
+    return {
+      isAdmin: true,
+      isOwner: record.role === 'owner',
+      role: record.role,
+      record
+    };
+  } catch (err) {
+    if (isGracefulTableUnavailableError(err, { propagateAuthError })) return fallback;
+    throw err;
+  }
+}
+
+export async function fetchAllianceAdmins(session, cfg = CLOUD_SYNC_CONFIG) {
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const { accessToken } = extractSessionAuth(session);
+  const rows = await cloudFetchJson(
+    `${baseUrl}/rest/v1/alliance_admins?select=email,user_id,role,clan_tag,nickname,created_at&order=created_at.asc`,
+    {
+      method: 'GET',
+      headers: buildAuthedHeaders(anonKey, accessToken)
+    }
+  );
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row) => normalizeAdminRow(row));
+}
+
+export async function addAllianceAdmin(session, { email, clanTag = '', nickname = '' } = {}, cfg = CLOUD_SYNC_CONFIG) {
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const { accessToken } = extractSessionAuth(session);
+  const safeEmail = validateEmail(email);
+  const selfEmail = String(session?.user?.email || session?.email || '').trim().toLowerCase();
+  if (selfEmail && safeEmail === selfEmail) {
+    throw new Error('不可降级或覆盖当前超级管理员账号');
+  }
+
+  const body = {
+    p_email: safeEmail,
+    p_nickname: String(nickname || '').trim().slice(0, 40),
+    p_clan_tag: normalizeTagFilter(clanTag)
+  };
+
+  const rows = await cloudFetchJson(`${baseUrl}/rest/v1/rpc/grant_alliance_admin`, {
+    method: 'POST',
+    headers: buildAuthedHeaders(anonKey, accessToken, {
+      'Content-Type': 'application/json'
+    }),
+    body
+  });
+  const saved = Array.isArray(rows) ? rows[0] : rows;
+  return normalizeAdminRow(
+    saved || { email: safeEmail, role: 'admin', clan_tag: body.p_clan_tag, nickname: body.p_nickname },
+    safeEmail
+  );
+}
+
+export async function removeAllianceAdmin(session, email, cfg = CLOUD_SYNC_CONFIG) {
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const { accessToken } = extractSessionAuth(session);
+  const safeEmail = validateEmail(email);
+
+  const rows = await cloudFetchJson(
+    `${baseUrl}/rest/v1/alliance_admins?email=eq.${encodeURIComponent(safeEmail)}&role=neq.owner`,
+    {
+      method: 'DELETE',
+      headers: buildAuthedHeaders(anonKey, accessToken, {
+        Prefer: 'return=representation'
+      })
+    }
+  );
+  if (Array.isArray(rows) && rows.length === 0) {
+    throw new Error('撤销未生效：记录不存在、为超级管理员或无权限');
+  }
+  return { ok: true, email: safeEmail };
+}
+
+export async function upsertAllianceBlacklistEntry(
+  session,
+  { tag, name = '', category = '其他违规', reason = '', reporterName = '', reporterClan = '' } = {},
+  cfg = CLOUD_SYNC_CONFIG
+) {
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const { accessToken, userId } = extractSessionAuth(session);
+  const normTag = normalizeTagFilter(tag);
+  if (!normTag) {
+    throw new Error('请输入有效的玩家标签');
+  }
+
+  const nowIso = new Date().toISOString();
+  const body = {
+    id: `bl_${normTag.replace('#', '')}`,
+    player_tag: normTag,
+    player_name: String(name || normTag).trim().slice(0, 50) || normTag,
+    category: String(category || '其他违规').trim().slice(0, 30) || '其他违规',
+    reason: String(reason || '').trim().slice(0, 240),
+    reporter_name: String(reporterName || '').trim().slice(0, 40),
+    reporter_clan: String(reporterClan || '').trim().slice(0, 40),
+    created_by: userId,
+    updated_at: nowIso
+  };
+
+  const rows = await cloudFetchJson(`${baseUrl}/rest/v1/alliance_blacklist?on_conflict=player_tag`, {
+    method: 'POST',
+    headers: buildAuthedHeaders(anonKey, accessToken, {
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=representation'
+    }),
+    body
+  });
+  const saved = Array.isArray(rows) ? rows[0] : rows;
+  return normalizeBlacklistRow(saved || body);
+}
+
+export async function deleteAllianceBlacklistEntry(session, playerTag, cfg = CLOUD_SYNC_CONFIG) {
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const { accessToken } = extractSessionAuth(session);
+  const normTag = normalizeTagFilter(playerTag);
+  if (!normTag) {
+    throw new Error('请输入有效的玩家标签');
+  }
+
+  const rows = await cloudFetchJson(
+    `${baseUrl}/rest/v1/alliance_blacklist?player_tag=eq.${encodeURIComponent(normTag)}`,
+    {
+      method: 'DELETE',
+      headers: buildAuthedHeaders(anonKey, accessToken, {
+        Prefer: 'return=representation'
+      })
+    }
+  );
+  if (Array.isArray(rows) && rows.length === 0) {
+    throw new Error('移除未生效：该记录不存在或当前账号无管理员权限');
+  }
+  return { ok: true, tag: normTag };
+}
+
+export async function saveAllianceWarPlan(
+  session,
+  { clanTag, clanName = '', plans = [], updatedByName = '' } = {},
+  cfg = CLOUD_SYNC_CONFIG
+) {
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const { accessToken, userId } = extractSessionAuth(session);
+  const normTag = normalizeTagFilter(clanTag);
+  if (!normTag) {
+    throw new Error('请选择有效的部落标签');
+  }
+
+  const nowIso = new Date().toISOString();
+  const body = {
+    clan_tag: normTag,
+    clan_name: String(clanName || '').trim().slice(0, 50),
+    plans: Array.isArray(plans) ? plans : [],
+    updated_by_name: String(updatedByName || '').trim().slice(0, 40),
+    updated_by: userId,
+    updated_at: nowIso
+  };
+
+  const rows = await cloudFetchJson(`${baseUrl}/rest/v1/alliance_war_plans?on_conflict=clan_tag`, {
+    method: 'POST',
+    headers: buildAuthedHeaders(anonKey, accessToken, {
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=representation'
+    }),
+    body
+  });
+  const saved = Array.isArray(rows) ? rows[0] : rows;
+  return normalizeWarPlanRow(saved || body, normTag);
+}
+
+export async function publishAllianceSharedLink(
+  session,
+  { kind = 'layout', village = 'home', townHall = 19, title = '', url = '', note = '', authorName = '', authorClan = '', authorTag = '' } = {},
+  cfg = CLOUD_SYNC_CONFIG
+) {
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const { accessToken, userId } = extractSessionAuth(session);
+  const safeTitle = String(title || '').trim();
+  const safeUrl = String(url || '').trim();
+  if (!safeTitle) {
+    throw new Error('请填写分享标题');
+  }
+  if (!isOfficialClashShareUrl(safeUrl)) {
+    throw new Error('仅支持提交官方 https://link.clashofclans.com/ 链接');
+  }
+
+  const id = `sh_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const body = {
+    id,
+    kind: kind === 'army' ? 'army' : 'layout',
+    village: String(village || 'home').trim() || 'home',
+    town_hall: Math.max(1, Math.min(25, Math.round(Number(townHall) || 19))),
+    title: safeTitle.slice(0, 80),
+    url: safeUrl,
+    note: String(note || '').trim().slice(0, 240),
+    author_name: String(authorName || '匿名首领').trim().slice(0, 40) || '匿名首领',
+    author_clan: String(authorClan || '').trim().slice(0, 40),
+    author_tag: normalizeTagFilter(authorTag),
+    user_id: userId
+  };
+
+  const rows = await cloudFetchJson(`${baseUrl}/rest/v1/alliance_shared_links`, {
+    method: 'POST',
+    headers: buildAuthedHeaders(anonKey, accessToken, {
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation'
+    }),
+    body
+  });
+  const saved = Array.isArray(rows) ? rows[0] : rows;
+  return normalizeSharedLinkRow(saved || body);
+}
+
+export async function deleteAllianceSharedLink(session, id, cfg = CLOUD_SYNC_CONFIG) {
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const { accessToken } = extractSessionAuth(session);
+  const safeId = String(id || '').trim();
+  if (!safeId) {
+    throw new Error('缺少分享条目编号');
+  }
+
+  const rows = await cloudFetchJson(
+    `${baseUrl}/rest/v1/alliance_shared_links?id=eq.${encodeURIComponent(safeId)}`,
+    {
+      method: 'DELETE',
+      headers: buildAuthedHeaders(anonKey, accessToken, {
+        Prefer: 'return=representation'
+      })
+    }
+  );
+  if (Array.isArray(rows) && rows.length === 0) {
+    throw new Error('删除未生效：记录不存在或无操作权限');
+  }
+  return { ok: true, id: safeId };
+}
+
+export async function fetchMyLikedLinkIds(session, cfg = CLOUD_SYNC_CONFIG, { propagateAuthError = false } = {}) {
+  if (!isCloudSyncConfigured(cfg)) return [];
+  const accessToken = String(session?.accessToken || session?.access_token || '').trim();
+  const userId = String(session?.user?.id || session?.userId || session?.user_id || '').trim();
+  if (!accessToken || !userId) return [];
+
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  try {
+    const rows = await cloudFetchJson(
+      `${baseUrl}/rest/v1/alliance_link_likes?select=link_id&user_id=eq.${encodeURIComponent(userId)}`,
+      {
+        method: 'GET',
+        headers: buildAuthedHeaders(anonKey, accessToken)
+      }
+    );
+    if (!Array.isArray(rows)) return [];
+    return rows.map((row) => String(row?.link_id || '').trim()).filter(Boolean);
+  } catch (err) {
+    if (isGracefulTableUnavailableError(err, { propagateAuthError })) return [];
+    throw err;
+  }
+}
+
+export async function toggleAllianceLinkLike(session, linkId, currentlyLiked, cfg = CLOUD_SYNC_CONFIG) {
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const { accessToken, userId } = extractSessionAuth(session);
+  const safeLinkId = String(linkId || '').trim();
+  if (!safeLinkId) {
+    throw new Error('缺少分享条目编号');
+  }
+
+  if (currentlyLiked) {
+    await cloudFetchJson(
+      `${baseUrl}/rest/v1/alliance_link_likes?link_id=eq.${encodeURIComponent(safeLinkId)}&user_id=eq.${encodeURIComponent(userId)}`,
+      {
+        method: 'DELETE',
+        headers: buildAuthedHeaders(anonKey, accessToken)
+      }
+    );
+    return { linkId: safeLinkId, liked: false, delta: -1 };
+  }
+
+  await cloudFetchJson(`${baseUrl}/rest/v1/alliance_link_likes?on_conflict=link_id,user_id`, {
+    method: 'POST',
+    headers: buildAuthedHeaders(anonKey, accessToken, {
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=ignore-duplicates,return=minimal'
+    }),
+    body: {
+      link_id: safeLinkId,
+      user_id: userId
+    }
+  });
+  return { linkId: safeLinkId, liked: true, delta: 1 };
+}
+
+export async function upsertMyChiefHonorCard(session, card = {}, cfg = CLOUD_SYNC_CONFIG) {
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const { accessToken, userId } = extractSessionAuth(session);
+  const playerTag = normalizeTagFilter(card?.playerTag || card?.player_tag || card?.tag || '');
+  if (!playerTag) {
+    throw new Error('请先同步你的村庄标签后再上榜');
+  }
+
+  const rawFastest = card?.fastestTripleSec ?? card?.fastest_triple_sec;
+  const fastestNum = rawFastest === null || rawFastest === undefined || rawFastest === '' ? null : Number(rawFastest);
+  const nowIso = new Date().toISOString();
+
+  const body = {
+    user_id: userId,
+    player_tag: playerTag,
+    nickname: String(card?.nickname || card?.name || playerTag).trim().slice(0, 40) || playerTag,
+    clan_tag: normalizeTagFilter(card?.clanTag || card?.clan_tag || ''),
+    clan_name: String(card?.clanName || card?.clan_name || '').trim().slice(0, 40),
+    town_hall: Math.max(1, Math.min(25, Math.round(Number(card?.townHall ?? card?.town_hall ?? 19) || 19))),
+    overall_pct: Math.max(0, Math.min(100, Math.round(Number(card?.overallPct ?? card?.overall_pct ?? 0) || 0))),
+    hero_sum: Math.max(0, Math.round(Number(card?.heroSum ?? card?.hero_sum ?? 0) || 0)),
+    ready_epics: Math.max(0, Math.round(Number(card?.readyEpics ?? card?.ready_epics ?? 0) || 0)),
+    mythic_count: Math.max(0, Math.round(Number(card?.mythicCount ?? card?.mythic_count ?? 0) || 0)),
+    unlocked_badges: Math.max(0, Math.round(Number(card?.unlockedBadges ?? card?.unlocked_badges ?? 0) || 0)),
+    war_stars: Math.max(0, Math.round(Number(card?.warStars ?? card?.war_stars ?? 0) || 0)),
+    triple_rate: Number((Number(card?.tripleRate ?? card?.triple_rate ?? 0) || 0).toFixed(1)),
+    fastest_triple_sec: Number.isFinite(fastestNum) && fastestNum > 0 ? Math.round(fastestNum) : null,
+    clan_days: Math.max(0, Math.round(Number(card?.clanDays ?? card?.clan_days ?? 0) || 0)),
+    chief_title: String(card?.chiefTitle ?? card?.chief_title ?? '').trim().slice(0, 60),
+    badges: Array.isArray(card?.badges) ? card.badges.slice(0, 12) : [],
+    is_public: card?.isPublic !== false && card?.is_public !== false,
+    updated_at: nowIso
+  };
+
+  const rows = await cloudFetchJson(`${baseUrl}/rest/v1/chief_honors_board?on_conflict=user_id`, {
+    method: 'POST',
+    headers: buildAuthedHeaders(anonKey, accessToken, {
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=representation'
+    }),
+    body
+  });
+  const saved = Array.isArray(rows) ? rows[0] : rows;
+  return normalizeHonorBoardRow(saved || body);
+}
+
+export async function deleteMyChiefHonorCard(session, cfg = CLOUD_SYNC_CONFIG) {
+  const { baseUrl, anonKey } = assertConfigured(cfg);
+  const { accessToken, userId } = extractSessionAuth(session);
+
+  await cloudFetchJson(
+    `${baseUrl}/rest/v1/chief_honors_board?user_id=eq.${encodeURIComponent(userId)}`,
+    {
+      method: 'DELETE',
+      headers: buildAuthedHeaders(anonKey, accessToken)
+    }
+  );
+  return { ok: true, userId };
+}
+
+// ---------- 纯辅助函数（UI 渲染与跨模块共用） ----------
+
+/**
+ * 合并本地私有黑名单与 13 盟全员共享黑名单：
+ * - 按标准化 #TAG 去重
+ * - 全盟共享条目优先，标记 shared: true
+ * - 本地私有条目标记 shared: false
+ */
+export function mergeBlacklistWithAlliance(localList = [], allianceList = []) {
+  const map = new Map();
+
+  if (Array.isArray(allianceList)) {
+    for (const raw of allianceList) {
+      if (!raw || typeof raw !== 'object') continue;
+      const normTag = normalizeTagFilter(raw.tag || raw.player_tag || '');
+      const key = normTag || String(raw.id || raw.name || '').trim();
+      if (!key) continue;
+      const item = cloneShallowObject(raw);
+      item.tag = normTag || String(raw.tag || raw.player_tag || '').trim();
+      item.shared = true;
+      map.set(key, item);
+    }
+  }
+
+  if (Array.isArray(localList)) {
+    for (const raw of localList) {
+      if (!raw || typeof raw !== 'object') continue;
+      const normTag = normalizeTagFilter(raw.tag || raw.player_tag || '');
+      const key = normTag || String(raw.id || raw.name || '').trim();
+      if (!key || map.has(key)) continue;
+      const item = cloneShallowObject(raw);
+      item.tag = normTag || String(raw.tag || raw.player_tag || '').trim();
+      item.shared = false;
+      map.set(key, item);
+    }
+  }
+
+  return Array.from(map.values()).sort((a, b) => {
+    if (Boolean(a.shared) !== Boolean(b.shared)) {
+      return a.shared ? -1 : 1;
+    }
+    return getItemTimestamp(b) - getItemTimestamp(a);
+  });
+}
+
+function extractSnapshotDate(snap) {
+  const raw = String(snap?.at || snap?.captured_at || snap?.date || '').trim();
+  const isoMatch = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoMatch) return isoMatch[1];
+  const ts = toTimestampMs(raw);
+  if (ts > 0) {
+    return new Date(ts).toISOString().slice(0, 10);
+  }
+  return '';
+}
+
+function readSnapshotMetric(snap, metric) {
+  if (metric === 'heroSum') {
+    const raw = Number(snap?.heroSum ?? snap?.hero_sum ?? 0);
+    if (!Number.isFinite(raw)) return null;
+    return Math.max(0, Math.min(2000, Math.round(raw)));
+  }
+  if (metric === 'readyEpics') {
+    const raw = Number(snap?.readyEpics ?? snap?.ready_epics ?? 0);
+    if (!Number.isFinite(raw)) return null;
+    return Math.max(0, Math.min(100, Math.round(raw)));
+  }
+  const raw = Number(snap?.overallPct ?? snap?.overall_pct ?? 0);
+  if (!Number.isFinite(raw)) return null;
+  return Math.max(0, Math.min(100, Math.round(raw)));
+}
+
+/**
+ * 构建个人成长趋势折线图数据序列：
+ * - 按同玩家标签过滤，按 YYYY-MM-DD 升序去重（同日取最新一条）
+ * - metric 支持 'overallPct' | 'heroSum' | 'readyEpics'
+ */
+export function buildGrowthChartSeries(snapshots = [], playerTag = '', metric = 'overallPct') {
+  const safeMetric = metric === 'heroSum' || metric === 'readyEpics' ? metric : 'overallPct';
+  const normFilter = normalizeTagFilter(playerTag);
+
+  if (!Array.isArray(snapshots) || snapshots.length === 0) {
+    return {
+      metric: safeMetric,
+      points: [],
+      minVal: 0,
+      maxVal: 0,
+      latestVal: 0,
+      deltaFromFirst: 0
+    };
+  }
+
+  const byDate = new Map();
+  for (const snap of snapshots) {
+    if (!snap || typeof snap !== 'object') continue;
+    if (normFilter) {
+      const snapTag = normalizeTagFilter(snap.tag || snap.player_tag || '');
+      if (snapTag !== normFilter) continue;
+    }
+    const date = extractSnapshotDate(snap);
+    if (!date) continue;
+    const value = readSnapshotMetric(snap, safeMetric);
+    if (value === null) continue;
+    const ts = Math.max(toTimestampMs(snap.at), toTimestampMs(snap.captured_at), toTimestampMs(date));
+    const existing = byDate.get(date);
+    if (!existing || ts >= existing.ts) {
+      byDate.set(date, { date, ts, value });
+    }
+  }
+
+  const sorted = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+  const points = sorted.map((entry) => ({
+    date: entry.date,
+    label: entry.date.slice(5).replace('-', '/'),
+    value: entry.value
+  }));
+
+  if (points.length === 0) {
+    return {
+      metric: safeMetric,
+      points: [],
+      minVal: 0,
+      maxVal: 0,
+      latestVal: 0,
+      deltaFromFirst: 0
+    };
+  }
+
+  const values = points.map((p) => p.value);
+  const minVal = Math.min(...values);
+  const maxVal = Math.max(...values);
+  const latestVal = values[values.length - 1];
+  const deltaFromFirst = Number((latestVal - values[0]).toFixed(1));
+
+  return {
+    metric: safeMetric,
+    points,
+    minVal,
+    maxVal,
+    latestVal,
+    deltaFromFirst
   };
 }

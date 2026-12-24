@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   CLOUD_SYNC_CONFIG,
   isCloudSyncConfigured,
+  isOfficialClashShareUrl,
   translateCloudError,
   signUpWithEmailPassword,
   signInWithEmailPassword,
@@ -16,7 +17,28 @@ import {
   pushCloudProfile,
   pushGrowthSnapshot,
   fetchGrowthSnapshots,
-  mergeLocalAndCloudState
+  mergeLocalAndCloudState,
+  fetchAllianceBlacklist,
+  fetchAllianceWarPlan,
+  fetchAllianceSharedLinks,
+  fetchChiefHonorsBoard,
+  fetchMyChiefHonorCard,
+  fetchAllianceDailyHistory,
+  fetchMyAdminRole,
+  fetchAllianceAdmins,
+  addAllianceAdmin,
+  removeAllianceAdmin,
+  upsertAllianceBlacklistEntry,
+  deleteAllianceBlacklistEntry,
+  saveAllianceWarPlan,
+  publishAllianceSharedLink,
+  deleteAllianceSharedLink,
+  fetchMyLikedLinkIds,
+  toggleAllianceLinkLike,
+  upsertMyChiefHonorCard,
+  deleteMyChiefHonorCard,
+  mergeBlacklistWithAlliance,
+  buildGrowthChartSeries
 } from '../web/js/core/cloud-sync.js';
 
 import {
@@ -210,7 +232,7 @@ test('Cloud Profile & Snapshots: pull/push use PostgREST headers, filters, and u
   await withMockFetch(
     async (url, init) => {
       calls.push({ url, init });
-      if (url.includes('/rest/v1/user_profiles?select=*')) {
+      if (url.includes('/rest/v1/user_profiles?select=')) {
         return makeJsonResponse([
           {
             user_id: 'user-uuid-001',
@@ -227,7 +249,7 @@ test('Cloud Profile & Snapshots: pull/push use PostgREST headers, filters, and u
         const sent = JSON.parse(init.body);
         return makeJsonResponse([sent], 201);
       }
-      if (url.includes('/rest/v1/village_snapshots?select=*')) {
+      if (url.includes('/rest/v1/village_snapshots?select=')) {
         return makeJsonResponse([
           {
             id: 'QCLJJRU08_2026-12-24',
@@ -279,7 +301,7 @@ test('Cloud Profile & Snapshots: pull/push use PostgREST headers, filters, and u
 
   assert.equal(
     calls[0].url,
-    'https://demo-coc.supabase.co/rest/v1/user_profiles?select=*&user_id=eq.user-uuid-001&limit=1'
+    'https://demo-coc.supabase.co/rest/v1/user_profiles?select=user_id,payload,updated_at&user_id=eq.user-uuid-001&limit=1'
   );
   assert.equal(calls[0].init.headers.Authorization, 'Bearer jwt_access_abc');
 
@@ -288,7 +310,7 @@ test('Cloud Profile & Snapshots: pull/push use PostgREST headers, filters, and u
 
   assert.equal(
     calls[3].url,
-    'https://demo-coc.supabase.co/rest/v1/village_snapshots?select=*&player_tag=eq.%23QCLJJRU08&order=captured_at.desc&limit=60'
+    'https://demo-coc.supabase.co/rest/v1/village_snapshots?select=id,player_tag,town_hall,hero_sum,ready_epics,overall_pct,snapshot,captured_at&player_tag=eq.%23QCLJJRU08&order=captured_at.desc&limit=40'
   );
 });
 
@@ -503,7 +525,13 @@ test('buildPosterViewModel: handles empty/sparse inputs and KPI fallbacks cleanl
 // ============================================================================
 
 test('Deliverables & Hygiene: web modules contain zero maintainer secrets/config strings and docs/SQL exist', () => {
-  const forbiddenTokens = ['SUPABASE_URL', 'supabase-setup.sql', 'COC_API_TOKEN', 'Secrets'];
+  const forbiddenTokens = [
+    'SUPABASE_URL',
+    'supabase-setup.sql',
+    'supabase-phase2-alliance.sql',
+    'COC_API_TOKEN',
+    'Secrets'
+  ];
   for (const rel of ['web/js/core/cloud-sync.js', 'web/js/core/honor-poster.js']) {
     const content = fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
     for (const token of forbiddenTokens) {
@@ -523,4 +551,678 @@ test('Deliverables & Hygiene: web modules contain zero maintainer secrets/config
 
   const workflow = fs.readFileSync(path.join(ROOT_DIR, '.github/workflows/sync-and-deploy.yml'), 'utf8');
   assert.match(workflow, /if:\s*vars\.SUPABASE_URL != '' && vars\.SUPABASE_ANON_KEY != ''/);
+});
+
+// ============================================================================
+// 7. Phase 2: 快照主键 ${userId}_ 防冲突隔离
+// ============================================================================
+
+test('pushGrowthSnapshot: enforces ${userId}_ primary key prefix across users and avoids double-prefixing', async () => {
+  const sentBodies = [];
+  const sessionA = { accessToken: 'tok_a', user: { id: 'user-a', email: 'a@example.com' } };
+  const sessionB = { accessToken: 'tok_b', user: { id: 'user-b', email: 'b@example.com' } };
+
+  await withMockFetch(
+    async (_url, init) => {
+      const body = JSON.parse(init.body);
+      sentBodies.push(body);
+      return makeJsonResponse([body], 201);
+    },
+    async () => {
+      const snapA = await pushGrowthSnapshot(
+        sessionA,
+        { id: 'DEMO_TH19_2026-12-24', tag: '#DEMO_TH19', th: 19, overallPct: 82, at: '2026-12-24T03:00:00Z' },
+        TEST_CFG
+      );
+      const snapB = await pushGrowthSnapshot(
+        sessionB,
+        { id: 'DEMO_TH19_2026-12-24', tag: '#DEMO_TH19', th: 19, overallPct: 82, at: '2026-12-24T03:00:00Z' },
+        TEST_CFG
+      );
+      const snapNoDouble = await pushGrowthSnapshot(
+        sessionA,
+        { id: 'user-a_DEMO_TH19_2026-12-24', tag: '#DEMO_TH19', th: 19, overallPct: 85, at: '2026-12-24T04:00:00Z' },
+        TEST_CFG
+      );
+
+      assert.equal(snapA.id, 'user-a_DEMO_TH19_2026-12-24');
+      assert.equal(snapB.id, 'user-b_DEMO_TH19_2026-12-24');
+      assert.notEqual(snapA.id, snapB.id);
+      assert.equal(snapNoDouble.id, 'user-a_DEMO_TH19_2026-12-24');
+    }
+  );
+
+  assert.equal(sentBodies.length, 3);
+  assert.equal(sentBodies[0].id, 'user-a_DEMO_TH19_2026-12-24');
+  assert.equal(sentBodies[1].id, 'user-b_DEMO_TH19_2026-12-24');
+  assert.equal(sentBodies[2].id, 'user-a_DEMO_TH19_2026-12-24');
+});
+
+// ============================================================================
+// 8. Phase 2: 公开只读接口（游客仅带 apikey）与未建表 404/401 优雅降级
+// ============================================================================
+
+test('Phase 2 Public Reads: guest requests send only apikey header and normalize payloads', async () => {
+  const calls = [];
+  const pubCfg = { url: 'https://demo-coc.supabase.co', anonKey: 'sb_publishable_guest_key' };
+
+  await withMockFetch(
+    async (url, init) => {
+      calls.push({ url, init });
+      if (url.includes('/rest/v1/alliance_blacklist')) {
+        return makeJsonResponse([
+          {
+            id: 'bl_SPY001',
+            player_tag: 'spy001',
+            player_name: '暗影间谍',
+            category: '间谍嫌疑',
+            reason: '部落战开打前退盟',
+            reporter_name: '总管理员',
+            reporter_clan: '梦回大唐',
+            updated_at: '2026-12-24T02:00:00Z'
+          }
+        ]);
+      }
+      if (url.includes('/rest/v1/alliance_war_plans')) {
+        return makeJsonResponse([
+          {
+            clan_tag: '#2RUUUJ8JJ',
+            clan_name: '梦回大唐',
+            plans: [{ pos: 1, target: '对位1号', note: '龙爵火球' }],
+            updated_by_name: '长安副首领',
+            updated_at: '2026-12-24T03:00:00Z'
+          }
+        ]);
+      }
+      if (url.includes('/rest/v1/alliance_shared_links')) {
+        return makeJsonResponse([
+          {
+            id: 'sh_1',
+            kind: 'layout',
+            village: 'home',
+            town_hall: 19,
+            title: '19本回字防二星阵',
+            url: 'https://link.clashofclans.com/cn?action=OpenLayout&id=TH19',
+            note: '联赛实测防根骑',
+            author_name: '小白龙',
+            author_clan: '梦回大唐',
+            author_tag: '#QCLJJRU08',
+            user_id: 'user-uuid-001',
+            likes_count: 15,
+            created_at: '2026-12-24T01:00:00Z'
+          }
+        ]);
+      }
+      if (url.includes('/rest/v1/chief_honors_board')) {
+        return makeJsonResponse([
+          {
+            user_id: 'user-uuid-001',
+            player_tag: '#QCLJJRU08',
+            nickname: '长安首领',
+            clan_tag: '#2RUUUJ8JJ',
+            clan_name: '梦回大唐',
+            town_hall: 19,
+            overall_pct: 91,
+            hero_sum: 452,
+            ready_epics: 14,
+            mythic_count: 1,
+            unlocked_badges: 10,
+            war_stars: 1480,
+            triple_rate: 76.5,
+            fastest_triple_sec: 82,
+            clan_days: 220,
+            chief_title: '19本神话战斧',
+            badges: ['百级女王'],
+            is_public: true,
+            updated_at: '2026-12-24T04:00:00Z'
+          }
+        ]);
+      }
+      if (url.includes('/rest/v1/alliance_daily_history')) {
+        return makeJsonResponse([
+          {
+            day_date: '2026-12-20',
+            clan_tag: '#2RUUUJ8JJ',
+            clan_name: '梦回大唐',
+            member_count: 49,
+            total_donations: 120000,
+            total_received: 118000,
+            war_win_streak: 8,
+            raid_medals: 1620,
+            suspect_count: 1,
+            snapshot: { avgTh: 18.4 }
+          }
+        ]);
+      }
+      return makeJsonResponse([]);
+    },
+    async () => {
+      const bl = await fetchAllianceBlacklist(pubCfg);
+      assert.equal(bl.length, 1);
+      assert.equal(bl[0].tag, '#SPY001');
+      assert.equal(bl[0].shared, true);
+      assert.equal(bl[0].reporterClan, '梦回大唐');
+
+      const wp = await fetchAllianceWarPlan('2ruuuj8jj', pubCfg);
+      assert.equal(wp.clanTag, '#2RUUUJ8JJ');
+      assert.equal(wp.plans.length, 1);
+      assert.equal(wp.updatedByName, '长安副首领');
+
+      const links = await fetchAllianceSharedLinks({ kind: 'layout', townHall: 19, limit: 30 }, pubCfg);
+      assert.equal(links.length, 1);
+      assert.equal(links[0].likesCount, 15);
+      assert.equal(links[0].authorClan, '梦回大唐');
+
+      const board = await fetchChiefHonorsBoard({ limit: 50 }, pubCfg);
+      assert.equal(board.length, 1);
+      assert.equal(board[0].overallPct, 91);
+      assert.equal(board[0].fastestTripleSec, 82);
+
+      const history = await fetchAllianceDailyHistory('#2RUUUJ8JJ', 30, pubCfg);
+      assert.equal(history.length, 1);
+      assert.equal(history[0].dayDate, '2026-12-20');
+      assert.equal(history[0].raidMedals, 1620);
+    }
+  );
+
+  assert.equal(calls.length, 5);
+  for (const call of calls) {
+    assert.equal(call.init.headers.apikey, 'sb_publishable_guest_key');
+    assert.equal(call.init.headers.Authorization, undefined);
+  }
+  assert.match(calls[2].url, /kind=eq\.layout/);
+  assert.match(calls[2].url, /town_hall=eq\.19/);
+  assert.match(calls[2].url, /order=likes_count\.desc,created_at\.desc/);
+  assert.match(calls[4].url, /order=day_date\.asc/);
+});
+
+test('Phase 2 Graceful Degradation: 404/401/PGRST205 or unconfigured returns empty/null without throwing', async () => {
+  for (const status of [404, 401]) {
+    await withMockFetch(
+      async () => makeJsonResponse({ code: 'PGRST205', message: 'Could not find the table in schema cache' }, status),
+      async () => {
+        assert.deepEqual(await fetchAllianceBlacklist(TEST_CFG), []);
+        assert.equal(await fetchAllianceWarPlan('#2RUUUJ8JJ', TEST_CFG), null);
+        assert.deepEqual(await fetchAllianceSharedLinks({}, TEST_CFG), []);
+        assert.deepEqual(await fetchChiefHonorsBoard({}, TEST_CFG), []);
+        assert.deepEqual(await fetchAllianceDailyHistory('#2RUUUJ8JJ', 90, TEST_CFG), []);
+        assert.deepEqual(await fetchMyAdminRole(TEST_SESSION, TEST_CFG), {
+          isAdmin: false,
+          isOwner: false,
+          role: 'member',
+          record: null
+        });
+        assert.deepEqual(await fetchMyLikedLinkIds(TEST_SESSION, TEST_CFG), []);
+      }
+    );
+  }
+
+  // 未配置云同步时同样静默降级
+  const emptyCfg = { url: '', anonKey: '' };
+  assert.deepEqual(await fetchAllianceBlacklist(emptyCfg), []);
+  assert.equal(await fetchAllianceWarPlan('#2RUUUJ8JJ', emptyCfg), null);
+  assert.deepEqual(await fetchAllianceSharedLinks({}, emptyCfg), []);
+  assert.deepEqual(await fetchChiefHonorsBoard({}, emptyCfg), []);
+  assert.deepEqual(await fetchAllianceDailyHistory('#2RUUUJ8JJ', 30, emptyCfg), []);
+  assert.deepEqual(await fetchMyAdminRole(TEST_SESSION, emptyCfg), {
+    isAdmin: false,
+    isOwner: false,
+    role: 'member',
+    record: null
+  });
+  assert.deepEqual(await fetchMyLikedLinkIds(TEST_SESSION, emptyCfg), []);
+});
+
+// ============================================================================
+// 9. Phase 2: 认证读写接口（管理员授权、全盟黑名单、排兵板、精选池点赞、荣誉榜）
+// ============================================================================
+
+test('Phase 2 Authenticated APIs: admins, blacklist, war plan, shared links, likes, and chief honors card', async () => {
+  const calls = [];
+
+  await withMockFetch(
+    async (url, init) => {
+      calls.push({ url, init });
+      const method = init.method || 'GET';
+
+      if (url.includes('/rest/v1/alliance_admins') && method === 'GET' && url.includes('user_id=eq.')) {
+        return makeJsonResponse([
+          { email: 'chief@example.com', user_id: 'uid-abc-123', role: 'owner', clan_tag: '#2RUUUJ8JJ', nickname: '总管理员', created_at: '2026-12-24T00:00:00Z' }
+        ]);
+      }
+      if (url.includes('/rest/v1/alliance_admins') && method === 'GET') {
+        return makeJsonResponse([
+          { email: 'chief@example.com', user_id: 'uid-abc-123', role: 'owner', clan_tag: '#2RUUUJ8JJ', nickname: '总管理员' },
+          { email: 'vice@example.com', user_id: 'uid-vice-456', role: 'admin', clan_tag: '#2RUUUJ8JJ', nickname: '副首领' }
+        ]);
+      }
+      if (url.includes('/rest/v1/rpc/grant_alliance_admin') && method === 'POST') {
+        const payload = JSON.parse(init.body);
+        return makeJsonResponse(
+          {
+            email: payload.p_email,
+            user_id: 'uid-new-789',
+            role: 'admin',
+            clan_tag: payload.p_clan_tag,
+            nickname: payload.p_nickname
+          },
+          200
+        );
+      }
+      if (url.includes('/rest/v1/alliance_admins?email=eq.') && method === 'DELETE') {
+        return makeJsonResponse([{ email: 'newadmin@qq.com' }], 200);
+      }
+      if (url.includes('/rest/v1/alliance_blacklist?on_conflict=player_tag') && method === 'POST') {
+        return makeJsonResponse([JSON.parse(init.body)], 201);
+      }
+      if (url.includes('/rest/v1/alliance_blacklist?player_tag=eq.') && method === 'DELETE') {
+        return makeJsonResponse([{ player_tag: '#BAD99' }], 200);
+      }
+      if (url.includes('/rest/v1/alliance_war_plans?on_conflict=clan_tag') && method === 'POST') {
+        return makeJsonResponse([JSON.parse(init.body)], 201);
+      }
+      if (url.includes('/rest/v1/alliance_shared_links') && method === 'POST') {
+        return makeJsonResponse([{ ...JSON.parse(init.body), likes_count: 0, created_at: '2026-12-24T05:00:00Z' }], 201);
+      }
+      if (url.includes('/rest/v1/alliance_shared_links?id=eq.') && method === 'DELETE') {
+        return makeJsonResponse([{ id: 'sh_deleted' }], 200);
+      }
+      if (url.includes('/rest/v1/alliance_link_likes') && method === 'GET') {
+        return makeJsonResponse([{ link_id: 'sh_1' }, { link_id: 'sh_2' }]);
+      }
+      if (url.includes('/rest/v1/alliance_link_likes') && (method === 'POST' || method === 'DELETE')) {
+        return makeJsonResponse(null, 204);
+      }
+      if (url.includes('/rest/v1/chief_honors_board') && method === 'GET' && url.includes('user_id=eq.')) {
+        return makeJsonResponse([
+          { user_id: 'uid-abc-123', player_tag: '#QCLJJRU08', nickname: '长安首领', overall_pct: 90, is_public: true }
+        ]);
+      }
+      if (url.includes('/rest/v1/chief_honors_board?on_conflict=user_id') && method === 'POST') {
+        return makeJsonResponse([JSON.parse(init.body)], 201);
+      }
+      if (url.includes('/rest/v1/chief_honors_board?user_id=eq.') && method === 'DELETE') {
+        return makeJsonResponse(null, 204);
+      }
+      return makeJsonResponse([], 200);
+    },
+    async () => {
+      const role = await fetchMyAdminRole(TEST_SESSION, TEST_CFG);
+      assert.equal(role.isAdmin, true);
+      assert.equal(role.isOwner, true);
+      assert.equal(role.role, 'owner');
+
+      const admins = await fetchAllianceAdmins(TEST_SESSION, TEST_CFG);
+      assert.equal(admins.length, 2);
+
+      const added = await addAllianceAdmin(
+        TEST_SESSION,
+        { email: 'NEWADMIN@QQ.COM', role: 'admin', clanTag: '2ruuuj8jj', nickname: '二盟副首领' },
+        TEST_CFG
+      );
+      assert.equal(added.email, 'newadmin@qq.com');
+      assert.equal(added.clanTag, '#2RUUUJ8JJ');
+
+      const removed = await removeAllianceAdmin(TEST_SESSION, 'newadmin@qq.com', TEST_CFG);
+      assert.deepEqual(removed, { ok: true, email: 'newadmin@qq.com' });
+
+      const blSaved = await upsertAllianceBlacklistEntry(
+        TEST_SESSION,
+        { tag: 'bad99', name: '逃兵一号', category: '联赛弃赛', reason: '两轮未出刀', reporterName: '总管理员', reporterClan: '梦回大唐' },
+        TEST_CFG
+      );
+      assert.equal(blSaved.tag, '#BAD99');
+      assert.equal(blSaved.shared, true);
+
+      const blDeleted = await deleteAllianceBlacklistEntry(TEST_SESSION, '#bad99', TEST_CFG);
+      assert.deepEqual(blDeleted, { ok: true, tag: '#BAD99' });
+
+      const planSaved = await saveAllianceWarPlan(
+        TEST_SESSION,
+        { clanTag: '2ruuuj8jj', clanName: '梦回大唐', plans: [{ pos: 1, note: '先打1号' }], updatedByName: '总管理员' },
+        TEST_CFG
+      );
+      assert.equal(planSaved.clanTag, '#2RUUUJ8JJ');
+      assert.equal(planSaved.plans.length, 1);
+
+      const published = await publishAllianceSharedLink(
+        TEST_SESSION,
+        {
+          kind: 'army',
+          village: 'home',
+          townHall: 19,
+          title: '19本火球龙爵稳三配兵',
+          url: 'https://link.clashofclans.com/cn?action=CopyArmy&army=123',
+          note: '电靴清边+龙爵推进',
+          authorName: '长安首领',
+          authorClan: '梦回大唐',
+          authorTag: 'qcljjru08'
+        },
+        TEST_CFG
+      );
+      assert.equal(published.kind, 'army');
+      assert.equal(published.authorTag, '#QCLJJRU08');
+      assert.ok(published.id.startsWith('sh_'));
+
+      const delLink = await deleteAllianceSharedLink(TEST_SESSION, published.id, TEST_CFG);
+      assert.deepEqual(delLink, { ok: true, id: published.id });
+
+      const likedIds = await fetchMyLikedLinkIds(TEST_SESSION, TEST_CFG);
+      assert.deepEqual(likedIds, ['sh_1', 'sh_2']);
+
+      const likedRes = await toggleAllianceLinkLike(TEST_SESSION, 'sh_3', false, TEST_CFG);
+      assert.deepEqual(likedRes, { linkId: 'sh_3', liked: true, delta: 1 });
+
+      const unlikedRes = await toggleAllianceLinkLike(TEST_SESSION, 'sh_3', true, TEST_CFG);
+      assert.deepEqual(unlikedRes, { linkId: 'sh_3', liked: false, delta: -1 });
+
+      const card = await upsertMyChiefHonorCard(
+        TEST_SESSION,
+        {
+          playerTag: 'qcljjru08',
+          nickname: '长安首领',
+          clanTag: '2ruuuj8jj',
+          clanName: '梦回大唐',
+          townHall: 19,
+          overallPct: 90,
+          heroSum: 450,
+          readyEpics: 13,
+          mythicCount: 1,
+          unlockedBadges: 9,
+          warStars: 1400,
+          tripleRate: 74.2,
+          fastestTripleSec: 86,
+          clanDays: 200,
+          chiefTitle: '19本铁血引擎',
+          badges: ['百级女王']
+        },
+        TEST_CFG
+      );
+      assert.equal(card.playerTag, '#QCLJJRU08');
+      assert.equal(card.overallPct, 90);
+      assert.equal(card.fastestTripleSec, 86);
+
+      const delCard = await deleteMyChiefHonorCard(TEST_SESSION, TEST_CFG);
+      assert.deepEqual(delCard, { ok: true, userId: 'user-uuid-001' });
+    }
+  );
+
+  // 所有认证请求必须携带 apikey 与 Bearer token
+  for (const call of calls) {
+    assert.equal(call.init.headers.apikey, TEST_CFG.anonKey);
+    assert.equal(call.init.headers.Authorization, 'Bearer jwt_access_abc');
+  }
+
+  // 客户端输入校验
+  await assert.rejects(
+    () => publishAllianceSharedLink(TEST_SESSION, { title: '', url: 'https://link.clashofclans.com/a' }, TEST_CFG),
+    /请填写分享标题/
+  );
+  await assert.rejects(
+    () => publishAllianceSharedLink(TEST_SESSION, { title: '测试阵', url: 'javascript:alert(1)' }, TEST_CFG),
+    /仅支持提交官方/
+  );
+  await assert.rejects(() => upsertMyChiefHonorCard(TEST_SESSION, { nickname: '无标签' }, TEST_CFG), /村庄标签/);
+});
+
+// ============================================================================
+// 10. Phase 2: 纯辅助函数（mergeBlacklistWithAlliance & buildGrowthChartSeries）
+// ============================================================================
+
+test('mergeBlacklistWithAlliance: deduplicates by normalized #tag, prefers alliance shared=true, marks local shared=false', () => {
+  const localList = [
+    { id: 'loc_1', tag: 'spy001', name: '本地旧备注', category: '其他违规', updatedAt: '2026-12-20T00:00:00Z' },
+    { id: 'loc_2', tag: '#LOCAL9', name: '本地私有黑名单', category: '不捐兵', updatedAt: '2026-12-24T01:00:00Z' }
+  ];
+  const allianceList = [
+    {
+      id: 'bl_SPY001',
+      tag: '#SPY001',
+      name: '全盟确认间谍',
+      category: '间谍嫌疑',
+      reporterClan: '梦回大唐',
+      addedAt: '2026-12-23T00:00:00Z',
+      shared: true
+    },
+    {
+      id: 'bl_BAD2',
+      tag: 'bad2',
+      name: '联赛跑路',
+      category: '联赛弃赛',
+      addedAt: '2026-12-24T05:00:00Z',
+      shared: true
+    }
+  ];
+
+  const merged = mergeBlacklistWithAlliance(localList, allianceList);
+  assert.equal(merged.length, 3);
+  // 全盟共享条目排在前面且按时间降序
+  assert.equal(merged[0].tag, '#BAD2');
+  assert.equal(merged[0].shared, true);
+  assert.equal(merged[1].tag, '#SPY001');
+  assert.equal(merged[1].shared, true);
+  assert.equal(merged[1].name, '全盟确认间谍');
+  // 本地私有条目保留并标记 shared: false
+  assert.equal(merged[2].tag, '#LOCAL9');
+  assert.equal(merged[2].shared, false);
+  // 原数组不被修改
+  assert.equal(localList[0].shared, undefined);
+});
+
+test('buildGrowthChartSeries: filters by tag, deduplicates by day keeping latest, sorts ascending, supports 3 metrics', () => {
+  const snaps = [
+    { tag: '#QCLJJRU08', overallPct: 80, heroSum: 420, readyEpics: 10, at: '2026-12-20T08:00:00Z' },
+    { tag: 'qcljjru08', overallPct: 84, heroSum: 432, readyEpics: 11, at: '2026-12-22T09:00:00Z' },
+    // 同日较晚记录应覆盖早些时候的记录
+    { tag: '#QCLJJRU08', overallPct: 86, heroSum: 438, readyEpics: 12, at: '2026-12-22T20:00:00Z' },
+    { tag: '#OTHER999', overallPct: 50, heroSum: 200, readyEpics: 3, at: '2026-12-23T10:00:00Z' },
+    { tag: '#QCLJJRU08', overallPct: 89, heroSum: 446, readyEpics: 13, at: '2026-12-24T12:00:00Z' }
+  ];
+
+  const pctSeries = buildGrowthChartSeries(snaps, 'qcljjru08', 'overallPct');
+  assert.equal(pctSeries.metric, 'overallPct');
+  assert.deepEqual(pctSeries.points, [
+    { date: '2026-12-20', label: '12/20', value: 80 },
+    { date: '2026-12-22', label: '12/22', value: 86 },
+    { date: '2026-12-24', label: '12/24', value: 89 }
+  ]);
+  assert.equal(pctSeries.minVal, 80);
+  assert.equal(pctSeries.maxVal, 89);
+  assert.equal(pctSeries.latestVal, 89);
+  assert.equal(pctSeries.deltaFromFirst, 9);
+
+  const heroSeries = buildGrowthChartSeries(snaps, '#QCLJJRU08', 'heroSum');
+  assert.equal(heroSeries.metric, 'heroSum');
+  assert.equal(heroSeries.latestVal, 446);
+  assert.equal(heroSeries.deltaFromFirst, 26);
+
+  const epicSeries = buildGrowthChartSeries(snaps, '#QCLJJRU08', 'readyEpics');
+  assert.equal(epicSeries.metric, 'readyEpics');
+  assert.equal(epicSeries.minVal, 10);
+  assert.equal(epicSeries.maxVal, 13);
+  assert.equal(epicSeries.deltaFromFirst, 3);
+
+  // 空快照或无匹配标签安全返回零值
+  const emptySeries = buildGrowthChartSeries(snaps, '#NO_MATCH', 'overallPct');
+  assert.deepEqual(emptySeries, {
+    metric: 'overallPct',
+    points: [],
+    minVal: 0,
+    maxVal: 0,
+    latestVal: 0,
+    deltaFromFirst: 0
+  });
+});
+
+// ============================================================================
+// 11. Phase 2 SQL 建表与 RLS 安全加固校验 + 关键边界回归
+// ============================================================================
+
+test('Deliverables: docs/supabase-phase2-alliance.sql enforces uid-bound admins, owner protection, column-level likes grants, atomic trigger, and range checks', () => {
+  const sql = fs.readFileSync(path.join(ROOT_DIR, 'docs/supabase-phase2-alliance.sql'), 'utf8');
+
+  assert.match(sql, /grant usage on schema public to anon,\s*authenticated/i);
+
+  const requiredTables = [
+    'alliance_admins',
+    'alliance_blacklist',
+    'alliance_war_plans',
+    'alliance_shared_links',
+    'alliance_link_likes',
+    'chief_honors_board',
+    'alliance_daily_history'
+  ];
+  for (const tbl of requiredTables) {
+    assert.match(sql, new RegExp(`create table if not exists public\\.${tbl}`, 'i'), `缺少建表语句: ${tbl}`);
+    assert.match(sql, new RegExp(`alter table public\\.${tbl} enable row level security`, 'i'), `缺少 RLS 开关: ${tbl}`);
+  }
+
+  // C1: 管理员认证绑定 auth.uid() 而非纯 email；通过受控 RPC 仅授权 auth.users 已注册账号 + owner 种子强校验 + UUID 冲突防护
+  assert.match(sql, /user_id uuid unique references auth\.users\(id\)/i);
+  assert.match(sql, /from auth\.users u\s+where lower\(u\.email\)/i);
+  assert.match(sql, /未在 auth\.users 中找到初始超级管理员账号/);
+  assert.match(sql, /a\.user_id = v_uid[\s\S]*?a\.email <> v_email/i);
+  assert.match(sql, /create or replace function public\.is_alliance_admin\(\)[\s\S]*?user_id = auth\.uid\(\)/i);
+  assert.match(sql, /create or replace function public\.is_alliance_owner\(\)[\s\S]*?user_id = auth\.uid\(\)[\s\S]*?role = 'owner'/i);
+  assert.match(sql, /create or replace function public\.grant_alliance_admin\([\s\S]*?security definer/i);
+  assert.match(sql, /grant execute on function public\.grant_alliance_admin\(text,\s*text,\s*text\) to authenticated/i);
+
+  // I3: 禁止删除或降级 owner
+  assert.match(sql, /alliance_admins_delete_owner[\s\S]*?role <> 'owner'/i);
+  assert.match(sql, /alliance_admins_update_owner[\s\S]*?role <> 'owner'/i);
+
+  // I1 + I2: alliance_shared_links 列级授权（排除 likes_count）+ 原子增减触发器
+  assert.match(sql, /grant insert \(id,\s*kind,\s*village,\s*town_hall,\s*title,\s*url,\s*note,\s*author_name,\s*author_clan,\s*author_tag,\s*user_id\)\s+on public\.alliance_shared_links to authenticated/i);
+  assert.doesNotMatch(sql, /grant insert \(.*likes_count.*\) on public\.alliance_shared_links/i);
+  assert.match(sql, /set likes_count = likes_count \+ 1/i);
+  assert.match(sql, /set likes_count = greatest\(0,\s*likes_count - 1\)/i);
+  assert.match(sql, /create trigger trg_sync_alliance_link_likes_count/i);
+
+  // M3 + I9: 官方链接域名约束与荣誉榜数值范围 CHECK
+  assert.match(sql, /url ~\* '\^https:\/\/link\\\.clashofclans\\\.com\/'/i);
+  assert.match(sql, /overall_pct int not null default 0 check \(overall_pct between 0 and 100\)/i);
+  assert.match(sql, /using\s*\(is_public\s*=\s*true\)/i);
+});
+
+test('Security & Edge Regressions: self-owner guard, official link filter, 0-row delete error, snapshot prefix dedupe, own honor card & chart NaN safety', async () => {
+  // I3: 前端禁止将当前 owner 自己降级为副首领
+  await assert.rejects(
+    () => addAllianceAdmin(TEST_SESSION, { email: 'chief@example.com', nickname: '自己' }, TEST_CFG),
+    /不可降级或覆盖当前超级管理员账号/
+  );
+
+  // M3: publishAllianceSharedLink 仅允许官方 https://link.clashofclans.com/ 链接
+  assert.equal(isOfficialClashShareUrl('https://link.clashofclans.com/cn?action=OpenLayout&id=TH19'), true);
+  assert.equal(isOfficialClashShareUrl('javascript:alert(1)'), false);
+  assert.equal(isOfficialClashShareUrl('https://link.clashofclans.com.evil.com/x'), false);
+  assert.equal(isOfficialClashShareUrl('https://link.clashofclans.com@evil.com/x'), false);
+  await assert.rejects(
+    () =>
+      publishAllianceSharedLink(
+        TEST_SESSION,
+        { title: '钓鱼阵型', url: 'https://evil.example.com/layout' },
+        TEST_CFG
+      ),
+    /仅支持提交官方/
+  );
+
+  // I10: RLS 静默过滤导致删除 0 行时必须报错而非假装成功
+  await withMockFetch(
+    async () => makeJsonResponse([], 200),
+    async () => {
+      await assert.rejects(() => removeAllianceAdmin(TEST_SESSION, 'vice@example.com', TEST_CFG), /撤销未生效/);
+      await assert.rejects(() => deleteAllianceBlacklistEntry(TEST_SESSION, '#BAD99', TEST_CFG), /移除未生效/);
+      await assert.rejects(() => deleteAllianceSharedLink(TEST_SESSION, 'sh_999', TEST_CFG), /删除未生效/);
+    }
+  );
+
+  // I7: 带 userId 前缀的云端快照拉回与本地合并时必须还原业务 ID 并按 tag+日期去重
+  const cloudSnaps = await withMockFetch(
+    async () =>
+      makeJsonResponse([
+        {
+          id: 'uid-abc-123_snap_QCL_2026-12-24',
+          player_tag: '#QCLJJRU08',
+          town_hall: 19,
+          hero_sum: 450,
+          ready_epics: 12,
+          overall_pct: 88,
+          captured_at: '2026-12-24T05:00:00Z',
+          snapshot: { id: 'snap_QCL_2026-12-24', tag: '#QCLJJRU08', th: 19, heroSum: 450, readyEpics: 12, overallPct: 88, at: '2026-12-24T05:00:00Z' }
+        }
+      ]),
+    () => fetchGrowthSnapshots(TEST_SESSION, '#QCLJJRU08', TEST_CFG)
+  );
+  assert.equal(cloudSnaps[0].id, 'snap_QCL_2026-12-24');
+
+  const merged = mergeLocalAndCloudState(
+    {
+      growthSnapshots: [
+        { id: 'snap_QCL_2026-12-24', tag: '#QCLJJRU08', overallPct: 86, at: '2026-12-24T01:00:00Z' }
+      ]
+    },
+    {
+      growthSnapshots: [
+        { id: 'uid-abc-123_snap_QCL_2026-12-24', tag: '#QCLJJRU08', overallPct: 88, at: '2026-12-24T05:00:00Z' }
+      ]
+    }
+  );
+  assert.equal(merged.growthSnapshots.length, 1);
+  assert.equal(merged.growthSnapshots[0].overallPct, 88);
+  assert.equal(merged.growthSnapshots[0].id, 'snap_QCL_2026-12-24');
+
+  // I8: fetchMyChiefHonorCard 独立按 user_id 查询本人名片（不受榜单 top N 截断影响）
+  const myCard = await withMockFetch(
+    async (url) => {
+      assert.match(url, /chief_honors_board\?.*user_id=eq\.user-uuid-001/);
+      return makeJsonResponse([
+        { user_id: 'user-uuid-001', player_tag: '#QCLJJRU08', nickname: '长安首领', overall_pct: 61, is_public: true }
+      ]);
+    },
+    () => fetchMyChiefHonorCard(TEST_SESSION, TEST_CFG)
+  );
+  assert.equal(myCard.userId, 'user-uuid-001');
+  assert.equal(myCard.overallPct, 61);
+
+  // M4: buildGrowthChartSeries 免疫负数、Infinity 与 NaN
+  const safeSeries = buildGrowthChartSeries(
+    [
+      { tag: '#QCLJJRU08', overallPct: -20, at: '2026-12-20T00:00:00Z' },
+      { tag: '#QCLJJRU08', overallPct: Number.POSITIVE_INFINITY, at: '2026-12-21T00:00:00Z' },
+      { tag: '#QCLJJRU08', overallPct: 150, at: '2026-12-22T00:00:00Z' }
+    ],
+    '#QCLJJRU08',
+    'overallPct'
+  );
+  assert.equal(safeSeries.points.length, 2);
+  assert.equal(safeSeries.points[0].value, 0);
+  assert.equal(safeSeries.points[1].value, 100);
+
+  // I6/7: propagateAuthError=true 时，JWT 失效 401 必须透传给刷新重试机制，而 PGRST205 缺表仍静默降级
+  await withMockFetch(
+    async () => makeJsonResponse({ message: 'JWT expired' }, 401),
+    async () => {
+      await assert.rejects(
+        () => fetchMyAdminRole(TEST_SESSION, TEST_CFG, { propagateAuthError: true }),
+        (err) => err.status === 401
+      );
+      await assert.rejects(
+        () => fetchMyLikedLinkIds(TEST_SESSION, TEST_CFG, { propagateAuthError: true }),
+        (err) => err.status === 401
+      );
+      await assert.rejects(
+        () => fetchMyChiefHonorCard(TEST_SESSION, TEST_CFG, { propagateAuthError: true }),
+        (err) => err.status === 401
+      );
+    }
+  );
+  await withMockFetch(
+    async () => makeJsonResponse({ code: 'PGRST205', message: 'Could not find the table' }, 404),
+    async () => {
+      const role = await fetchMyAdminRole(TEST_SESSION, TEST_CFG, { propagateAuthError: true });
+      assert.equal(role.isAdmin, false);
+      assert.deepEqual(await fetchMyLikedLinkIds(TEST_SESSION, TEST_CFG, { propagateAuthError: true }), []);
+      assert.equal(await fetchMyChiefHonorCard(TEST_SESSION, TEST_CFG, { propagateAuthError: true }), null);
+    }
+  );
 });
