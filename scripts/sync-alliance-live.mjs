@@ -289,7 +289,10 @@ async function fetchCoCApi(url, token, timeoutMs = FETCH_TIMEOUT_MS) {
 
 async function main() {
   const allianceClans = JSON.parse(fs.readFileSync(CLANS_FILE, 'utf8'));
-  const token = String(process.env.COC_API_TOKEN || '').trim();
+  const token = String(process.env.COC_API_TOKEN || '')
+    .trim()
+    .replace(/^Bearer\s+/i, '')
+    .replace(/\s+/g, '');
   const apiBase = String(process.env.COC_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
   const updatedAt = new Date().toISOString();
 
@@ -345,11 +348,13 @@ async function main() {
       ]);
 
       if (!profileRes.ok || !profileRes.data) {
+        const reason = profileRes.data?.reason || 'fetch failed';
+        const detail = profileRes.data?.message ? `: ${profileRes.data.message}` : '';
         clans[tag] = {
           ...skel,
-          error: `HTTP ${profileRes.status} (${profileRes.data?.reason || 'fetch failed'})`
+          error: `HTTP ${profileRes.status} (${reason}${detail})`
         };
-        console.warn(`[sync-alliance-live] ${entry.name} (${tag}) profile failed: HTTP ${profileRes.status}`);
+        console.warn(`[sync-alliance-live] ${entry.name} (${tag}) profile failed: HTTP ${profileRes.status} (${reason}${detail})`);
         continue;
       }
 

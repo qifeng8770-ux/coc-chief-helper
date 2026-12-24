@@ -4,26 +4,26 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-3';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-3';
+} from './data/game-data.js?v=20261224-4';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-4';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson
-} from './core/village-parser.js?v=20261224-3';
+} from './core/village-parser.js?v=20261224-4';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-3';
+} from './core/zap-quake.js?v=20261224-4';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-3';
-import { parseShareLink } from './core/link-parser.js?v=20261224-3';
+} from './core/upgrade-advisor.js?v=20261224-4';
+import { parseShareLink } from './core/link-parser.js?v=20261224-4';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -35,7 +35,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-3';
+} from './core/coc-calculators.js?v=20261224-4';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -68,8 +68,8 @@ import {
   parseDonationImportText,
   analyzeDonations,
   formatDonationReportText
-} from './core/clan-intel.js?v=20261224-3';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-3';
+} from './core/clan-intel.js?v=20261224-4';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-4';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -4385,7 +4385,7 @@ function renderClanDonationsSubtab() {
         </div>
       </div>
     `;
-  } else if (isConfigured) {
+  } else if (isConfigured && Number(state.allianceLive?.syncedCount || 0) > 0) {
     allianceLiveDonationHtml = `
       <div class="alliance-setup-banner">
         <div>当前所选部落（${escapeHtml(getActiveAllianceClanTag() || '未选择')}）暂无实时成员快照，可在上方切换至已同步的兄弟部落查看全员实时捐兵榜。</div>
@@ -4396,43 +4396,6 @@ function renderClanDonationsSubtab() {
   return `
     <div class="intel-stack">
       ${allianceLiveDonationHtml}
-
-      <div class="neu-card panel-card">
-        <div class="panel-head">
-          <div style="min-width:0">
-            <h3 class="panel-title">部落本月捐兵概况</h3>
-            <div style="font-size:12px;color:var(--text-muted)">
-              ${state.clanTag ? `当前绑定部落：${escapeHtml(state.clanTag)}` : '请先在查间谍或战绩页填写自家部落标签'}
-            </div>
-          </div>
-          <button type="button" class="neu-pill-btn" id="btnFetchClanDonationSummary" ${it.donSummaryLoading ? 'disabled' : ''}>
-            ${it.donSummaryLoading ? '拉取中...' : '拉取概况'}
-          </button>
-        </div>
-
-        ${it.donSummaryError ? `<div class="error-banner">${escapeHtml(it.donSummaryError)}</div>` : ''}
-        ${
-          it.donSummary
-            ? `<div class="stat-grid-3">
-                 <div class="neu-card-sm stat-tile">
-                   <span class="stat-tile-label">部落本月总捐兵</span>
-                   <span class="stat-tile-val" style="color:var(--emerald)">${Number(it.donSummary.donated || 0).toLocaleString()}</span>
-                   <span class="stat-tile-sub">采样 ${it.donSummary.observations || 0} 次</span>
-                 </div>
-                 <div class="neu-card-sm stat-tile">
-                   <span class="stat-tile-label">部落本月总收兵</span>
-                   <span class="stat-tile-val" style="color:var(--sapphire)">${Number(it.donSummary.received || 0).toLocaleString()}</span>
-                   <span class="stat-tile-sub">全队活跃度参考</span>
-                 </div>
-                 <div class="neu-card-sm stat-tile">
-                   <span class="stat-tile-label">统计区间</span>
-                   <span class="stat-tile-val" style="font-size:14px">${escapeHtml(String(it.donSummary.from || '').slice(0, 10))}</span>
-                   <span class="stat-tile-sub">截至 ${escapeHtml(String(it.donSummary.asOf || '').slice(0, 10))}</span>
-                 </div>
-               </div>`
-            : '<div style="font-size:12.5px;color:var(--text-muted)">点击右上角按钮可拉取 ClashKing 统计的部落全队本月捐收总量。</div>'
-        }
-      </div>
 
       <div class="neu-card panel-card">
         <div class="panel-head">
