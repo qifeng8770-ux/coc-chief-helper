@@ -6,8 +6,8 @@
   "activeEvents": [
     {
       "id": "ev_yt_TI4zruD-tjI",
-      "title": "Take direct control of your Heroes in a special challenge campaign across multiple levels!",
-      "summary": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "title": "英雄手动操控挑战活动上线",
+      "summary": "全新多关卡挑战活动来袭，支持玩家直接手动操控英雄作战。",
       "tag": "限时活动",
       "tone": "elixir",
       "publishDate": "2026-12-23",
@@ -15,8 +15,8 @@
     },
     {
       "id": "ev_yt_3fb-j5DSO7Q",
-      "title": "Somebody please hide the Blizzard Axe",
-      "summary": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "title": "官方发布趣味短片，快藏好雪地飞斧",
+      "summary": "官方油管频道更新趣味短视频内容。",
       "tag": "限时活动",
       "tone": "elixir",
       "publishDate": "2026-12-14",
@@ -69,7 +69,14 @@
       "tone": "sapphire",
       "publishDate": "2026-12-23",
       "thumbnail": "./assets/news/yt_TI4zruD-tjI.jpg",
-      "url": "https://www.youtube.com/shorts/TI4zruD-tjI"
+      "url": "https://www.youtube.com/shorts/TI4zruD-tjI",
+      "aiTitleZh": "英雄手动操控挑战活动上线",
+      "aiBullets": [
+        "全新多关卡挑战活动来袭，支持玩家直接手动操控英雄作战。",
+        "通过完成特色关卡挑战，体验不同以往的英雄微操玩法。"
+      ],
+      "aiImpactTag": "版本前瞻",
+      "aiUpdatedAt": "2026-12-24T08:13:32.045Z"
     },
     {
       "id": "yt_K9ubfsziy1E",
@@ -80,7 +87,14 @@
       "tone": "sapphire",
       "publishDate": "2026-12-15",
       "thumbnail": "./assets/news/yt_K9ubfsziy1E.jpg",
-      "url": "https://www.youtube.com/shorts/K9ubfsziy1E"
+      "url": "https://www.youtube.com/shorts/K9ubfsziy1E",
+      "aiTitleZh": "冰霜时代主题皮肤上线",
+      "aiBullets": [
+        "冰霜时代系列全新英雄皮肤现已正式上架商店。",
+        "玩家可前往游戏内或通过官方频道查看皮肤实机特效。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2026-12-24T08:13:32.045Z"
     },
     {
       "id": "yt_3fb-j5DSO7Q",
@@ -91,7 +105,14 @@
       "tone": "sapphire",
       "publishDate": "2026-12-14",
       "thumbnail": "./assets/news/yt_3fb-j5DSO7Q.jpg",
-      "url": "https://www.youtube.com/shorts/3fb-j5DSO7Q"
+      "url": "https://www.youtube.com/shorts/3fb-j5DSO7Q",
+      "aiTitleZh": "官方发布趣味短片，快藏好雪地飞斧",
+      "aiBullets": [
+        "官方油管频道更新趣味短视频内容。",
+        "展示了游戏内相关武器或战术的搞笑场景。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2026-12-24T08:13:32.045Z"
     },
     {
       "id": "yt_A1fsuzVAd9c",
@@ -102,7 +123,14 @@
       "tone": "sapphire",
       "publishDate": "2026-12-13",
       "thumbnail": "./assets/news/yt_A1fsuzVAd9c.jpg",
-      "url": "https://www.youtube.com/shorts/A1fsuzVAd9c"
+      "url": "https://www.youtube.com/shorts/A1fsuzVAd9c",
+      "aiTitleZh": "冬日咏林者皮肤上线",
+      "aiBullets": [
+        "大守护者全新冬日主题皮肤现已正式上架游戏内商店。",
+        "玩家可前往游戏内或官方频道查看皮肤实机展示视频。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2026-12-24T08:13:32.045Z"
     },
     {
       "id": "yt_dCxpxx_Yj5M",
