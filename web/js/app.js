@@ -4,26 +4,26 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-2';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-2';
+} from './data/game-data.js?v=20261224-3';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-3';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson
-} from './core/village-parser.js?v=20261224-2';
+} from './core/village-parser.js?v=20261224-3';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-2';
+} from './core/zap-quake.js?v=20261224-3';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-2';
-import { parseShareLink } from './core/link-parser.js?v=20261224-2';
+} from './core/upgrade-advisor.js?v=20261224-3';
+import { parseShareLink } from './core/link-parser.js?v=20261224-3';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -35,7 +35,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-2';
+} from './core/coc-calculators.js?v=20261224-3';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -68,8 +68,8 @@ import {
   parseDonationImportText,
   analyzeDonations,
   formatDonationReportText
-} from './core/clan-intel.js?v=20261224-2';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-2';
+} from './core/clan-intel.js?v=20261224-3';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-3';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -3295,19 +3295,6 @@ function formatAllianceUpdatedAt(isoStr) {
   return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function renderAllianceSetupStepsHtml() {
-  return `
-    <div class="neu-inset alliance-setup-steps">
-      <strong style="color:var(--text)">3 步免费开启 13 个兄弟部落每 2 小时自动同步（0 元 GitHub Actions）：</strong>
-      <ol>
-        <li>登录官方开发者后台 <code>developer.clashofclans.com</code> 新建 Key，白名单 IP 填写 RoyaleAPI 代理固定出口 IP <code>45.79.218.79</code>。</li>
-        <li>打开本仓库 GitHub → <code>Settings</code> → <code>Secrets and variables</code> → <code>Actions</code> → <code>New repository secret</code>，名称填 <code>COC_API_TOKEN</code> 并粘贴 Token。</li>
-        <li>切到仓库 <code>Actions</code> 页运行一次 <code>Sync Alliance Live Data</code> 即可立即同步（之后每 2 小时自动拉取全员捐兵、部落战直播与周末都城 6 刀）。</li>
-      </ol>
-    </div>
-  `;
-}
-
 function formatLiveWarRemindText(clanLive) {
   const cw = clanLive?.currentWar;
   if (!cw) return '';
@@ -3355,22 +3342,7 @@ function formatRaidRemindText(clanLive) {
 
 function renderAllianceLiveWarAndRaidBlock() {
   const live = state.allianceLive;
-  if (!live) return '';
-
-  if (!live.configured) {
-    return `
-      <div>
-        <button type="button" class="alliance-setup-pill-bar" id="btnToggleAllianceSetup" aria-expanded="${state.showAllianceSetupGuide ? 'true' : 'false'}">
-          <span class="alliance-setup-pill-left">
-            <span class="pill pill-sapphire">0元云端同步</span>
-            <span class="alliance-setup-pill-text">配置免费 COC_API_TOKEN 解锁 13 部落实时战况、都城 6 刀与捐兵</span>
-          </span>
-          <span style="font-size:11.5px;font-weight:800;color:var(--sapphire);flex-shrink:0">${state.showAllianceSetupGuide ? '收起 ▲' : '3步配置 ▼'}</span>
-        </button>
-        ${state.showAllianceSetupGuide ? renderAllianceSetupStepsHtml() : ''}
-      </div>
-    `;
-  }
+  if (!live || !live.configured) return '';
 
   const clanLive = getActiveClanLive();
   if (!clanLive) return '';
@@ -3522,13 +3494,12 @@ function renderAllianceSwitcherBar() {
   return `
     <div class="neu-card alliance-switcher-bar">
       <span class="alliance-switcher-label">
-        <span class="pill pill-gold">13盟</span>
-        <span>兄弟部落</span>
+        <span class="pill pill-gold">兄弟部落</span>
       </span>
-      <select class="neu-select alliance-clan-select" id="selectAllianceClan" aria-label="快捷切换13个兄弟部落">
+      <select class="neu-select alliance-clan-select" id="selectAllianceClan" aria-label="切换兄弟部落">
         ${
           !matched
-            ? `<option value="" selected>${activeTag ? `当前自定义：${escapeHtml(activeTag)}（点此切换兄弟部落）` : '选择 13 个兄弟部落一键切换...'}</option>`
+            ? `<option value="" selected>${activeTag ? `当前自定义：${escapeHtml(activeTag)}（切换兄弟部落）` : '选择兄弟部落...'}</option>`
             : ''
         }
         ${state.allianceClans
@@ -3538,9 +3509,11 @@ function renderAllianceSwitcherBar() {
           )
           .join('')}
       </select>
-      <span class="pill ${configured ? 'pill-emerald' : 'pill-muted'} alliance-sync-pill">
-        ${configured ? `云端同步 · ${escapeHtml(updText)}` : '快捷切换'}
-      </span>
+      ${
+        configured && updText
+          ? `<span class="pill pill-emerald alliance-sync-pill">${escapeHtml(updText)}</span>`
+          : ''
+      }
     </div>
   `;
 }
@@ -4412,25 +4385,10 @@ function renderClanDonationsSubtab() {
         </div>
       </div>
     `;
-  } else if (!isConfigured) {
+  } else if (isConfigured) {
     allianceLiveDonationHtml = `
       <div class="alliance-setup-banner">
-        <div class="alliance-setup-head">
-          <span class="pill pill-sapphire">官方 2 小时自动同步未开启</span>
-          <button type="button" class="neu-pill-btn" id="btnToggleAllianceSetup" style="padding:4px 11px;font-size:11.5px;color:var(--sapphire)">
-            ${state.showAllianceSetupGuide ? '收起配置说明 ▲' : '查看 3 步免费配置 ▼'}
-          </button>
-        </div>
-        <div>
-          当前未开启官方 2 小时自动同步（ClashKing 未绑定机器人时下方概况会显示 <strong>0</strong>，「从部落战载入全员」仅导入成员名单需手动填数）；在 GitHub Secrets 填入免费 <code>COC_API_TOKEN</code> 后，13 个兄弟部落全员真实捐兵、正在打的部落战与周末都城突袭将每 2 小时自动刷新。
-        </div>
-        ${state.showAllianceSetupGuide ? renderAllianceSetupStepsHtml() : ''}
-      </div>
-    `;
-  } else {
-    allianceLiveDonationHtml = `
-      <div class="alliance-setup-banner">
-        <div>当前所选部落（${escapeHtml(getActiveAllianceClanTag() || '未选择')}）暂无实时成员快照，请在上方「兄弟部落」下拉框切换至 13 个已同步的兄弟部落之一查看全员真实捐兵榜。</div>
+        <div>当前所选部落（${escapeHtml(getActiveAllianceClanTag() || '未选择')}）暂无实时成员快照，可在上方切换至已同步的兄弟部落查看全员实时捐兵榜。</div>
       </div>
     `;
   }

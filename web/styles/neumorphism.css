@@ -2667,12 +2667,11 @@ a {
 /* ==================== 部落情报与首领管理台 ==================== */
 
 .alliance-switcher-bar {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  margin-bottom: 12px;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
   border-radius: var(--radius-lg);
 }
 
@@ -2684,10 +2683,12 @@ a {
   font-weight: 800;
   color: var(--text-soft);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .alliance-clan-select {
-  height: 38px;
+  flex: 1;
+  height: 36px;
   font-size: 13px;
   padding: 0 11px;
   min-width: 0;
@@ -4868,15 +4869,13 @@ a {
   }
 
   .alliance-switcher-bar {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 8px;
-    padding: 9px 11px;
-    margin-bottom: 12px;
+    gap: 7px;
+    padding: 6px 8px;
+    margin-bottom: 8px;
   }
 
   .alliance-sync-pill {
-    grid-column: 1 / -1;
-    justify-self: flex-start;
+    display: none;
   }
 
   .live-war-vs-grid {
