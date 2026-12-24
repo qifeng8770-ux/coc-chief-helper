@@ -4,27 +4,27 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-7';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-7';
+} from './data/game-data.js?v=20261224-8';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-8';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson,
   parseOfficialPlayerToVillage
-} from './core/village-parser.js?v=20261224-7';
+} from './core/village-parser.js?v=20261224-8';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-7';
+} from './core/zap-quake.js?v=20261224-8';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-7';
-import { parseShareLink } from './core/link-parser.js?v=20261224-7';
+} from './core/upgrade-advisor.js?v=20261224-8';
+import { parseShareLink } from './core/link-parser.js?v=20261224-8';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -36,7 +36,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-7';
+} from './core/coc-calculators.js?v=20261224-8';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -73,8 +73,8 @@ import {
   formatAllianceRecruitText,
   formatInactiveRadarText,
   searchAllianceMembers
-} from './core/clan-intel.js?v=20261224-7';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-7';
+} from './core/clan-intel.js?v=20261224-8';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-8';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -418,6 +418,10 @@ function sanitizeProfilePayload(raw, base = null) {
     lowLevelEpics,
     underleveledDefenses,
     unknownNewEquipments,
+    source:
+      'source' in src
+        ? toSafeString(src.source, 32)
+        : toSafeString(fallback.source, 32),
     importedAt:
       'importedAt' in src
         ? toSafeInt(src.importedAt, 0, 9999999999999, 0)
@@ -3785,9 +3789,16 @@ function renderClanOverviewSubtab() {
           <span class="stat-tile-sub">${updText || '实时汇总'}</span>
         </div>
         <div class="neu-card-sm stat-tile">
-          <span class="stat-tile-label">对战部落</span>
-          <span class="stat-tile-val" style="color:${activeWarCount > 0 ? 'var(--crimson)' : 'var(--text)'}">${activeWarCount} 盟</span>
-          <span class="stat-tile-sub">${activeWarCount > 0 ? '开战/准备中' : '暂休整期'}</span>
+          <span class="stat-tile-label">正在打部落战</span>
+          <span class="stat-tile-val" style="color:${activeWarCount > 0 ? 'var(--crimson)' : 'var(--text)'}">${activeWarCount}/${rows.length || 13}</span>
+          <span class="stat-tile-sub">${(() => {
+            const inWarCnt = rows.filter((r) => r.warState === 'inWar').length;
+            const prepCnt = rows.filter((r) => r.warState === 'preparation').length;
+            if (inWarCnt > 0 && prepCnt > 0) return `${inWarCnt} 战斗 · ${prepCnt} 准备`;
+            if (inWarCnt > 0) return `${inWarCnt} 个战斗日`;
+            if (prepCnt > 0) return `${prepCnt} 个准备日`;
+            return '全盟暂休战';
+          })()}</span>
         </div>
       </div>
 
@@ -5188,24 +5199,11 @@ function getOfficialSyncCandidates(queryStr) {
   const all = Object.values(playersMap).filter((p) => p && typeof p === 'object' && p.tag);
   const q = String(queryStr || '').trim();
   if (!q) {
-    const out = [];
     const selfTag = normalizeTag(state.profile.tag);
     if (selfTag && playersMap[selfTag]) {
-      out.push(playersMap[selfTag]);
+      return [playersMap[selfTag]];
     }
-    const activeClanTag = getActiveAllianceClanTag(true);
-    for (const p of all) {
-      if (out.length >= 5) break;
-      if (out.some((x) => x.tag === p.tag)) continue;
-      if (activeClanTag && normalizeTag(p.clanTag) === activeClanTag) {
-        out.push(p);
-      }
-    }
-    for (const p of all) {
-      if (out.length >= 5) break;
-      if (!out.some((x) => x.tag === p.tag)) out.push(p);
-    }
-    return out;
+    return [];
   }
 
   const lower = q.toLowerCase();
@@ -5237,7 +5235,7 @@ function renderOfficialSyncMatchesHtml() {
   if (list.length === 0) {
     return q
       ? '<div style="font-size:12px;color:var(--text-muted);padding:4px 2px">未在 13 盟成员档案中匹配到该昵称或标签，可检查拼写或展开下方 JSON 导入。</div>'
-      : '';
+      : '<div style="font-size:11.5px;color:var(--text-muted);padding:2px 2px">在上方输入你的昵称或 #标签，即可从 13 盟成员中搜索并一键同步。</div>';
   }
 
   return `
@@ -5314,6 +5312,9 @@ function renderVillageProfileContent() {
   const newEpicsCount = Array.isArray(p.unknownNewEquipments) ? p.unknownNewEquipments.length : 0;
   const hasEpicSummary = readyEpicsCount > 0 || lowEpicsCount > 0 || newEpicsCount > 0;
 
+  const activeUpgradeCount = liveUpgrades.filter((u) => u.liveRem > 0).length;
+  const isOfficialNoTimers = p.source === 'official_api' && liveUpgrades.length === 0;
+
   const liveQueueCardHtml = hasImported
     ? `<div class="neu-card panel-card">
          <div class="panel-head">
@@ -5321,7 +5322,11 @@ function renderVillageProfileContent() {
              <h3 class="panel-title">实时英雄与施工队列</h3>
              ${p.tag ? `<div style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(p.tag)} · TH${escapeHtml(toSafeInt(p.townHall, 1, 19, 19))}</div>` : ''}
            </div>
-           <span class="pill pill-sapphire">${liveUpgrades.filter((u) => u.liveRem > 0).length} 项施工中</span>
+           ${
+             isOfficialNoTimers
+               ? '<span class="pill pill-muted">官方同步 · 不含工期</span>'
+               : `<span class="pill pill-sapphire">${activeUpgradeCount} 项施工中</span>`
+           }
          </div>
          ${
            p.heroes.length > 0
@@ -5349,13 +5354,15 @@ function renderVillageProfileContent() {
                     )
                     .join('')}
                 </div>`
-             : ''
+             : isOfficialNoTimers
+               ? '<div style="font-size:11.5px;color:var(--text-muted);line-height:1.5">官方接口只公开六王与装备等级，不返回建筑工人与躺王倒计时；如需实时施工队列，请展开下方「导入游戏 JSON」补充一次（之后再点官方同步也会自动保留工期）。</div>'
+               : ''
          }
          ${
            hasEpicSummary
              ? `<details class="neu-inset compact-sub-details">
                   <summary>
-                    <span>史诗成型概况：已成型 ${readyEpicsCount} 件 · 待冲档 ${lowEpicsCount} 件${newEpicsCount > 0 ? ` · 新装备 ${newEpicsCount}` : ''}</span>
+                    <span>史诗成型概况：已成型 ${readyEpicsCount} 件 · 待冲档 ${lowEpicsCount} 件${newEpicsCount > 0 ? ` · 新/神话装备 ${newEpicsCount} 件` : ''}</span>
                     <span style="font-size:11px;opacity:0.75">展开 ▾</span>
                   </summary>
                   <div class="compact-sub-details-body">
@@ -6746,7 +6753,11 @@ function applyOfficialPlayerSync(rawTag) {
         lowLevelEpics: Array.isArray(parsed.lowLevelEpics) ? parsed.lowLevelEpics : state.profile.lowLevelEpics,
         underleveledDefenses: Array.isArray(parsed.underleveledDefenses)
           ? parsed.underleveledDefenses
-          : state.profile.underleveledDefenses
+          : state.profile.underleveledDefenses,
+        unknownNewEquipments: Array.isArray(parsed.unknownNewEquipments)
+          ? parsed.unknownNewEquipments
+          : [],
+        source: 'official_api'
       },
       state.profile
     );
@@ -7796,6 +7807,7 @@ document.addEventListener('click', (e) => {
       state.profile.lowLevelEpics = parsed.lowLevelEpics;
       state.profile.underleveledDefenses = parsed.underleveledDefenses;
       state.profile.unknownNewEquipments = parsed.unknownNewEquipments || [];
+      state.profile.source = 'json';
       state.profile.importedAt = Date.now();
       state.parsedVillage = parsed;
       state.showJsonImportBox = false;

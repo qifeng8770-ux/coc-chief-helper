@@ -311,6 +311,13 @@ const OFFICIAL_EPIC_NAME_TO_KEY = {
   'revenge deck': 'revenge_deck'
 };
 
+const OFFICIAL_EXTRA_SPECIAL_EQUIP_MAP = {
+  'blizzard axe': '蛮王 · 暴雪战斧（神话）',
+  'monolith arrow': '女王 · 巨石箭',
+  'portal pendant': '亡灵王 · 传送吊坠',
+  'lavaloon puppet': '咏王 · 熔岩气球人偶'
+};
+
 function normalizePlayerTagSimple(raw) {
   if (raw === null || raw === undefined) return '';
   const cleaned = String(raw).trim().toUpperCase().replace(/[^0-9A-Z]/g, '');
@@ -349,7 +356,8 @@ function extractOfficialSpellLevels(spellsInput, existingSpellLevels = null) {
 /**
  * 将官方 API 玩家档案（alliance-players.json 单人对象）免导 JSON 转换为村庄画像。
  * - 自动映射英文英雄名与全部 16 件史诗装备到全站 HERO_EQUIPMENTS 键名（与 18 级成型门槛同口径）
- * - 合并保留 existingProfile 中原有 JSON 导入的建筑队列与防御短板（missingDefenses / activeUpgrades / underleveledDefenses）
+ * - 同步收录暴雪战斧（神话）、巨石箭、传送吊坠及后续 maxLevel>=27 新装备
+ * - 同一账号时保留 existingProfile 中原有 JSON 导入的建筑队列与防御短板；切换不同账号时自动隔离不串号
  */
 export function parseOfficialPlayerToVillage(apiPlayer, existingProfile = null) {
   if (!apiPlayer || typeof apiPlayer !== 'object' || Array.isArray(apiPlayer)) {
@@ -358,10 +366,17 @@ export function parseOfficialPlayerToVillage(apiPlayer, existingProfile = null) 
 
   const prev = existingProfile && typeof existingProfile === 'object' ? existingProfile : null;
   const tag = normalizePlayerTagSimple(apiPlayer.tag) || prev?.tag || '未标注标签';
-  const name = String(apiPlayer.name || prev?.name || '').trim();
-  const townHall = Number(apiPlayer.th ?? apiPlayer.townHallLevel ?? prev?.townHall ?? 19) || 19;
+  const prevTag = normalizePlayerTagSimple(prev?.tag || '');
+  const sameTag = Boolean(prev && (!prevTag || prevTag === tag));
+  const name = String(apiPlayer.name || (sameTag ? prev?.name : '') || '').trim();
+  const townHall = Number(apiPlayer.th ?? apiPlayer.townHallLevel ?? (sameTag ? prev?.townHall : 19) ?? 19) || 19;
 
-  // 1. 映射主世界 6 位英雄（自动忽略夜世界战争机器/战斗直升机）
+  // 1. 映射主世界 6 位英雄（自动忽略夜世界战争机器/战斗直升机）；同账号保留 JSON 中的躺王倒计时标记
+  const prevHeroById = new Map(
+    sameTag && Array.isArray(prev?.heroes)
+      ? prev.heroes.filter((h) => h && h.id).map((h) => [Number(h.id), h])
+      : []
+  );
   const rawHeroes = Array.isArray(apiPlayer.heroes) ? apiPlayer.heroes : [];
   const heroMap = new Map();
   for (const h of rawHeroes) {
@@ -371,6 +386,7 @@ export function parseOfficialPlayerToVillage(apiPlayer, existingProfile = null) 
     const heroId = OFFICIAL_HERO_NAME_MAP[heroNameKey];
     if (!heroId || !HERO_CATALOG[heroId]) continue;
     const meta = HERO_CATALOG[heroId];
+    const prevHero = prevHeroById.get(heroId);
     heroMap.set(heroId, {
       id: heroId,
       key: meta.key,
@@ -378,14 +394,14 @@ export function parseOfficialPlayerToVillage(apiPlayer, existingProfile = null) 
       short: meta.short,
       level: Math.max(0, Number(h.level ?? h.lvl ?? 0) || 0),
       maxLevel: Math.max(0, Number(h.maxLevel ?? 0) || 0),
-      upgrading: false,
-      timerText: ''
+      upgrading: Boolean(prevHero?.upgrading),
+      timerText: prevHero?.upgrading ? String(prevHero.timerText || '') : ''
     });
   }
   const heroes = Array.from(heroMap.values()).sort((a, b) => a.id - b.id);
-  const upgradingHeroes = [];
+  const upgradingHeroes = heroes.filter((h) => h.upgrading);
 
-  // 2. 映射英文史诗装备名 -> HERO_EQUIPMENTS 键名，并按 18 级门槛切分成型 / 未成型
+  // 2. 映射英文史诗装备名 -> HERO_EQUIPMENTS 键名，并收录神话/新史诗装备
   const rawEquipment = Array.isArray(apiPlayer.equipment)
     ? apiPlayer.equipment
     : Array.isArray(apiPlayer.heroEquipment)
@@ -396,22 +412,36 @@ export function parseOfficialPlayerToVillage(apiPlayer, existingProfile = null) 
   const validEpicKeys = new Set(epicCatalog.map((e) => e.key));
   const epicIdToKey = new Map(epicCatalog.map((e) => [e.gameId, e.key]));
   const epicLevelByKey = new Map();
+  const extraSpecialMap = new Map();
 
   for (const item of rawEquipment) {
     if (!item || typeof item !== 'object') continue;
-    const normName = String(item.name || '').trim().toLowerCase();
+    const rawName = String(item.name || '').trim();
+    const normName = rawName.toLowerCase();
     const rawKey = String(item.key || '').trim();
     const rawId = Number(item.data ?? item.gameId ?? 0);
+    const lv = Math.max(0, Number(item.level ?? item.lvl ?? 0) || 0);
+    const maxLv = Math.max(0, Number(item.maxLevel ?? 0) || 0);
     const mappedKey =
       OFFICIAL_EPIC_NAME_TO_KEY[normName] ||
       (validEpicKeys.has(rawKey) ? rawKey : '') ||
       (validEpicKeys.has(normName) ? normName : '') ||
       (epicIdToKey.get(rawId) || '');
-    if (!mappedKey) continue;
-    const lv = Math.max(0, Number(item.level ?? item.lvl ?? 0) || 0);
-    const prevLv = epicLevelByKey.get(mappedKey) || 0;
-    if (lv > prevLv) {
-      epicLevelByKey.set(mappedKey, lv);
+    if (mappedKey) {
+      const prevLv = epicLevelByKey.get(mappedKey) || 0;
+      if (lv > prevLv) {
+        epicLevelByKey.set(mappedKey, lv);
+      }
+      continue;
+    }
+    const extraLabel =
+      OFFICIAL_EXTRA_SPECIAL_EQUIP_MAP[normName] ||
+      (maxLv >= 27 && rawName ? `${rawName}${maxLv >= 33 ? '（神话）' : '（新史诗）'}` : '');
+    if (extraLabel && lv > 0) {
+      const prevExtra = extraSpecialMap.get(extraLabel);
+      if (!prevExtra || lv > prevExtra.level) {
+        extraSpecialMap.set(extraLabel, { id: rawId || 0, label: extraLabel, level: lv });
+      }
     }
   }
 
@@ -429,27 +459,35 @@ export function parseOfficialPlayerToVillage(apiPlayer, existingProfile = null) 
     }
   }
 
-  // 3. 保留已有 JSON 导入的建筑队列、缺防与短板防御（严禁清空）
-  const missingDefenses = Array.isArray(prev?.missingDefenses) ? [...prev.missingDefenses] : [];
-  const activeUpgrades = Array.isArray(prev?.activeUpgrades)
-    ? prev.activeUpgrades.map((u) => (u && typeof u === 'object' ? { ...u } : u))
-    : [];
-  const underleveledDefenses = Array.isArray(prev?.underleveledDefenses)
-    ? prev.underleveledDefenses.map((d) => (d && typeof d === 'object' ? { ...d } : d))
-    : [];
-  const unknownNewEquipments = Array.isArray(prev?.unknownNewEquipments)
-    ? prev.unknownNewEquipments.map((e) => (e && typeof e === 'object' ? { ...e } : e))
-    : [];
+  // 3. 同一账号保留已有 JSON 导入的建筑队列与防御短板；切换不同账号时清空避免串号
+  const missingDefenses =
+    sameTag && Array.isArray(prev?.missingDefenses) ? [...prev.missingDefenses] : [];
+  const activeUpgrades =
+    sameTag && Array.isArray(prev?.activeUpgrades)
+      ? prev.activeUpgrades.map((u) => (u && typeof u === 'object' ? { ...u } : u))
+      : [];
+  const underleveledDefenses =
+    sameTag && Array.isArray(prev?.underleveledDefenses)
+      ? prev.underleveledDefenses.map((d) => (d && typeof d === 'object' ? { ...d } : d))
+      : [];
+  const unknownNewEquipments =
+    extraSpecialMap.size > 0
+      ? Array.from(extraSpecialMap.values())
+      : sameTag && Array.isArray(prev?.unknownNewEquipments)
+        ? prev.unknownNewEquipments.map((e) => (e && typeof e === 'object' ? { ...e } : e))
+        : [];
 
   // 4. 闪电/地震法术等级
-  const spellLevels = extractOfficialSpellLevels(apiPlayer.spells, prev?.spellLevels || null);
+  const spellLevels = extractOfficialSpellLevels(
+    apiPlayer.spells,
+    sameTag ? prev?.spellLevels || null : null
+  );
 
   const upgradingCoreOffense = activeUpgrades.some((u) =>
     ['部落城堡', '英雄大厅', '实验室', '军团兵营'].includes(u?.name)
   );
   const suggestedStage =
-    prev?.suggestedStage ||
-    prev?.stage ||
+    (sameTag ? prev?.suggestedStage || prev?.stage : '') ||
     (missingDefenses.length > 0 || upgradingCoreOffense ? 'fresh_th' : 'mid_th');
 
   return {

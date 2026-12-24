@@ -1910,7 +1910,7 @@ test('formatInactiveRadarText: renders compareDays, suspect & watch lists and de
 });
 
 test('parseOfficialPlayerToVillage: maps English epic equipment & 6 heroes, splits readyEpics (>=18) vs missingItems (<18/unowned), and preserves existing JSON building state', () => {
-  const existingProfile = parseVillageExportJson(SAMPLE_EXPORT_JSON);
+  const existingProfile = { ...parseVillageExportJson(SAMPLE_EXPORT_JSON), tag: '#QCLJJRU08' };
   assert.ok(existingProfile.missingDefenses.includes('firecracker_tower'));
   assert.ok(existingProfile.activeUpgrades.length >= 5);
   assert.ok(existingProfile.underleveledDefenses.length >= 1);
@@ -1942,6 +1942,8 @@ test('parseOfficialPlayerToVillage: maps English epic equipment & 6 heroes, spli
       { name: 'Revenge Deck', level: 21, maxLevel: 27 },
       { name: 'Fireball', level: 17, maxLevel: 27 }, // 17 级低于成型门槛 -> missingItems
       { name: 'Magic Mirror', level: 1, maxLevel: 27 }, // 1 级低于成型门槛 -> missingItems
+      { name: 'Blizzard Axe', level: 26, maxLevel: 33 }, // 神话装备应收入 unknownNewEquipments
+      { name: 'Monolith Arrow', level: 8, maxLevel: 27 }, // 2026 新史诗应收入 unknownNewEquipments
       { name: 'Eternal Tome', level: 18, maxLevel: 18 } // 普通装备不影响史诗统计
     ],
     spells: { lightning: 14, earthquake: 8 }
@@ -1955,6 +1957,16 @@ test('parseOfficialPlayerToVillage: maps English epic equipment & 6 heroes, spli
   assert.equal(converted.bestTrophies, 5890);
   assert.equal(converted.source, 'official_api');
   assert.ok(converted.syncedAt);
+  assert.ok(converted.unknownNewEquipments.some((e) => e.label.includes('暴雪战斧') && e.level === 26));
+  assert.ok(converted.unknownNewEquipments.some((e) => e.label.includes('巨石箭') && e.level === 8));
+
+  // 切换不同账号时不得串号保留旧账号的施工队列与缺防
+  const switched = parseOfficialPlayerToVillage(
+    { tag: '#OTHER99', name: '其他成员', th: 17, heroes: [], equipment: [] },
+    existingProfile
+  );
+  assert.deepEqual(switched.activeUpgrades, []);
+  assert.deepEqual(switched.missingDefenses, []);
 
   // 主世界 6 位英雄完整映射且忽略夜世界战争机器
   assert.equal(converted.heroes.length, 6);
