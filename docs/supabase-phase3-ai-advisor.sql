@@ -41,7 +41,7 @@ create policy "ai_usage_daily_select_own"
 
 -- ============================================================================
 -- 2. 查询当前登录用户今日 AI 军师配额（只读，供前端 authenticated 调用）
---    北京时间自然日重置：管理员/owner 20 次/天，普通注册用户 8 次/天
+--    北京时间自然日重置：管理员/owner 20 次/天，普通注册用户 5 次/天
 -- ============================================================================
 create or replace function public.get_ai_advisor_quota()
 returns jsonb
@@ -64,7 +64,7 @@ begin
 
   v_today := (now() at time zone 'Asia/Shanghai')::date;
   v_is_admin := coalesce(public.is_alliance_admin(), false);
-  v_limit := case when v_is_admin then 20 else 8 end;
+  v_limit := case when v_is_admin then 20 else 5 end;
 
   select coalesce(d.call_count, 0)
     into v_used
@@ -114,7 +114,7 @@ begin
   ) into v_is_admin;
 
   v_is_admin := coalesce(v_is_admin, false);
-  v_limit := case when v_is_admin then 20 else 8 end;
+  v_limit := case when v_is_admin then 20 else 5 end;
 
   insert into public.ai_usage_daily (user_id, usage_date, call_count, updated_at)
   values (p_user_id, v_today, 1, now())
@@ -186,7 +186,7 @@ begin
   ) into v_is_admin;
 
   v_is_admin := coalesce(v_is_admin, false);
-  v_limit := case when v_is_admin then 20 else 8 end;
+  v_limit := case when v_is_admin then 20 else 5 end;
 
   update public.ai_usage_daily
      set call_count = greatest(0, call_count - 1),

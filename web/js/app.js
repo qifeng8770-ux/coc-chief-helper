@@ -9986,12 +9986,12 @@ function resetAiAdvisorSessionState() {
 function getAiAdvisorQuotaDisplay() {
   const isAuthed = Boolean(state.cloudSession?.accessToken);
   if (!isAuthed) {
-    return { text: '登录后每日免费 8 次', toneCls: 'pill-muted' };
+    return { text: '登录后每日免费 5 次', toneCls: 'pill-muted' };
   }
   const q = state.aiAdvisor.quota;
   if (q && typeof q === 'object') {
     const remaining = Math.max(0, Number(q.remaining ?? 0));
-    const limit = Math.max(1, Number(q.limit ?? 8));
+    const limit = Math.max(1, Number(q.limit ?? 5));
     return {
       text: `今日剩余 ${remaining}/${limit} 次`,
       toneCls: remaining > 0 ? 'pill-emerald' : 'pill-crimson'
@@ -10000,7 +10000,7 @@ function getAiAdvisorQuotaDisplay() {
   if (state.aiAdvisor.quotaLoading) {
     return { text: '查询额度中...', toneCls: 'pill-sapphire' };
   }
-  return { text: '每日免费 8 次', toneCls: 'pill-elixir' };
+  return { text: '每日免费 5 次', toneCls: 'pill-elixir' };
 }
 
 function syncAiAdvisorQuotaPill() {
@@ -10130,7 +10130,7 @@ function renderAiAdvisorModal({ scrollToBottom = false } = {}) {
     ? `<textarea id="advisorPromptInput" class="neu-inset advisor-textarea" rows="1" maxlength="600" placeholder="问配兵、装备矿石优先级、部落战打法...（回车发送，Shift+回车换行）" ${adv.loading ? 'disabled' : ''}>${escapeHtml(adv.draft)}</textarea>
        <button type="button" class="neu-btn neu-btn-elixir advisor-send-btn" id="btnSendAdvisorPrompt" ${adv.loading ? 'disabled' : ''}>${adv.loading ? '思考中' : '发送'}</button>`
     : `<div class="neu-inset advisor-auth-gate">
-         <div class="advisor-auth-gate-text">登录 0 元邮箱云同步账号后，每天可免费向 AI 军师提问 8 次（防恶意刷接口保护免费额度）</div>
+         <div class="advisor-auth-gate-text">登录 0 元邮箱云同步账号后，每天可免费向 AI 军师提问 5 次（防恶意刷接口保护免费额度）</div>
          <button type="button" class="neu-btn neu-btn-gold" id="btnAdvisorGoLogin">去登录 / 免费注册</button>
        </div>`;
 
