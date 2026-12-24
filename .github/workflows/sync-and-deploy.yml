@@ -15,6 +15,7 @@ on:
       - 'scripts/enrich-live-armies-ai.mjs'
       - 'scripts/sync-official-news.mjs'
       - 'scripts/sync-game-stats.mjs'
+      - 'scripts/sync-global-meta.mjs'
       - '.github/workflows/sync-and-deploy.yml'
 
 permissions:
@@ -64,11 +65,15 @@ jobs:
         continue-on-error: true
         run: node scripts/sync-game-stats.mjs
 
+      - name: Sync global equipment win rates, war/CWL benchmarks and legend Top 200 in cloud
+        continue-on-error: true
+        run: node scripts/sync-global-meta.mjs
+
       - name: Commit updated data if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add web/data/live-layouts.json web/data/live-armies.json web/data/live-armies-ai.json web/data/official-news.json web/data/game-stats.json web/assets/news
+          git add web/data/live-layouts.json web/data/live-armies.json web/data/live-armies-ai.json web/data/official-news.json web/data/game-stats.json web/data/global-meta.json web/assets/news
           if ! git diff --cached --quiet; then
             git commit -m "chore: sync daily coc layouts, pro armies, news and balance stats"
             for i in 1 2 3; do

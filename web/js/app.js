@@ -4,32 +4,32 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-18';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-18';
+} from './data/game-data.js?v=20261224-19';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-19';
 import {
   getHeroIcon,
   getEquipmentIcon,
   uiIcon
-} from './data/game-icons.js?v=20261224-18';
+} from './data/game-icons.js?v=20261224-19';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson,
   parseOfficialPlayerToVillage
-} from './core/village-parser.js?v=20261224-18';
+} from './core/village-parser.js?v=20261224-19';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-18';
+} from './core/zap-quake.js?v=20261224-19';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-18';
-import { parseShareLink } from './core/link-parser.js?v=20261224-18';
+} from './core/upgrade-advisor.js?v=20261224-19';
+import { parseShareLink } from './core/link-parser.js?v=20261224-19';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -41,7 +41,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-18';
+} from './core/coc-calculators.js?v=20261224-19';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -77,9 +77,10 @@ import {
   buildAllianceOverview,
   formatAllianceRecruitText,
   formatInactiveRadarText,
-  searchAllianceMembers
-} from './core/clan-intel.js?v=20261224-18';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-18';
+  searchAllianceMembers,
+  appendShareFooter
+} from './core/clan-intel.js?v=20261224-19';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-19';
 import {
   computeVillageProgress8D,
   createGrowthSnapshot,
@@ -87,13 +88,13 @@ import {
   extractCareerHighlights,
   evaluateHonorBadges,
   generateChiefTitle
-} from './core/personal-honors.js?v=20261224-18';
+} from './core/personal-honors.js?v=20261224-19';
 import {
   POSTER_THEMES,
   buildPosterViewModel,
   renderHonorPosterToDataUrl,
   downloadPosterPng
-} from './core/honor-poster.js?v=20261224-18';
+} from './core/honor-poster.js?v=20261224-19';
 import {
   isCloudSyncConfigured,
   signUpWithEmailPassword,
@@ -125,11 +126,21 @@ import {
   deleteMyChiefHonorCard,
   mergeBlacklistWithAlliance,
   buildGrowthChartSeries
-} from './core/cloud-sync.js?v=20261224-18';
+} from './core/cloud-sync.js?v=20261224-19';
 import {
   getRecurringGameEvents,
   filterLiveSpecialEvents
-} from './core/game-events.js?v=20261224-18';
+} from './core/game-events.js?v=20261224-19';
+import {
+  normalizeGlobalMeta,
+  evaluateComboOwnership,
+  sortHeroCombos,
+  findArmyBattleVariants,
+  computeWarBenchmarkDelta,
+  compareClanWithCwlBenchmark,
+  filterLegendLeaderboard,
+  translateWarLeagueName
+} from './core/global-meta.js?v=20261224-19';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -1224,8 +1235,8 @@ const state = {
     cwlArchiveCache: {},
     cwlArchiveAnalysis: null,
 
-    // 玩家战力（部落战背调 / 传奇杯日报）
-    playerPowerMode: 'recruit', // 'recruit' | 'legend'
+    // 玩家战力（部落战背调 / 传奇杯日报 / 全球Top200）
+    playerPowerMode: 'recruit', // 'recruit' | 'legend' | 'top200'
     recruitInput: '',
     recruitLoading: false,
     recruitError: '',
@@ -1347,7 +1358,13 @@ const state = {
   isWeChatBrowser: /MicroMessenger/i.test(navigator.userAgent || ''),
   dismissWxBanner: false,
   isComposing: false,
-  openArmyModalId: null
+  openArmyModalId: null,
+
+  // 全服大数据（装备/战宠胜率、同本三星均线、CWL 段位参照、全球传奇 Top 200）
+  globalMeta: normalizeGlobalMeta(null),
+  equipMetaUi: { heroId: 2, sortBy: 'usage', onlyReady: false },
+  cwlRefUi: { leagueId: null, warSize: 15, overviewOpen: false },
+  legendTopUi: { tab: 'players', query: '', page: 1 }
 };
 
 if (persisted && typeof persisted === 'object') {
@@ -1680,6 +1697,23 @@ async function loadAllianceAiBrief() {
     }
   } catch (err) {
     state.allianceAiBrief = { dailyBrief: null, warTips: {} };
+  }
+}
+
+async function loadGlobalMeta() {
+  try {
+    const res = await fetch('./data/global-meta.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const json = await res.json();
+    state.globalMeta = normalizeGlobalMeta(json);
+    if (state.activeTab === 'armies' || state.activeTab === 'clan' || state.activeTab === 'village') {
+      renderCurrentView();
+    }
+    if (state.openArmyModalId) {
+      openArmyDetailModal(state.openArmyModalId);
+    }
+  } catch (err) {
+    // 离线或无全服大数据时静默降级
   }
 }
 
@@ -2801,6 +2835,190 @@ function renderArmyHeroMiniStrip(army, missingSet) {
   return '';
 }
 
+function renderEquipmentMetaBoard() {
+  const eqMeta = state.globalMeta?.equipmentMeta;
+  if (!eqMeta || !Array.isArray(eqMeta.heroes) || eqMeta.heroes.length === 0) {
+    return `
+      <div class="neu-card empty-box">
+        <div class="empty-title">全服装备与战宠胜率数据暂未就绪</div>
+        <div>正在同步传奇杯实战大数据，请稍后刷新或先查看热门配兵榜。</div>
+      </div>
+    `;
+  }
+
+  const ui = state.equipMetaUi || { heroId: 2, sortBy: 'usage', onlyReady: false };
+  const heroes = eqMeta.heroes;
+  const selectedHero =
+    heroes.find((h) => Number(h.heroId) === Number(ui.heroId)) || heroes[0];
+  const officialPlayer = getCurrentOfficialPlayer();
+  const officialEquipList = Array.isArray(officialPlayer?.equipment)
+    ? officialPlayer.equipment
+    : Array.isArray(officialPlayer?.heroEquipment)
+      ? officialPlayer.heroEquipment
+      : [];
+  const hasProfileSignal =
+    Boolean(state.profile?.importedAt) ||
+    (Array.isArray(state.profile?.missingItems) && state.profile.missingItems.length > 0) ||
+    (Array.isArray(state.profile?.readyEpics) && state.profile.readyEpics.length > 0) ||
+    (Array.isArray(state.profile?.unknownNewEquipments) && state.profile.unknownNewEquipments.length > 0) ||
+    officialEquipList.length > 0;
+
+  const sortedCombos = sortHeroCombos(
+    selectedHero?.combos || [],
+    ui.sortBy,
+    Number(selectedHero?.totalAttacks) || 0
+  );
+  const annotatedCombos = sortedCombos.map((combo) => ({
+    combo,
+    ownership: evaluateComboOwnership(combo, state.profile, officialPlayer)
+  }));
+  const visibleCombos =
+    hasProfileSignal && ui.onlyReady
+      ? annotatedCombos.filter((item) => item.ownership.status === 'ready')
+      : annotatedCombos;
+
+  const pets = Array.isArray(selectedHero?.pets) ? selectedHero.pets : [];
+
+  return `
+    <div class="equip-meta-shell">
+      <div class="neu-card equip-meta-summary-bar">
+        <span class="pill pill-gold">🏆 传奇杯大数据 · ${escapeHtml(eqMeta.date || '最新')}</span>
+        <span class="pill pill-sapphire">总场次 ${escapeHtml(Number(eqMeta.totalAttacks || 0).toLocaleString())}</span>
+        <span class="pill pill-elixir">玩家 ${escapeHtml(Number(eqMeta.totalPlayers || 0).toLocaleString())}</span>
+        <span class="pill pill-emerald">大盘均三星 ${escapeHtml(eqMeta.overallThreeStarRate)}%</span>
+        <span class="pill pill-muted">均摧毁 ${escapeHtml(eqMeta.overallAvgDestruction)}%</span>
+      </div>
+
+      <div class="neu-card panel-card">
+        <div class="equip-meta-hero-strip" role="tablist" aria-label="选择英雄查看装备胜率">
+          ${heroes
+            .map((h) => {
+              const active = Number(h.heroId) === Number(selectedHero.heroId);
+              const heroName = h.heroName || h.heroFullName || '英雄';
+              return `
+                <button type="button" class="equip-meta-hero-btn ${active ? 'is-active' : ''}" data-equip-meta-hero="${escapeHtml(h.heroId)}" aria-selected="${active ? 'true' : 'false'}">
+                  <span class="equip-meta-hero-avatar">
+                    ${
+                      h.heroIcon
+                        ? `<img src="${escapeHtml(h.heroIcon)}" alt="${escapeHtml(heroName)}" loading="lazy" />`
+                        : `<span>${escapeHtml(heroName.slice(0, 1))}</span>`
+                    }
+                  </span>
+                  <span class="equip-meta-hero-name">${escapeHtml(heroName)}</span>
+                  <span class="equip-meta-hero-rate">出场 ${escapeHtml(h.usageRate)}%</span>
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
+
+        <div class="equip-meta-toolbar">
+          <div class="neu-inset seg-switch seg-grid-2" role="tablist" aria-label="装备组合排序">
+            <button type="button" class="seg-btn ${ui.sortBy !== 'threeStar' ? 'active' : ''}" data-equip-meta-sort="usage">最热门</button>
+            <button type="button" class="seg-btn ${ui.sortBy === 'threeStar' ? 'active-gold' : ''}" data-equip-meta-sort="threeStar">三星率最高</button>
+          </div>
+          ${
+            hasProfileSignal
+              ? `<button type="button" class="neu-pill-btn ${ui.onlyReady ? 'active' : ''}" id="btnToggleEquipMetaReady" aria-pressed="${ui.onlyReady ? 'true' : 'false'}">${ui.onlyReady ? '✓ 仅看已配齐' : '仅看已配齐'}</button>`
+              : ''
+          }
+        </div>
+
+        ${
+          visibleCombos.length === 0
+            ? `<div class="empty-box" style="padding:24px 12px">
+                 <div class="empty-title">当前筛选下暂无已配齐的双技能组合</div>
+                 <div style="margin-bottom:10px">关闭「仅看已配齐」即可查看 ${escapeHtml(selectedHero.heroFullName || selectedHero.heroName)} 全部高胜率组合。</div>
+                 <button type="button" class="neu-pill-btn" id="btnToggleEquipMetaReady">显示全部组合</button>
+               </div>`
+            : `<div class="equip-combo-grid">
+                 ${visibleCombos
+                   .map(({ combo, ownership }, idx) => {
+                     const eqs = Array.isArray(combo.equipments) ? combo.equipments : [];
+                     const namesText = eqs.map((e) => e?.name || '装备').join(' + ');
+                     const statusCls =
+                       ownership.status === 'ready'
+                         ? 'is-ready'
+                         : ownership.status === 'missing'
+                           ? 'is-missing'
+                           : '';
+                     const barPct = Math.min(100, Math.max(2, Number(combo.usageRate) || 0));
+                     return `
+                       <div class="neu-card-sm equip-combo-card ${statusCls}">
+                         <div class="equip-combo-top">
+                           <span class="equip-combo-rank">#${idx + 1}</span>
+                           <div class="equip-combo-icons">
+                             ${eqs
+                               .map(
+                                 (eq) => `
+                                 <span class="equip-combo-icon-box" title="${escapeHtml(eq?.name || '')}">
+                                   ${
+                                     eq?.icon
+                                       ? `<img src="${escapeHtml(eq.icon)}" alt="${escapeHtml(eq?.name || '')}" loading="lazy" />`
+                                       : `<span>${escapeHtml(String(eq?.name || '装').slice(0, 2))}</span>`
+                                   }
+                                 </span>
+                               `
+                               )
+                               .join('')}
+                           </div>
+                           <div class="equip-combo-names" title="${escapeHtml(namesText)}">${escapeHtml(namesText)}</div>
+                           ${
+                             ownership.label
+                               ? `<span class="pill ${ownership.status === 'ready' ? 'pill-emerald' : 'pill-warn-soft'}">${escapeHtml(ownership.label)}</span>`
+                               : ''
+                           }
+                         </div>
+                         <div class="equip-combo-metrics">
+                           <div class="equip-combo-winrate">${escapeHtml(combo.threeStarRate)}% <span>三星率</span></div>
+                           <div class="equip-combo-substats">均 ${escapeHtml(combo.avgStars)}★ · 摧毁 ${escapeHtml(combo.avgDestruction)}% · ${escapeHtml(Number(combo.attacks || 0).toLocaleString())} 场</div>
+                         </div>
+                         <div class="equip-combo-bar-wrap">
+                           <div class="equip-combo-bar-track" title="使用率 ${escapeHtml(combo.usageRate)}%">
+                             <div class="equip-combo-bar-fill" style="width:${barPct}%"></div>
+                           </div>
+                           <span class="equip-combo-usage-val">使用 ${escapeHtml(combo.usageRate)}%</span>
+                         </div>
+                       </div>
+                     `;
+                   })
+                   .join('')}
+               </div>`
+        }
+
+        ${
+          pets.length > 0
+            ? `<div class="panel-head" style="margin-top:16px">
+                 <h4 class="panel-title">热门战宠搭配胜率</h4>
+                 <span class="pill pill-muted">${escapeHtml(selectedHero.heroFullName || selectedHero.heroName || '')}</span>
+               </div>
+               <div class="equip-pet-grid">
+                 ${pets
+                   .map(
+                     (p) => `
+                     <div class="neu-card-sm equip-pet-card">
+                       <div class="equip-pet-avatar">
+                         ${
+                           p.icon
+                             ? `<img src="${escapeHtml(p.icon)}" alt="${escapeHtml(p.name || '')}" loading="lazy" />`
+                             : `<span>${escapeHtml(String(p.name || '宠').slice(0, 1))}</span>`
+                         }
+                       </div>
+                       <div class="equip-pet-name">${escapeHtml(p.name || '战宠')}</div>
+                       <div class="equip-pet-win">三星 ${escapeHtml(p.threeStarRate)}%</div>
+                       <div class="equip-pet-meta">使用 ${escapeHtml(p.usageRate)}% · 摧毁 ${escapeHtml(p.avgDestruction)}% · ${escapeHtml(Number(p.attacks || 0).toLocaleString())}场</div>
+                     </div>
+                   `
+                   )
+                   .join('')}
+               </div>`
+            : ''
+        }
+      </div>
+    </div>
+  `;
+}
+
 function renderArmiesView() {
   const f = state.armyFilter;
   const missingSet = new Set(state.profile.missingItems);
@@ -2810,6 +3028,21 @@ function renderArmiesView() {
   // 计算所有 War Report 全服热门榜的全局排名（按登场率降序）
   const allHotSorted = getHotArmiesSorted();
   const hotRankMap = new Map(allHotSorted.map((a, i) => [a.id, i + 1]));
+
+  const isEquipMetaMode = f.source === 'equip_meta';
+  if (isEquipMetaMode) {
+    return `
+      <div class="neu-card filter-shell">
+        <div class="neu-inset seg-switch army-source-seg" role="tablist" aria-label="配兵来源切换">
+          <button type="button" class="seg-btn" data-army-source="all">全部配兵</button>
+          <button type="button" class="seg-btn" data-army-source="hot">🔥 热门榜</button>
+          <button type="button" class="seg-btn active-gold" data-army-source="equip_meta">🏆 装备胜率</button>
+          <button type="button" class="seg-btn" data-army-source="pro">大神/平替</button>
+        </div>
+      </div>
+      ${renderEquipmentMetaBoard()}
+    `;
+  }
 
   const scoped = state.armies.filter((a) => {
     if (f.source === 'hot' && !isHotArmy(a)) return false;
@@ -2857,8 +3090,9 @@ function renderArmiesView() {
     <div class="neu-card filter-shell">
       <div class="neu-inset seg-switch army-source-seg" role="tablist" aria-label="配兵来源切换">
         <button type="button" class="seg-btn ${f.source === 'all' ? 'active' : ''}" data-army-source="all">全部配兵</button>
-        <button type="button" class="seg-btn ${f.source === 'hot' ? 'active-gold' : ''}" data-army-source="hot">🔥 全服热门榜</button>
-        <button type="button" class="seg-btn ${f.source === 'pro' ? 'active-elixir' : ''}" data-army-source="pro">大神 / 平替</button>
+        <button type="button" class="seg-btn ${f.source === 'hot' ? 'active-gold' : ''}" data-army-source="hot">🔥 热门榜</button>
+        <button type="button" class="seg-btn ${f.source === 'equip_meta' ? 'active-gold' : ''}" data-army-source="equip_meta">🏆 装备胜率</button>
+        <button type="button" class="seg-btn ${f.source === 'pro' ? 'active-elixir' : ''}" data-army-source="pro">大神/平替</button>
       </div>
 
       <div class="chip-strip-scroll">
@@ -3874,7 +4108,7 @@ function renderClanSpySubtab() {
             <div>
               <div class="field-label"><span>自家部落</span></div>
               <div class="input-row-stack">
-                <input class="neu-inset text-input" id="spyOwnClanInput" placeholder="例如 #2RUUUJ8JJ" value="${escapeHtml(state.clanTag)}" />
+                <input class="neu-inset text-input" id="spyOwnClanInput" placeholder="输入全服任意部落 #标签，如 #2RUUUJ8JJ" value="${escapeHtml(state.clanTag)}" />
                 <button type="button" class="neu-btn neu-btn-sapphire" id="btnAutoDetectOpponent" ${it.spyDetecting ? 'disabled' : ''}>
                   ${it.spyDetecting ? '检测中...' : '检测当前对手'}
                 </button>
@@ -3883,13 +4117,13 @@ function renderClanSpySubtab() {
 
             <div>
               <div class="field-label"><span>当前对手</span></div>
-              <input class="neu-inset text-input" id="spyEnemyClanInput" placeholder="自动检测或填 #对手标签" value="${escapeHtml(state.enemyClanTag)}" />
+              <input class="neu-inset text-input" id="spyEnemyClanInput" placeholder="自动检测或输入全服 #对手标签" value="${escapeHtml(state.enemyClanTag)}" />
             </div>
           </div>
 
           <div>
-            <div class="field-label"><span>待核查玩家（#标签或13盟昵称）</span></div>
-            <textarea class="neu-inset json-textarea" style="min-height:84px" id="spyPlayersInput" placeholder="每行一个 #标签 或 13 盟玩家昵称&#10;例如：#QCLJJRU08">${escapeHtml(it.spyPlayerInput)}</textarea>
+            <div class="field-label"><span>待核查玩家（支持全服任意 #标签免费查询）</span></div>
+            <textarea class="neu-inset json-textarea" style="min-height:84px" id="spyPlayersInput" placeholder="每行一个全服任意玩家 #标签（示范盟可输昵称）&#10;例如：#QCLJJRU08">${escapeHtml(it.spyPlayerInput)}</textarea>
             <div id="spySuggestSlot">${renderAuditAllySuggestHtml('spy', it.spyPlayerInput)}</div>
           </div>
 
@@ -4126,7 +4360,13 @@ function renderWarBucketTable(members, { isCwl, hasLiveRoster, sortKey, sortDir 
                   <td>${Number(m.warsParticipated || 0)}</td>
                   <td>${Number(m.actualAttacks || 0)}/${Number(m.expectedAttacks || 0)}</td>
                   <td>${m.missedAttacks > 0 ? `<span class="tbl-miss-badge">${m.missedAttacks}</span>` : '<span class="val-muted">0</span>'}</td>
-                  <td><span class="${(Number(m.tripleRate) || 0) >= 60 ? 'val-pos' : ''}">${Number(m.triples || 0)} (${Number(m.tripleRate || 0)}%)</span></td>
+                  <td><span class="${(Number(m.tripleRate) || 0) >= 60 ? 'val-pos' : ''}">${Number(m.triples || 0)} (${Number(m.tripleRate || 0)}%)</span>${(() => {
+                    if (!m.th || !(Number(m.actualAttacks || 0) > 0)) return '';
+                    const b = computeWarBenchmarkDelta(m.tripleRate, m.th, state.globalMeta?.warBenchmarks);
+                    if (!b || !b.signedDelta) return '';
+                    const toneCls = b.tone === 'pos' ? 'is-pos' : b.tone === 'neg' ? 'is-neg' : 'is-neu is-neutral';
+                    return `<span class="tbl-bench-delta ${toneCls}" title="${escapeHtml(b.detailLabel)}">${escapeHtml(b.signedDelta)}</span>`;
+                  })()}</td>
                   <td>${Number(m.twoStars || 0)} (${Number(m.twoStarRate || 0)}%)</td>
                   <td>${Number(m.oneStars || 0)} (${Number(m.oneStarRate || 0)}%)</td>
                   <td>${Number(m.zeroStars || 0)} (${Number(m.zeroStarRate || 0)}%)</td>
@@ -4762,6 +5002,7 @@ function switchActiveClan(rawTag, { persist = true, savePreviousDraft = true } =
   state.clanTag = normTag;
   state.intel.warSearchTag = normTag;
   state.villageClanTagDraft = normTag;
+  state.cwlRefUi.leagueId = null;
   if (changed) {
     if (savePreviousDraft && prevClanTag && !state.allianceShared.warPlanLoading && Array.isArray(state.warPlans)) {
       state.allianceShared.warPlansByClan[prevClanTag] = state.warPlans.map((p) => ({ ...p }));
@@ -4808,7 +5049,7 @@ function formatLiveWarRemindText(clanLive) {
       lines.push(`#${m.mapPosition} ${m.name}（TH${m.townHallLevel || '?'}）· 剩 ${m.attacksRemaining} 刀`);
     });
   }
-  return lines.join('\n');
+  return appendShareFooter(lines.join('\n'));
 }
 
 function getRaidMemberMaxAttacks(m) {
@@ -4856,7 +5097,7 @@ function formatRaidRemindText(clanLive) {
       );
     });
   }
-  return lines.join('\n');
+  return appendShareFooter(lines.join('\n'));
 }
 
 function renderWarAiTipInnerHtml(warAiTip) {
@@ -5228,6 +5469,369 @@ function renderAuditAllySuggestHtml(mode, rawInput) {
   `;
 }
 
+function renderWarBenchmarkStrip() {
+  const wb = state.globalMeta?.warBenchmarks;
+  const byTh = wb?.byTownHall;
+  if (!byTh || typeof byTh !== 'object') return '';
+  const ths = [19, 18, 17, 16].filter((th) => {
+    const rawRate = byTh[String(th)]?.threeStarRate;
+    if (rawRate === null || rawRate === undefined || typeof rawRate === 'boolean' || typeof rawRate === 'object') return false;
+    if (typeof rawRate === 'string' && rawRate.trim() === '') return false;
+    const n = Number(rawRate);
+    return Number.isFinite(n) && n >= 0 && n <= 100;
+  });
+  if (ths.length === 0) return '';
+  const period = String(wb.period || '').slice(0, 7);
+  return `
+    <div class="war-benchmark-strip" aria-label="全服同本部落战三星率均线">
+      <span class="war-bench-title">全服部落战三星均线${period ? ` (${escapeHtml(period)})` : ''}</span>
+      ${ths
+        .map((th) => {
+          const item = byTh[String(th)];
+          return `<span class="pill pill-muted">TH${escapeHtml(th)} <strong>${escapeHtml(item.threeStarRate)}%</strong></span>`;
+        })
+        .join('')}
+    </div>
+  `;
+}
+
+function renderCwlBenchmarkCard({ collapsible = false } = {}) {
+  const cwlBench = state.globalMeta?.cwlBenchmarks;
+  if (!cwlBench || !Array.isArray(cwlBench.leagues) || cwlBench.leagues.length === 0) return '';
+
+  const clanLive = getActiveClanLive({ allowFallback: true });
+  const res = compareClanWithCwlBenchmark(clanLive, cwlBench, {
+    leagueId: state.cwlRefUi?.leagueId,
+    warSize: state.cwlRefUi?.warSize
+  });
+  if (!res) return '';
+
+  // 去重全部联赛段位（按原序保留最高到最低）
+  const seenLeague = new Set();
+  const uniqueLeagues = [];
+  for (const l of cwlBench.leagues) {
+    if (!l || seenLeague.has(l.leagueId)) continue;
+    seenLeague.add(l.leagueId);
+    uniqueLeagues.push(l);
+  }
+
+  const clanName = clanLive?.name || state.clanTag || '当前部落';
+  const clanLeagueZh = clanLive?.warLeague ? translateWarLeagueName(clanLive.warLeague) : '';
+  const maxWarSize = Math.max(1, Number(res.warSize) || 15);
+  const toneClass = ['emerald', 'gold', 'crimson', 'muted'].includes(res.tone) ? res.tone : 'muted';
+  const verdictPillCls =
+    toneClass === 'emerald'
+      ? 'pill-emerald'
+      : toneClass === 'crimson'
+        ? 'pill-crimson'
+        : toneClass === 'gold'
+          ? 'pill-gold'
+          : 'pill-muted';
+
+  const innerHtml = `
+    <div class="panel-head">
+      <div class="title-with-help">
+        <h3 class="panel-title">CWL 联赛段位全服阵容参照</h3>
+        ${renderHelpTipBtn('将当前兄弟部落大本最高的前 15/30 人，与同段位全服 CWL 部落的平均大本构成直接对照')}
+      </div>
+      <span class="pill pill-muted">${escapeHtml(res.season || '最新季')} · ${escapeHtml(Number(res.clanCountInLeague || 0).toLocaleString())} 盟样本</span>
+    </div>
+
+    <div class="cwl-bench-controls">
+      <select class="neu-select cwl-bench-select" id="selectCwlBenchLeague" aria-label="选择对照的 CWL 段位">
+        ${uniqueLeagues
+          .map(
+            (l) =>
+              `<option value="${escapeHtml(l.leagueId)}" ${l.leagueId === res.leagueId ? 'selected' : ''}>${escapeHtml(l.nameZh || translateWarLeagueName(l.nameEn))}</option>`
+          )
+          .join('')}
+      </select>
+      <div class="neu-inset seg-switch seg-grid-2" role="tablist" aria-label="CWL 对战规模">
+        <button type="button" class="seg-btn ${res.warSize === 15 ? 'active-gold' : ''}" data-cwl-bench-size="15">15v15</button>
+        <button type="button" class="seg-btn ${res.warSize === 30 ? 'active-elixir' : ''}" data-cwl-bench-size="30" ${res.has30v30 ? '' : 'disabled title="该段位仅设 15v15 赛制"'}>30v30</button>
+      </div>
+    </div>
+
+    <div class="cwl-bench-verdict tone-${toneClass}">
+      <div class="cwl-bench-verdict-main">
+        <strong>${escapeHtml(res.verdict)}</strong>
+        <span>${escapeHtml(clanName)}${clanLeagueZh ? `（现属 ${escapeHtml(clanLeagueZh)}）` : ''} ${res.lineupCount > 0 ? `Top ${escapeHtml(res.lineupCount)} 均本 <strong>TH${escapeHtml(res.clanAvgTh)}</strong>` : '暂无成员大本数据'} vs ${escapeHtml(res.nameZh)} 全服均本 <strong>TH${escapeHtml(res.benchAvgTh)}</strong></span>
+      </div>
+    </div>
+
+    <div class="cwl-bench-rows">
+      ${(res.rows || [])
+        .map((r) => {
+          const clanPct = Math.min(100, Math.max(0, Math.round((Number(r.clanCount || 0) / maxWarSize) * 100)));
+          const globalPct = Math.min(100, Math.max(0, Math.round((Number(r.benchAvgCount || 0) / maxWarSize) * 100)));
+          const diffVal = Number(r.diff || 0);
+          const diffStr = diffVal > 0 ? `+${diffVal}` : String(diffVal);
+          return `
+            <div class="cwl-bench-row">
+              <span class="cwl-bench-th">${escapeHtml(r.label)}</span>
+              <div class="cwl-bench-bars">
+                <div class="cwl-bar-track" title="本部落 ${escapeHtml(r.clanCount)} 人">
+                  <div class="cwl-bar-clan" style="width:${clanPct}%"></div>
+                </div>
+                <div class="cwl-bar-track" title="同段位全服平均 ${escapeHtml(r.benchAvgCount)} 人">
+                  <div class="cwl-bar-global" style="width:${globalPct}%"></div>
+                </div>
+              </div>
+              <div class="cwl-bench-nums">
+                <strong>${escapeHtml(r.clanCount)}</strong>
+                <span>/ 均 ${escapeHtml(r.benchAvgCount)} (${escapeHtml(diffStr)})</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+
+  if (collapsible) {
+    const isOpen = Boolean(state.cwlRefUi?.overviewOpen);
+    return `
+      <details class="neu-card compact-collapse" id="drawerOverviewCwlBench"${isOpen ? ' open' : ''}>
+        <summary class="compact-collapse-summary">
+          <div class="compact-summary-left">
+            <strong class="compact-summary-title">CWL 段位全服阵容参照</strong>
+            <span class="pill ${verdictPillCls}">${escapeHtml(res.nameZh)} · ${escapeHtml(res.warSize)}v${escapeHtml(res.warSize)}</span>
+          </div>
+          <span class="compact-summary-arrow">▾</span>
+        </summary>
+        <div class="compact-collapse-body">
+          <div class="cwl-bench-card">${innerHtml}</div>
+        </div>
+      </details>
+    `;
+  }
+
+  return `<div class="neu-card panel-card cwl-bench-card">${innerHtml}</div>`;
+}
+
+function renderOverviewLegendCard() {
+  const lb = state.globalMeta?.legendLeaderboard;
+  if (!lb || (!Array.isArray(lb.players) || lb.players.length === 0)) return '';
+  const topPlayers = lb.players.slice(0, 5);
+  const topCountries = (Array.isArray(lb.countries) ? lb.countries : []).slice(0, 5);
+
+  return `
+    <div class="neu-card panel-card overview-legend-card">
+      <div class="panel-head">
+        <div class="title-with-help">
+          <h3 class="panel-title">👑 全球传奇 Top 5 速览</h3>
+          ${renderHelpTipBtn('展示全球传奇杯实时前列玩家与 Top 200 玩家国家分布，点击可展开完整 200 强榜单')}
+        </div>
+        <button type="button" class="neu-pill-btn" id="btnOpenLegendTop200">完整 Top 200 →</button>
+      </div>
+
+      <div class="legend-top-list">
+        ${topPlayers
+          .map((p) => {
+            const rankNum = Number(p.rank) || 0;
+            const rankCls = rankNum >= 1 && rankNum <= 3 ? ` rank-${rankNum}` : '';
+            return `
+              <div class="neu-card-sm legend-top-row">
+                <span class="legend-rank-badge${rankCls}">#${escapeHtml(rankNum)}</span>
+                <div class="legend-top-main">
+                  <div class="legend-top-name" title="${escapeHtml(p.name || '')} (${escapeHtml(p.tag || '')})">${escapeHtml(p.name || p.tag || '未知')}</div>
+                  <div class="legend-top-sub">${escapeHtml(p.clanName || '无部落')}</div>
+                </div>
+                <span class="legend-top-score">🏆 ${escapeHtml(Number(p.trophies || 0).toLocaleString())}</span>
+                <button type="button" class="neu-pill-btn" data-inspect-legend-player="${escapeHtml(p.tag || '')}">查日报</button>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+
+      ${
+        topCountries.length > 0
+          ? `<div class="tag-list" style="margin-top:8px">
+               ${topCountries
+                 .map(
+                   (ct) =>
+                     `<span class="pill pill-muted">${escapeHtml(ct.nameZh || ct.nameEn || ct.code)} <strong>${escapeHtml(ct.count)}</strong></span>`
+                 )
+                 .join('')}
+             </div>`
+          : ''
+      }
+    </div>
+  `;
+}
+
+function renderLegendTop200ResultsHtml() {
+  const lb = state.globalMeta?.legendLeaderboard;
+  if (!lb) {
+    return '<div class="empty-box" style="padding:24px 12px"><div class="empty-title">全球传奇杯巅峰榜数据暂未就绪</div></div>';
+  }
+  const ui = state.legendTopUi || { tab: 'players', query: '', page: 1 };
+  const tab = ui.tab === 'clans' ? 'clans' : ui.tab === 'countries' ? 'countries' : 'players';
+  const query = String((ui.queries && ui.queries[tab]) ?? ui.query ?? '');
+
+  if (tab === 'countries') {
+    const q = query.trim().toLowerCase();
+    const rankedCountries = (Array.isArray(lb.countries) ? lb.countries : []).map((c, idx) => ({
+      ...c,
+      origRank: idx + 1
+    }));
+    const list = rankedCountries.filter((c) => {
+      if (!q) return true;
+      const hay = `${c.nameZh || ''} ${c.nameEn || ''} ${c.code || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+    if (list.length === 0) {
+      return '<div class="empty-box" style="padding:24px 12px"><div class="empty-title">未匹配到相关国家/地区</div></div>';
+    }
+    const totalPlayers = Math.max(1, (lb.players || []).length || 200);
+    return `
+      <div class="legend-country-grid">
+        ${list
+          .map((ct) => {
+            const pct = Math.round(((Number(ct.count) || 0) / totalPlayers) * 1000) / 10;
+            return `
+              <div class="neu-card-sm legend-country-card">
+                <div class="legend-country-top">
+                  <span class="legend-rank-badge${ct.origRank <= 3 ? ` rank-${ct.origRank}` : ''}">#${ct.origRank}</span>
+                  <span class="pill pill-muted">${escapeHtml(ct.code || '')}</span>
+                </div>
+                <div class="legend-country-name">${escapeHtml(ct.nameZh || ct.nameEn || ct.code || '未知')}</div>
+                <div class="legend-country-meta"><strong>${escapeHtml(ct.count)}</strong> 位上榜玩家 · 占 ${escapeHtml(pct)}%</div>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
+  const rawList = tab === 'clans' ? lb.clans || [] : lb.players || [];
+  const filtered = filterLegendLeaderboard(rawList, query);
+  const perPage = 20;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const curPage = Math.max(1, Math.min(Number(ui.page) || 1, totalPages));
+  state.legendTopUi.page = curPage;
+  const visible = filtered.slice((curPage - 1) * perPage, curPage * perPage);
+  const pageButtons = buildPageNumbers(curPage, totalPages);
+
+  if (visible.length === 0) {
+    return '<div class="empty-box" style="padding:24px 12px"><div class="empty-title">未找到匹配的榜单记录</div><div>试试更换昵称、部落名或 #标签关键词。</div></div>';
+  }
+
+  const renderDelta = (rank, prevRank) => {
+    const r = Number(rank) || 0;
+    const pr = Number(prevRank) || 0;
+    if (!pr || pr === r) return '<span class="legend-rank-delta">—</span>';
+    if (pr > r) return `<span class="legend-rank-delta up">▲${escapeHtml(pr - r)}</span>`;
+    return `<span class="legend-rank-delta down">▼${escapeHtml(r - pr)}</span>`;
+  };
+
+  return `
+    <div class="result-meta-bar" style="margin-bottom:8px">
+      <span>共 ${escapeHtml(filtered.length)} 条 · 第 ${escapeHtml(curPage)}/${escapeHtml(totalPages)} 页</span>
+    </div>
+    <div class="legend-top-list">
+      ${
+        tab === 'players'
+          ? visible
+              .map((p) => {
+                const rankNum = Number(p.rank) || 0;
+                const rankCls = rankNum >= 1 && rankNum <= 3 ? ` rank-${rankNum}` : '';
+                return `
+                  <div class="neu-card-sm legend-top-row">
+                    <span class="legend-rank-badge${rankCls}">#${escapeHtml(rankNum)}</span>
+                    ${renderDelta(p.rank, p.previousRank)}
+                    <div class="legend-top-main">
+                      <div class="legend-top-name" title="${escapeHtml(p.name || '')} (${escapeHtml(p.tag || '')})">${escapeHtml(p.name || p.tag || '未知')}</div>
+                      <div class="legend-top-sub">${escapeHtml(p.tag || '')}${p.clanName ? ` · ${escapeHtml(p.clanName)}` : ''} · 攻${escapeHtml(p.attackWins || 0)}/防${escapeHtml(p.defenseWins || 0)}</div>
+                    </div>
+                    <span class="legend-top-score">🏆 ${escapeHtml(Number(p.trophies || 0).toLocaleString())}</span>
+                    <button type="button" class="neu-pill-btn" data-inspect-legend-player="${escapeHtml(p.tag || '')}">查日报</button>
+                  </div>
+                `;
+              })
+              .join('')
+          : visible
+              .map((c) => {
+                const rankNum = Number(c.rank) || 0;
+                const rankCls = rankNum >= 1 && rankNum <= 3 ? ` rank-${rankNum}` : '';
+                return `
+                  <div class="neu-card-sm legend-top-row">
+                    <span class="legend-rank-badge${rankCls}">#${escapeHtml(rankNum)}</span>
+                    ${renderDelta(c.rank, c.previousRank)}
+                    <div class="legend-top-main">
+                      <div class="legend-top-name" title="${escapeHtml(c.name || '')} (${escapeHtml(c.tag || '')})">${escapeHtml(c.name || c.tag || '未知')}</div>
+                      <div class="legend-top-sub">${escapeHtml(c.tag || '')}${c.countryName ? ` · ${escapeHtml(c.countryName)}` : ''} · Lv.${escapeHtml(c.clanLevel || 0)} · ${escapeHtml(c.members || 0)}/50人</div>
+                    </div>
+                    <span class="legend-top-score">🏆 ${escapeHtml(Number(c.clanPoints || 0).toLocaleString())}</span>
+                    <button type="button" class="neu-pill-btn" data-inspect-legend-clan="${escapeHtml(c.tag || '')}">查战报</button>
+                  </div>
+                `;
+              })
+              .join('')
+      }
+    </div>
+    ${
+      totalPages > 1
+        ? `<div class="pagination-bar" style="margin-top:12px">
+             <button type="button" class="page-btn" data-legend-top-page="${curPage - 1}" ${curPage <= 1 ? 'disabled' : ''}>上一页</button>
+             <div class="page-nums">
+               ${pageButtons
+                 .map((p) =>
+                   p === '...'
+                     ? '<span style="color:var(--text-muted);padding:0 4px">…</span>'
+                     : `<button type="button" class="page-btn ${p === curPage ? 'active' : ''}" data-legend-top-page="${p}">${p}</button>`
+                 )
+                 .join('')}
+             </div>
+             <button type="button" class="page-btn" data-legend-top-page="${curPage + 1}" ${curPage >= totalPages ? 'disabled' : ''}>下一页</button>
+           </div>`
+        : ''
+    }
+  `;
+}
+
+function renderLegendTop200Panel() {
+  const lb = state.globalMeta?.legendLeaderboard;
+  if (!lb || ((lb.players || []).length === 0 && (lb.clans || []).length === 0)) {
+    return `
+      <div class="neu-card empty-box">
+        <div class="empty-title">全球传奇杯 Top 200 数据暂未就绪</div>
+        <div>正在从云端加载最新全球巅峰榜单，请稍后刷新重试。</div>
+      </div>
+    `;
+  }
+  const ui = state.legendTopUi || { tab: 'players', query: '', page: 1 };
+  const tab = ui.tab === 'clans' ? 'clans' : ui.tab === 'countries' ? 'countries' : 'players';
+
+  return `
+    <div class="neu-card panel-card legend-top-shell">
+      <div class="panel-head">
+        <div class="title-with-help">
+          <h3 class="panel-title">👑 全球传奇杯 Top 200 巅峰榜</h3>
+          ${renderHelpTipBtn('支持按昵称、部落名、#标签或国家搜索，玩家可一键跳传奇杯日报，部落可一键查近 60 场战报')}
+        </div>
+        <span class="pill pill-gold">${escapeHtml(lb.source || 'War Report')} · 200 强</span>
+      </div>
+
+      <div class="legend-top-toolbar">
+        <div class="neu-inset seg-switch seg-grid-3" role="tablist" aria-label="全球传奇榜分类">
+          <button type="button" class="seg-btn ${tab === 'players' ? 'active-gold' : ''}" data-legend-top-tab="players">玩家 Top 200</button>
+          <button type="button" class="seg-btn ${tab === 'clans' ? 'active-elixir' : ''}" data-legend-top-tab="clans">部落 Top 200</button>
+          <button type="button" class="seg-btn ${tab === 'countries' ? 'active' : ''}" data-legend-top-tab="countries">国家分布</button>
+        </div>
+        <div class="neu-inset search-wrap legend-top-search">
+          ${uiIcon('search', 15)}
+          <input class="search-input" id="legendTopSearchInput" placeholder="搜昵称 / 部落 / #标签 / 国家" value="${escapeHtml((ui.queries && ui.queries[tab]) ?? ui.query ?? '')}" />
+        </div>
+      </div>
+
+      <div id="legendTopResultsSlot">${renderLegendTop200ResultsHtml()}</div>
+    </div>
+  `;
+}
+
 function renderClanOverviewSubtab() {
   const overview = buildAllianceOverview(state.allianceLive, state.allianceClans);
   const rows = Array.isArray(overview?.rows) ? overview.rows : [];
@@ -5405,6 +6009,8 @@ function renderClanOverviewSubtab() {
             liveWarRaidHtml ||
             '<div class="neu-card empty-box" style="padding:28px 16px"><div class="empty-title">当前暂未开战</div><div>点击左侧任意部落查看战报或捐兵榜。</div></div>'
           }
+          ${renderCwlBenchmarkCard({ collapsible: true })}
+          ${renderOverviewLegendCard()}
         </div>
       </div>
     </div>
@@ -5569,7 +6175,12 @@ function renderClanMembersWrapper() {
 
 function renderClanAuditWrapper() {
   const tab = state.clanAuditTab || 'spy';
-  const powerMode = state.intel.playerPowerMode === 'legend' ? 'legend' : 'recruit';
+  const powerMode =
+    state.intel.playerPowerMode === 'legend'
+      ? 'legend'
+      : state.intel.playerPowerMode === 'top200'
+        ? 'top200'
+        : 'recruit';
   let body = '';
   if (tab === 'player') {
     body = renderClanRecruitSubtab();
@@ -5592,9 +6203,10 @@ function renderClanAuditWrapper() {
         ${
           tab === 'player'
             ? `<div class="neu-card clan-inner-seg-card sub-segment-bar">
-                 <div class="neu-inset seg-switch seg-grid-2" role="tablist" aria-label="玩家战力功能切换">
+                 <div class="neu-inset seg-switch seg-grid-3" role="tablist" aria-label="玩家战力功能切换">
                    <button type="button" class="seg-btn ${powerMode === 'recruit' ? 'active-elixir' : ''}" data-player-power-mode="recruit">部落战背调</button>
                    <button type="button" class="seg-btn ${powerMode === 'legend' ? 'active-gold' : ''}" data-player-power-mode="legend">传奇杯日报</button>
+                   <button type="button" class="seg-btn ${powerMode === 'top200' ? 'active-gold' : ''}" data-player-power-mode="top200">👑 全球Top200</button>
                  </div>
                </div>`
             : ''
@@ -5807,6 +6419,8 @@ function renderClanWarSubtab() {
           </div>
         </div>
 
+        ${renderWarBenchmarkStrip()}
+
         ${
           it.warViewMode === 'table'
             ? `<div class="table-scroll-hint">
@@ -5890,14 +6504,14 @@ function renderClanWarSubtab() {
     `;
   } else {
     reportBodyHtml =
-      '<div class="neu-card empty-box" style="padding:28px 16px"><div class="empty-title">切换上方兄弟部落或输入标签，一键生成战报</div><div>自动分离普通战与 CWL 联赛，支持双向冻结大表格与 8 表 Excel 导出。</div></div>';
+      '<div class="neu-card empty-box" style="padding:28px 16px"><div class="empty-title">输入全服任意部落 #标签免费查询，或选上方示范盟一键出战报</div><div>全服通用：自动分离普通战与 CWL 联赛，支持双向冻结大表格与 8 表 Excel 导出。</div></div>';
   }
 
   return `
     <div class="intel-stack">
       <div class="neu-card compact-search-bar">
         <div class="input-row-inline">
-          <input class="neu-inset text-input" id="warClanTagInput" placeholder="输入其他部落 #标签，例如 #2RUUUJ8JJ" value="${escapeHtml(it.warSearchTag || state.clanTag)}" />
+          <input class="neu-inset text-input" id="warClanTagInput" placeholder="输入全服任意部落 #标签免费查询，如 #2RUUUJ8JJ" value="${escapeHtml(it.warSearchTag || state.clanTag)}" />
           <button type="button" class="neu-btn neu-btn-gold" id="btnFetchClanWar" ${it.warLoading ? 'disabled' : ''}>
             ${it.warLoading ? '拉取中...' : '拉取战报'}
           </button>
@@ -5908,6 +6522,8 @@ function renderClanWarSubtab() {
       ${renderAllianceLiveWarAndRaidBlock()}
 
       ${reportBodyHtml}
+
+      ${!hasReport || it.warMode === 'cwl' ? renderCwlBenchmarkCard() : ''}
 
       ${cwl && (!hasReport || it.warMode === 'cwl') ? renderCwlArchiveCard(cwl) : ''}
     </div>
@@ -6170,12 +6786,12 @@ function renderLegendDailyPanel() {
           <div class="panel-head">
             <div class="title-with-help">
               <h3 class="panel-title">传奇杯冲杯日报</h3>
-              ${renderHelpTipBtn('输入传奇杯玩家 #标签 或 13 盟昵称，查看每日 +8/-8 攻防趋势与实测配兵')}
+              ${renderHelpTipBtn('支持输入全服任意传奇杯玩家 #标签免费查询（示范盟可输昵称），查看每日 +8/-8 攻防趋势与实测配兵')}
             </div>
             <span class="pill pill-gold">+8/-8</span>
           </div>
           <div class="input-row-inline">
-            <input class="neu-inset text-input" id="legendPlayerInput" placeholder="#标签 或 13盟昵称" value="${escapeHtml(it.legendInput)}" />
+            <input class="neu-inset text-input" id="legendPlayerInput" placeholder="输入全服任意传奇玩家 #标签免费查询" value="${escapeHtml(it.legendInput)}" />
             <button type="button" class="neu-btn neu-btn-gold" id="btnRunLegendCheck" ${it.legendLoading ? 'disabled' : ''}>
               ${it.legendLoading ? '查询中' : '查传奇'}
             </button>
@@ -6198,7 +6814,12 @@ function renderLegendDailyPanel() {
 
 function renderClanRecruitSubtab() {
   const it = state.intel;
-  const mode = it.playerPowerMode === 'legend' ? 'legend' : 'recruit';
+  const mode =
+    it.playerPowerMode === 'legend'
+      ? 'legend'
+      : it.playerPowerMode === 'top200'
+        ? 'top200'
+        : 'recruit';
   const prof = it.recruitProfile;
   const profTag = normalizeTag(prof?.playerTag || '');
   const mergedBl = getMergedBlacklist();
@@ -6212,6 +6833,9 @@ function renderClanRecruitSubtab() {
   if (mode === 'legend') {
     return renderLegendDailyPanel();
   }
+  if (mode === 'top200') {
+    return renderLegendTop200Panel();
+  }
 
   return `
     <div class="bento-audit">
@@ -6220,11 +6844,11 @@ function renderClanRecruitSubtab() {
           <div class="panel-head">
             <div class="title-with-help">
               <h3 class="panel-title">招人战力背调</h3>
-              ${renderHelpTipBtn('自动汇总近期公开出刀的三星率、黑三率、30天跳槽次数与本地黑名单交叉比对')}
+              ${renderHelpTipBtn('支持输入全服任意玩家 #标签免费查询，自动汇总近期公开出刀的三星率、黑三率、30天跳槽次数与黑名单交叉比对')}
             </div>
           </div>
           <div class="input-row-inline">
-            <input class="neu-inset text-input" id="recruitPlayerInput" placeholder="#标签 或 13盟昵称" value="${escapeHtml(it.recruitInput)}" />
+            <input class="neu-inset text-input" id="recruitPlayerInput" placeholder="输入全服任意玩家 #标签免费背调" value="${escapeHtml(it.recruitInput)}" />
             <button type="button" class="neu-btn neu-btn-elixir" id="btnRunRecruitCheck" ${it.recruitLoading ? 'disabled' : ''}>
               ${it.recruitLoading ? '背调中' : '查战力'}
             </button>
@@ -7446,6 +8070,24 @@ function renderVillageHonorsContent() {
     Number(highlights.bestLegendTrophies || officialPlayer?.bestTrophies || p.bestTrophies || 0) || 0
   );
 
+  const warBench = computeWarBenchmarkDelta(
+    hasTripleData ? highlights.tripleRate : null,
+    safeTh,
+    state.globalMeta?.warBenchmarks
+  );
+  const warBenchToneCls = warBench
+    ? warBench.tone === 'pos'
+      ? 'is-pos'
+      : warBench.tone === 'neg'
+        ? 'is-neg'
+        : 'is-neu is-neutral'
+    : '';
+  const warBenchHtml = warBench
+    ? `<div class="honors-bench-tag ${warBenchToneCls}" title="${escapeHtml(warBench.detailLabel)}">${escapeHtml(
+        warBench.delta !== null ? warBench.detailLabel : warBench.shortLabel
+      )}</div>`
+    : '';
+
   const kpiCards = [
     {
       label: '累计战星',
@@ -7458,6 +8100,7 @@ function renderVillageHonorsContent() {
       label: '历史三星率',
       val: hasTripleData ? `${Number(highlights.tripleRate || 0).toFixed(1).replace(/\.0$/, '')}%` : '--',
       sub: hasTripleData ? `${highlights.totalTriples} / ${highlights.totalAttacks} 场三星` : '点击拉取生涯高光',
+      benchHtml: warBenchHtml,
       tone: 'sapphire',
       icon: 'war'
     },
@@ -7672,6 +8315,7 @@ function renderVillageHonorsContent() {
                     <div class="honors-kpi-label">${uiIcon(k.icon, 13)}<span>${escapeHtml(k.label)}</span></div>
                     <div class="honors-kpi-val tone-${k.tone}">${escapeHtml(k.val)}</div>
                     <div class="honors-kpi-sub" title="${escapeHtml(k.sub)}">${escapeHtml(k.sub)}</div>
+                    ${k.benchHtml || ''}
                   </div>
                 `
                 )
@@ -8950,6 +9594,81 @@ function openArmyDetailModal(armyId) {
          </div>`
       : `<div class="neu-inset army-modal-text-box">${escapeHtml(army.heroesHint || '暂无详细英雄与装备说明')}</div>`;
 
+  const armyVariant = findArmyBattleVariants(army, state.globalMeta?.equipmentMeta);
+  const variantSectionHtml =
+    armyVariant && Array.isArray(armyVariant.heroes) && armyVariant.heroes.length > 0
+      ? `<section class="army-modal-section army-variant-section">
+           <div class="army-modal-sec-head">
+             <h4 class="army-modal-sec-title">🏆 传奇杯同流派高胜率变种</h4>
+             <span class="pill pill-gold">三星 ${escapeHtml(armyVariant.threeStarRate)}% · ${escapeHtml(Number(armyVariant.attacks || 0).toLocaleString())} 场</span>
+           </div>
+           <div class="army-variant-grid">
+             ${armyVariant.heroes
+               .map((vh) => {
+                 const topCombos = (Array.isArray(vh.topCombos) ? vh.topCombos : []).slice(0, 2);
+                 const topPets = (Array.isArray(vh.topPets) ? vh.topPets : []).slice(0, 2);
+                 const hName = vh.heroName || '英雄';
+                 return `
+                   <div class="neu-card-sm army-variant-card">
+                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0">
+                       <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                         <div class="army-variant-mini-icons">
+                           ${
+                             vh.heroIcon
+                               ? `<img src="${escapeHtml(vh.heroIcon)}" alt="${escapeHtml(hName)}" loading="lazy" />`
+                               : `<span>${escapeHtml(hName.slice(0, 1))}</span>`
+                           }
+                         </div>
+                         <strong style="font-size:13px">${escapeHtml(hName)}</strong>
+                       </div>
+                       <span class="pill pill-muted">出场 ${escapeHtml(vh.usageRate)}%</span>
+                     </div>
+                     ${topCombos
+                       .map((c) => {
+                         const eqs = Array.isArray(c.equipments) ? c.equipments : [];
+                         const names = eqs.map((e) => e?.name || '装备').join(' + ');
+                         return `
+                           <div class="army-variant-row">
+                             <div class="army-variant-mini-icons">
+                               ${eqs
+                                 .map((e) =>
+                                   e?.icon
+                                     ? `<img src="${escapeHtml(e.icon)}" alt="${escapeHtml(e.name || '')}" title="${escapeHtml(e.name || '')}" loading="lazy" />`
+                                     : `<span>${escapeHtml(String(e?.name || '装').slice(0, 1))}</span>`
+                                 )
+                                 .join('')}
+                             </div>
+                             <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(names)}">${escapeHtml(names)}</span>
+                             <span style="flex-shrink:0;font-variant-numeric:tabular-nums">用${escapeHtml(c.usageRate)}% · <strong style="color:var(--emerald)">三${escapeHtml(c.threeStarRate)}%</strong></span>
+                           </div>
+                         `;
+                       })
+                       .join('')}
+                     ${topPets
+                       .map(
+                         (p) => `
+                           <div class="army-variant-row is-pet">
+                             <div class="army-variant-mini-icons">
+                               ${
+                                 p.icon
+                                   ? `<img src="${escapeHtml(p.icon)}" alt="${escapeHtml(p.name || '')}" title="${escapeHtml(p.name || '')}" loading="lazy" />`
+                                   : `<span>${escapeHtml(String(p.name || '宠').slice(0, 1))}</span>`
+                               }
+                             </div>
+                             <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(p.name || '')}">战宠 · ${escapeHtml(p.name || '战宠')}</span>
+                             <span style="flex-shrink:0;font-variant-numeric:tabular-nums">用${escapeHtml(p.usageRate)}% · <strong style="color:var(--emerald)">三${escapeHtml(p.threeStarRate)}%</strong></span>
+                           </div>
+                         `
+                       )
+                       .join('')}
+                   </div>
+                 `;
+               })
+               .join('')}
+           </div>
+         </section>`
+      : '';
+
   const ccSectionHtml =
     hasStructuredCc || cleanCcNote
       ? `<section class="army-modal-section">
@@ -9030,6 +9749,8 @@ function openArmyDetailModal(armyId) {
         </div>
         ${heroSectionHtml}
       </section>
+
+      ${variantSectionHtml}
 
       <section class="army-modal-section">
         <div class="army-modal-sec-head">
@@ -10697,11 +11418,41 @@ document.addEventListener('click', (e) => {
   const aSourceBtn = e.target.closest('[data-army-source]');
   if (aSourceBtn) {
     const nextSource = aSourceBtn.dataset.armySource;
-    if (nextSource === 'all' || nextSource === 'hot' || nextSource === 'pro' || nextSource === 'alliance') {
+    if (
+      nextSource === 'all' ||
+      nextSource === 'hot' ||
+      nextSource === 'equip_meta' ||
+      nextSource === 'pro' ||
+      nextSource === 'alliance'
+    ) {
       state.armyFilter.source = nextSource;
       state.armyPage = 1;
       renderCurrentView();
     }
+    return;
+  }
+
+  const equipMetaHeroBtn = e.target.closest('[data-equip-meta-hero]');
+  if (equipMetaHeroBtn) {
+    const nextHeroId = Number(equipMetaHeroBtn.dataset.equipMetaHero);
+    if (Number.isFinite(nextHeroId)) {
+      state.equipMetaUi.heroId = nextHeroId;
+      renderCurrentView();
+    }
+    return;
+  }
+
+  const equipMetaSortBtn = e.target.closest('[data-equip-meta-sort]');
+  if (equipMetaSortBtn) {
+    state.equipMetaUi.sortBy =
+      equipMetaSortBtn.dataset.equipMetaSort === 'threeStar' ? 'threeStar' : 'usage';
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('#btnToggleEquipMetaReady')) {
+    state.equipMetaUi.onlyReady = !state.equipMetaUi.onlyReady;
+    renderCurrentView();
     return;
   }
 
@@ -11344,10 +12095,80 @@ document.addEventListener('click', (e) => {
     return;
   }
 
-  // 玩家战力（部落战背调 / 传奇杯日报）操作
+  // 玩家战力（部落战背调 / 传奇杯日报 / 全球Top200）操作
   const powerModeBtn = e.target.closest('[data-player-power-mode]');
   if (powerModeBtn) {
-    state.intel.playerPowerMode = powerModeBtn.dataset.playerPowerMode === 'legend' ? 'legend' : 'recruit';
+    const nextMode = powerModeBtn.dataset.playerPowerMode;
+    state.intel.playerPowerMode =
+      nextMode === 'legend' ? 'legend' : nextMode === 'top200' ? 'top200' : 'recruit';
+    renderCurrentView();
+    return;
+  }
+
+  const cwlBenchSizeBtn = e.target.closest('[data-cwl-bench-size]');
+  if (cwlBenchSizeBtn && !cwlBenchSizeBtn.disabled) {
+    state.cwlRefUi.warSize = Number(cwlBenchSizeBtn.dataset.cwlBenchSize) === 30 ? 30 : 15;
+    renderCurrentView();
+    return;
+  }
+
+  const legendTopTabBtn = e.target.closest('[data-legend-top-tab]');
+  if (legendTopTabBtn) {
+    const nextTab = legendTopTabBtn.dataset.legendTopTab;
+    if (nextTab === 'players' || nextTab === 'clans' || nextTab === 'countries') {
+      state.legendTopUi.queries ||= { players: '', clans: '', countries: '' };
+      state.legendTopUi.tab = nextTab;
+      state.legendTopUi.query = state.legendTopUi.queries[nextTab] || '';
+      state.legendTopUi.page = 1;
+      renderCurrentView();
+    }
+    return;
+  }
+
+  const legendTopPageBtn = e.target.closest('[data-legend-top-page]');
+  if (legendTopPageBtn && !legendTopPageBtn.disabled) {
+    const nextPage = Math.max(1, Number(legendTopPageBtn.dataset.legendTopPage) || 1);
+    state.legendTopUi.page = nextPage;
+    const slot = document.getElementById('legendTopResultsSlot');
+    if (slot) {
+      slot.innerHTML = renderLegendTop200ResultsHtml();
+    } else {
+      renderCurrentView();
+    }
+    return;
+  }
+
+  const inspectLegendPlayerBtn = e.target.closest('[data-inspect-legend-player]');
+  if (inspectLegendPlayerBtn) {
+    const tag = normalizeTag(inspectLegendPlayerBtn.dataset.inspectLegendPlayer);
+    if (tag) {
+      state.activeTab = 'clan';
+      state.clanSubTab = 'audit';
+      state.clanAuditTab = 'player';
+      state.intel.playerPowerMode = 'legend';
+      state.intel.legendInput = tag;
+      handleRunLegendCheck(tag);
+    }
+    return;
+  }
+
+  const inspectLegendClanBtn = e.target.closest('[data-inspect-legend-clan]');
+  if (inspectLegendClanBtn) {
+    const tag = normalizeTag(inspectLegendClanBtn.dataset.inspectLegendClan);
+    if (tag) {
+      state.activeTab = 'clan';
+      state.clanSubTab = 'war';
+      state.intel.warSearchTag = tag;
+      handleFetchClanWar();
+    }
+    return;
+  }
+
+  if (e.target.closest('#btnOpenLegendTop200')) {
+    state.activeTab = 'clan';
+    state.clanSubTab = 'audit';
+    state.clanAuditTab = 'player';
+    state.intel.playerPowerMode = 'top200';
     renderCurrentView();
     return;
   }
@@ -12019,7 +12840,7 @@ document.addEventListener('click', (e) => {
   const copyAllianceBriefBtn = e.target.closest('[data-copy-alliance-brief]');
   if (copyAllianceBriefBtn) {
     const brief = state.allianceAiBrief?.dailyBrief;
-    const textToCopy = String(brief?.copyText || brief?.content || '').trim();
+    const textToCopy = appendShareFooter(String(brief?.copyText || brief?.content || '').trim());
     if (textToCopy) {
       copyText(textToCopy, '战报简评已复制，可直接发群！');
     }
@@ -12093,6 +12914,10 @@ document.addEventListener('change', (e) => {
     showToast(`已切换兄弟部落：${matchedClan ? matchedClan.name : normTag} (${normTag})`);
   } else if (t.id === 'selectCwlSeason') {
     handleSelectCwlSeason(t.value);
+  } else if (t.id === 'selectCwlBenchLeague') {
+    const nextLeagueId = Number(t.value);
+    state.cwlRefUi.leagueId = Number.isFinite(nextLeagueId) && nextLeagueId > 0 ? nextLeagueId : null;
+    renderCurrentView();
   } else if (t.id === 'donationGoalInput') {
     state.donationMinGoal = Math.max(0, Number(t.value) || 0);
     persistState();
@@ -12137,6 +12962,8 @@ document.addEventListener(
       state.openCustomDonationDrawer = Boolean(t.open);
     } else if (t.id === 'drawerAdminManager') {
       state.openAdminManagerDrawer = Boolean(t.open);
+    } else if (t.id === 'drawerOverviewCwlBench') {
+      state.cwlRefUi.overviewOpen = Boolean(t.open);
     }
   },
   true
@@ -12187,6 +13014,11 @@ document.addEventListener('compositionend', (e) => {
     state.intel.legendInput = e.target.value;
     const slot = document.getElementById('legendSuggestSlot');
     if (slot) slot.innerHTML = renderAuditAllySuggestHtml('legend', e.target.value);
+  } else if (e.target && e.target.id === 'legendTopSearchInput') {
+    state.legendTopUi.query = e.target.value;
+    state.legendTopUi.page = 1;
+    const slot = document.getElementById('legendTopResultsSlot');
+    if (slot) slot.innerHTML = renderLegendTop200ResultsHtml();
   }
 });
 
@@ -12293,6 +13125,15 @@ document.addEventListener('input', (e) => {
     if (state.isComposing) return;
     const slot = document.getElementById('legendSuggestSlot');
     if (slot) slot.innerHTML = renderAuditAllySuggestHtml('legend', t.value);
+  } else if (t.id === 'legendTopSearchInput') {
+    const curTab = state.legendTopUi.tab || 'players';
+    state.legendTopUi.queries ||= { players: '', clans: '', countries: '' };
+    state.legendTopUi.queries[curTab] = t.value;
+    state.legendTopUi.query = t.value;
+    state.legendTopUi.page = 1;
+    if (state.isComposing) return;
+    const slot = document.getElementById('legendTopResultsSlot');
+    if (slot) slot.innerHTML = renderLegendTop200ResultsHtml();
   } else if (t.id === 'donBatchInput') {
     state.intel.donBatchDraft = t.value;
   } else if (t.id === 'blTagInput') {
@@ -12337,6 +13178,7 @@ loadLiveArmiesAi();
 loadOfficialNews();
 loadAllianceData();
 loadAllianceAiBrief();
+loadGlobalMeta();
 loadAllianceSharedPublicData();
 if (isCloudSyncConfigured() && state.cloudSession?.accessToken) {
   runCloudSyncNow({ silent: true });

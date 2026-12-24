@@ -5,7 +5,9 @@
  * - downloadPosterPng: 兼容桌面与移动端浏览器的一键 PNG 下载
  */
 
-import { getHeroIcon, getHeroFullIcon, getEquipmentIcon } from '../data/game-icons.js?v=20261224-18';
+import { getHeroIcon, getHeroFullIcon, getEquipmentIcon } from '../data/game-icons.js?v=20261224-19';
+
+export const POSTER_SHARE_URL = 'https://qifeng8770-ux.github.io/coc-chief-helper/';
 
 export const POSTER_THEMES = Object.freeze([
   { id: 'imax_obsidian', label: '暗夜复联', desc: '黑金青光 IMAX' },
@@ -686,63 +688,574 @@ function drawBadgeMedal(ctx, cx, cy, radius, tier) {
   ctx.restore();
 }
 
-function drawStylizedQrEmblem(ctx, x, y, size, seedStr) {
-  const cells = 15;
-  const pad = 8;
-  const cellSize = (size - pad * 2) / cells;
+// ---------- 零依赖标准 ISO/IEC 18004 QR Code 矩阵编码器（Byte Mode, ECC L/M, V1~V10） ----------
 
-  // 白色圆角底板
-  ctx.save();
-  drawRoundedRectPath(ctx, x, y, size, size, 14);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
+const QR_GF_EXP = new Uint8Array(512);
+const QR_GF_LOG = new Uint8Array(256);
+(() => {
+  let x = 1;
+  for (let i = 0; i < 255; i += 1) {
+    QR_GF_EXP[i] = x;
+    QR_GF_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i += 1) {
+    QR_GF_EXP[i] = QR_GF_EXP[i - 255];
+  }
+})();
 
-  // 简单确定性哈希
-  let h = 2166136261;
-  const s = String(seedStr || 'coc-chief-helper');
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+function qrGfMul(a, b) {
+  if (a === 0 || b === 0) return 0;
+  return QR_GF_EXP[QR_GF_LOG[a] + QR_GF_LOG[b]];
+}
+
+function qrRsGeneratorPoly(ecCount) {
+  let poly = [1];
+  for (let i = 0; i < ecCount; i += 1) {
+    const next = new Array(poly.length + 1).fill(0);
+    const root = QR_GF_EXP[i];
+    for (let j = 0; j < poly.length; j += 1) {
+      next[j] ^= poly[j];
+      next[j + 1] ^= qrGfMul(poly[j], root);
+    }
+    poly = next;
+  }
+  return poly;
+}
+
+function qrRsComputeRemainder(data, ecCount) {
+  const gen = qrRsGeneratorPoly(ecCount);
+  const rem = new Uint8Array(ecCount);
+  for (let i = 0; i < data.length; i += 1) {
+    const factor = data[i] ^ rem[0];
+    for (let j = 0; j < ecCount - 1; j += 1) {
+      rem[j] = rem[j + 1];
+    }
+    rem[ecCount - 1] = 0;
+    if (factor !== 0) {
+      for (let j = 0; j < ecCount; j += 1) {
+        rem[j] ^= qrGfMul(gen[j + 1], factor);
+      }
+    }
+  }
+  return rem;
+}
+
+// ISO/IEC 18004 Table 9: [totalCodewords, ecPerBlock, g1Blocks, g1Data, g2Blocks, g2Data]
+const QR_VERSION_SPECS = {
+  L: [
+    null,
+    [26, 7, 1, 19, 0, 0],
+    [44, 10, 1, 34, 0, 0],
+    [70, 15, 1, 55, 0, 0],
+    [100, 20, 1, 80, 0, 0],
+    [134, 26, 1, 108, 0, 0],
+    [172, 18, 2, 68, 0, 0],
+    [196, 20, 2, 78, 0, 0],
+    [242, 24, 2, 97, 0, 0],
+    [292, 30, 2, 116, 0, 0],
+    [346, 18, 2, 68, 2, 69]
+  ],
+  M: [
+    null,
+    [26, 10, 1, 16, 0, 0],
+    [44, 16, 1, 28, 0, 0],
+    [70, 26, 1, 44, 0, 0],
+    [100, 18, 2, 32, 0, 0],
+    [134, 24, 2, 43, 0, 0],
+    [172, 16, 4, 27, 0, 0],
+    [196, 18, 4, 31, 0, 0],
+    [242, 22, 2, 38, 2, 39],
+    [292, 22, 3, 36, 2, 37],
+    [346, 26, 4, 43, 1, 44]
+  ]
+};
+
+const QR_ALIGNMENT_CENTERS = [
+  [],
+  [],
+  [6, 18],
+  [6, 22],
+  [6, 26],
+  [6, 30],
+  [6, 34],
+  [6, 22, 38],
+  [6, 24, 42],
+  [6, 26, 46],
+  [6, 28, 50]
+];
+
+const QR_ECC_FORMAT_BITS = { L: 0b01, M: 0b00 };
+
+function qrEncodeUtf8Bytes(text) {
+  const str = String(text ?? '');
+  if (typeof TextEncoder !== 'undefined') {
+    return Array.from(new TextEncoder().encode(str));
+  }
+  const bytes = [];
+  for (let i = 0; i < str.length; i += 1) {
+    let cp = str.charCodeAt(i);
+    if (cp < 0x80) {
+      bytes.push(cp);
+    } else if (cp < 0x800) {
+      bytes.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+    } else {
+      bytes.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    }
+  }
+  return bytes;
+}
+
+function qrComputeFormatBits(eccLevel, maskPattern) {
+  const eccBits = QR_ECC_FORMAT_BITS[eccLevel] ?? 0b01;
+  const data = ((eccBits & 0b11) << 3) | (maskPattern & 0b111);
+  let rem = data << 10;
+  for (let i = 14; i >= 10; i -= 1) {
+    if ((rem >>> i) & 1) {
+      rem ^= 0x537 << (i - 10);
+    }
+  }
+  return (((data << 10) | rem) ^ 0x5412) & 0x7fff;
+}
+
+function qrComputeVersionBits(version) {
+  let rem = version << 12;
+  for (let i = 17; i >= 12; i -= 1) {
+    if ((rem >>> i) & 1) {
+      rem ^= 0x1f25 << (i - 12);
+    }
+  }
+  return ((version << 12) | rem) & 0x3ffff;
+}
+
+function qrMaskCondition(maskPattern, r, c) {
+  switch (maskPattern) {
+    case 0:
+      return (r + c) % 2 === 0;
+    case 1:
+      return r % 2 === 0;
+    case 2:
+      return c % 3 === 0;
+    case 3:
+      return (r + c) % 3 === 0;
+    case 4:
+      return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+    case 5:
+      return ((r * c) % 2) + ((r * c) % 3) === 0;
+    case 6:
+      return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+    case 7:
+      return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+    default:
+      return false;
+  }
+}
+
+function qrEvaluatePenalty(matrix) {
+  const n = matrix.length;
+  let penalty = 0;
+
+  // Rule 1: 5+ consecutive same-color modules in rows and columns
+  for (let r = 0; r < n; r += 1) {
+    let runColor = matrix[r][0];
+    let runLen = 1;
+    for (let c = 1; c < n; c += 1) {
+      if (matrix[r][c] === runColor) {
+        runLen += 1;
+      } else {
+        if (runLen >= 5) penalty += 3 + (runLen - 5);
+        runColor = matrix[r][c];
+        runLen = 1;
+      }
+    }
+    if (runLen >= 5) penalty += 3 + (runLen - 5);
+  }
+  for (let c = 0; c < n; c += 1) {
+    let runColor = matrix[0][c];
+    let runLen = 1;
+    for (let r = 1; r < n; r += 1) {
+      if (matrix[r][c] === runColor) {
+        runLen += 1;
+      } else {
+        if (runLen >= 5) penalty += 3 + (runLen - 5);
+        runColor = matrix[r][c];
+        runLen = 1;
+      }
+    }
+    if (runLen >= 5) penalty += 3 + (runLen - 5);
   }
 
-  const isFinder = (r, c) =>
-    (r < 5 && c < 5) || (r < 5 && c >= cells - 5) || (r >= cells - 5 && c < 5);
+  // Rule 2: 2x2 same-color blocks
+  for (let r = 0; r < n - 1; r += 1) {
+    for (let c = 0; c < n - 1; c += 1) {
+      const v = matrix[r][c];
+      if (v === matrix[r][c + 1] && v === matrix[r + 1][c] && v === matrix[r + 1][c + 1]) {
+        penalty += 3;
+      }
+    }
+  }
 
-  const drawFinder = (r0, c0) => {
-    const fx = x + pad + c0 * cellSize;
-    const fy = y + pad + r0 * cellSize;
-    const fw = 5 * cellSize;
-    ctx.fillStyle = '#1E293B';
-    ctx.fillRect(fx, fy, fw, fw);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(fx + cellSize, fy + cellSize, 3 * cellSize, 3 * cellSize);
-    ctx.fillStyle = '#2563EB';
-    ctx.fillRect(fx + 2 * cellSize, fy + 2 * cellSize, cellSize, cellSize);
+  // Rule 3: finder-like 1:1:3:1:1 with 4 light modules on either side
+  const isFinderLike = (arr, start) =>
+    (arr[start] === 1 &&
+      arr[start + 1] === 0 &&
+      arr[start + 2] === 1 &&
+      arr[start + 3] === 1 &&
+      arr[start + 4] === 1 &&
+      arr[start + 5] === 0 &&
+      arr[start + 6] === 1 &&
+      arr[start + 7] === 0 &&
+      arr[start + 8] === 0 &&
+      arr[start + 9] === 0 &&
+      arr[start + 10] === 0) ||
+    (arr[start] === 0 &&
+      arr[start + 1] === 0 &&
+      arr[start + 2] === 0 &&
+      arr[start + 3] === 0 &&
+      arr[start + 4] === 1 &&
+      arr[start + 5] === 0 &&
+      arr[start + 6] === 1 &&
+      arr[start + 7] === 1 &&
+      arr[start + 8] === 1 &&
+      arr[start + 9] === 0 &&
+      arr[start + 10] === 1);
+
+  for (let r = 0; r < n; r += 1) {
+    const row = matrix[r];
+    for (let c = 0; c <= n - 11; c += 1) {
+      if (isFinderLike(row, c)) penalty += 40;
+    }
+  }
+  const colBuf = new Uint8Array(n);
+  for (let c = 0; c < n; c += 1) {
+    for (let r = 0; r < n; r += 1) colBuf[r] = matrix[r][c];
+    for (let r = 0; r <= n - 11; r += 1) {
+      if (isFinderLike(colBuf, r)) penalty += 40;
+    }
+  }
+
+  // Rule 4: dark module ratio balance
+  let darkCount = 0;
+  for (let r = 0; r < n; r += 1) {
+    for (let c = 0; c < n; c += 1) {
+      darkCount += matrix[r][c];
+    }
+  }
+  const pct = (darkCount * 100) / (n * n);
+  const k = Math.floor(Math.abs(pct - 50) / 5);
+  penalty += k * 10;
+
+  return penalty;
+}
+
+function qrApplyFormatBits(matrix, eccLevel, maskPattern) {
+  const n = matrix.length;
+  const bits = qrComputeFormatBits(eccLevel, maskPattern);
+  const bitAt = (idx) => (bits >>> idx) & 1;
+
+  // Copy 1: around top-left finder (bit 14 -> (8,0) .. bit 0 -> (0,8))
+  const copy1Coords = [
+    [0, 8],
+    [1, 8],
+    [2, 8],
+    [3, 8],
+    [4, 8],
+    [5, 8],
+    [7, 8],
+    [8, 8],
+    [8, 7],
+    [8, 5],
+    [8, 4],
+    [8, 3],
+    [8, 2],
+    [8, 1],
+    [8, 0]
+  ];
+  for (let i = 0; i < 15; i += 1) {
+    const [r, c] = copy1Coords[i];
+    matrix[r][c] = bitAt(i);
+  }
+
+  // Copy 2: bottom-left vertical (bits 14..8) + top-right horizontal (bits 7..0)
+  for (let i = 0; i < 8; i += 1) {
+    matrix[8][n - 1 - i] = bitAt(i);
+  }
+  for (let i = 8; i < 15; i += 1) {
+    matrix[n - 15 + i][8] = bitAt(i);
+  }
+}
+
+/**
+ * 纯 JS 标准 ISO/IEC 18004 QR Code 矩阵编码器（Byte mode, ECC Level L/M, 自动选 Version 1~10）
+ * 返回 0/1 二维正方形矩阵（1=暗模块，0=亮模块），微信与手机相机原生可扫。
+ */
+export function encodeQrMatrix(text, options = {}) {
+  const eccLevel = options?.ecc === 'M' ? 'M' : 'L';
+  const specs = QR_VERSION_SPECS[eccLevel];
+  const bytes = qrEncodeUtf8Bytes(text);
+
+  let version = 0;
+  let spec = null;
+  for (let v = 1; v <= 10; v += 1) {
+    const candidate = specs[v];
+    const totalDataCodewords = candidate[2] * candidate[3] + candidate[4] * candidate[5];
+    const countBits = v <= 9 ? 8 : 16;
+    const neededBits = 4 + countBits + bytes.length * 8;
+    if (neededBits <= totalDataCodewords * 8) {
+      version = v;
+      spec = candidate;
+      break;
+    }
+  }
+  if (!version || !spec) {
+    throw new Error('QR Code 内容超出 Version 10 容量上限');
+  }
+
+  const [, ecPerBlock, g1Blocks, g1Data, g2Blocks, g2Data] = spec;
+  const totalDataCodewords = g1Blocks * g1Data + g2Blocks * g2Data;
+  const totalDataBits = totalDataCodewords * 8;
+
+  // 1. 构造 Byte Mode 数据比特流 + 终止符 + 0xEC/0x11 交替填充码字
+  const bits = [];
+  const pushBits = (val, len) => {
+    for (let i = len - 1; i >= 0; i -= 1) {
+      bits.push((val >>> i) & 1);
+    }
   };
 
-  drawFinder(0, 0);
-  drawFinder(0, cells - 5);
-  drawFinder(cells - 5, 0);
+  pushBits(0b0100, 4); // Byte mode indicator
+  pushBits(bytes.length, version <= 9 ? 8 : 16);
+  for (let i = 0; i < bytes.length; i += 1) {
+    pushBits(bytes[i], 8);
+  }
+  const terminatorLen = Math.min(4, totalDataBits - bits.length);
+  pushBits(0, terminatorLen);
+  while (bits.length % 8 !== 0) bits.push(0);
 
-  ctx.fillStyle = '#1E293B';
-  for (let r = 0; r < cells; r++) {
-    for (let c = 0; c < cells; c++) {
-      if (isFinder(r, c)) continue;
-      // 间隔留白防止紧贴定位块
-      if ((r === 5 && c <= 5) || (c === 5 && r <= 5)) continue;
-      if ((r === 5 && c >= cells - 6) || (c === cells - 6 && r <= 5)) continue;
-      if ((r === cells - 6 && c <= 5) || (c === 5 && r >= cells - 6)) continue;
-      const bit = ((h ^ Math.imul(r + 3, 73856093) ^ Math.imul(c + 7, 19349663)) >>> 0) % 5;
-      if (bit === 0 || bit === 2) {
-        ctx.fillRect(
-          x + pad + c * cellSize + 0.4,
-          y + pad + r * cellSize + 0.4,
-          cellSize - 0.8,
-          cellSize - 0.8
-        );
+  const dataCodewords = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let b = 0;
+    for (let j = 0; j < 8; j += 1) {
+      b = (b << 1) | bits[i + j];
+    }
+    dataCodewords.push(b);
+  }
+  const padBytes = [0xec, 0x11];
+  let padIdx = 0;
+  while (dataCodewords.length < totalDataCodewords) {
+    dataCodewords.push(padBytes[padIdx % 2]);
+    padIdx += 1;
+  }
+
+  // 2. 分块计算 Reed-Solomon GF(256) 纠错码并按标准交织
+  const dataBlocks = [];
+  const ecBlocks = [];
+  let offset = 0;
+  for (let i = 0; i < g1Blocks; i += 1) {
+    const block = dataCodewords.slice(offset, offset + g1Data);
+    offset += g1Data;
+    dataBlocks.push(block);
+    ecBlocks.push(qrRsComputeRemainder(block, ecPerBlock));
+  }
+  for (let i = 0; i < g2Blocks; i += 1) {
+    const block = dataCodewords.slice(offset, offset + g2Data);
+    offset += g2Data;
+    dataBlocks.push(block);
+    ecBlocks.push(qrRsComputeRemainder(block, ecPerBlock));
+  }
+
+  const finalCodewords = [];
+  const maxDataLen = Math.max(g1Data, g2Data);
+  for (let i = 0; i < maxDataLen; i += 1) {
+    for (let b = 0; b < dataBlocks.length; b += 1) {
+      if (i < dataBlocks[b].length) finalCodewords.push(dataBlocks[b][i]);
+    }
+  }
+  for (let i = 0; i < ecPerBlock; i += 1) {
+    for (let b = 0; b < ecBlocks.length; b += 1) {
+      finalCodewords.push(ecBlocks[b][i]);
+    }
+  }
+
+  // 3. 初始化矩阵并放置功能图案（Finder / Separator / Timing / Alignment / Dark / Format / Version）
+  const size = 21 + 4 * (version - 1);
+  const baseMatrix = Array.from({ length: size }, () => new Array(size).fill(0));
+  const isFunction = Array.from({ length: size }, () => new Array(size).fill(false));
+
+  const setFunc = (r, c, val) => {
+    if (r < 0 || r >= size || c < 0 || c >= size) return;
+    baseMatrix[r][c] = val ? 1 : 0;
+    isFunction[r][c] = true;
+  };
+
+  // 3a. 三处 7×7 Finder Pattern + 1 格分隔白边
+  const drawFinder = (r0, c0) => {
+    for (let dr = -1; dr <= 7; dr += 1) {
+      for (let dc = -1; dc <= 7; dc += 1) {
+        const dist = Math.max(Math.abs(dr - 3), Math.abs(dc - 3));
+        setFunc(r0 + dr, c0 + dc, dist !== 2 && dist !== 4);
+      }
+    }
+  };
+  drawFinder(0, 0);
+  drawFinder(0, size - 7);
+  drawFinder(size - 7, 0);
+
+  // 3b. 第 6 行/列 Timing Pattern
+  for (let i = 8; i < size - 8; i += 1) {
+    setFunc(6, i, i % 2 === 0);
+    setFunc(i, 6, i % 2 === 0);
+  }
+
+  // 3c. Alignment Pattern（5×5）：仅跳过与 3 个定位图案重叠的中心，允许合法覆盖第 6 行/列 Timing Pattern（V7~V10 标准）
+  const centers = QR_ALIGNMENT_CENTERS[version] || [];
+  for (let i = 0; i < centers.length; i += 1) {
+    for (let j = 0; j < centers.length; j += 1) {
+      const cr = centers[i];
+      const cc = centers[j];
+      const overlapsFinder =
+        (cr <= 8 && cc <= 8) ||
+        (cr <= 8 && cc >= size - 9) ||
+        (cr >= size - 9 && cc <= 8);
+      if (overlapsFinder) continue;
+      for (let dr = -2; dr <= 2; dr += 1) {
+        for (let dc = -2; dc <= 2; dc += 1) {
+          const dist = Math.max(Math.abs(dr), Math.abs(dc));
+          setFunc(cr + dr, cc + dc, dist !== 1);
+        }
+      }
+    }
+  }
+
+  // 3d. 预留 Format Info 区域与固定 Dark Module
+  for (let i = 0; i < 9; i += 1) {
+    if (!isFunction[8][i]) setFunc(8, i, 0);
+    if (!isFunction[i][8]) setFunc(i, 8, 0);
+  }
+  for (let i = 0; i < 8; i += 1) {
+    setFunc(8, size - 1 - i, 0);
+  }
+  for (let i = 0; i < 7; i += 1) {
+    setFunc(size - 1 - i, 8, 0);
+  }
+  setFunc(4 * version + 9, 8, 1); // Dark Module
+
+  // 3e. Version 7~10 预留并写入 18-bit Version Information
+  if (version >= 7) {
+    const vBits = qrComputeVersionBits(version);
+    for (let i = 0; i < 18; i += 1) {
+      const bit = (vBits >>> i) & 1;
+      const a = Math.floor(i / 3);
+      const b = size - 11 + (i % 3);
+      setFunc(a, b, bit);
+      setFunc(b, a, bit);
+    }
+  }
+
+  // 4. 按标准双列蛇形顺序填充数据与纠错码字比特
+  const totalBits = finalCodewords.length * 8;
+  let bitIdx = 0;
+  let upward = true;
+  for (let rightCol = size - 1; rightCol >= 1; rightCol -= 2) {
+    if (rightCol === 6) rightCol = 5; // 跳过第 6 列 Timing Pattern
+    for (let step = 0; step < size; step += 1) {
+      const r = upward ? size - 1 - step : step;
+      for (let dx = 0; dx < 2; dx += 1) {
+        const c = rightCol - dx;
+        if (isFunction[r][c]) continue;
+        let bit = 0;
+        if (bitIdx < totalBits) {
+          const byteVal = finalCodewords[bitIdx >>> 3];
+          bit = (byteVal >>> (7 - (bitIdx & 7))) & 1;
+          bitIdx += 1;
+        }
+        baseMatrix[r][c] = bit;
+      }
+    }
+    upward = !upward;
+  }
+
+  // 5. 遍历 0~7 掩码选择 ISO 惩罚分最低的最优掩码（也可通过 options.mask 指定固定掩码）
+  const forcedMask =
+    Number.isInteger(options?.mask) && options.mask >= 0 && options.mask <= 7
+      ? options.mask
+      : -1;
+  const candidateMasks = forcedMask >= 0 ? [forcedMask] : [0, 1, 2, 3, 4, 5, 6, 7];
+
+  let bestMatrix = null;
+  let bestPenalty = Infinity;
+  for (const mask of candidateMasks) {
+    const candidate = baseMatrix.map((row, r) =>
+      row.map((val, c) => (!isFunction[r][c] && qrMaskCondition(mask, r, c) ? val ^ 1 : val))
+    );
+    qrApplyFormatBits(candidate, eccLevel, mask);
+    const penalty = candidateMasks.length === 1 ? 0 : qrEvaluatePenalty(candidate);
+    if (penalty < bestPenalty) {
+      bestPenalty = penalty;
+      bestMatrix = candidate;
+    }
+  }
+
+  return bestMatrix;
+}
+
+/**
+ * 在 Canvas 上绘制真实可扫的圆角白底深色 QR Code（自带 >= 4 module 白色静区）
+ */
+function drawQrCode(ctx, x, y, size, url = POSTER_SHARE_URL, options = {}) {
+  const matrix = encodeQrMatrix(url, { ecc: options.ecc || 'L' });
+  const n = matrix.length;
+  const radius = Number.isFinite(options.radius) ? options.radius : 10;
+  const quietModules = Math.max(4, Number(options.quietModules) || 4);
+  const darkColor = options.darkColor || '#0F172A';
+  const borderColor = options.borderColor || '';
+
+  ctx.save();
+  // 纯白圆角静区底板
+  drawRoundedRectPath(ctx, x, y, size, size, radius);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  if (borderColor) {
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  const totalModules = n + quietModules * 2;
+  const intCell = Math.floor(size / totalModules);
+  ctx.fillStyle = darkColor;
+
+  if (intCell >= 2 && n * intCell >= size * 0.68) {
+    // 整数像素对齐绘制：零抗锯齿灰边，暗底海报缩略图也能一秒识别
+    const bodyPx = n * intCell;
+    const startX = Math.round(x + (size - bodyPx) / 2);
+    const startY = Math.round(y + (size - bodyPx) / 2);
+    for (let r = 0; r < n; r += 1) {
+      const row = matrix[r];
+      const py = startY + r * intCell;
+      for (let c = 0; c < n; c += 1) {
+        if (row[c]) {
+          ctx.fillRect(startX + c * intCell, py, intCell, intCell);
+        }
+      }
+    }
+  } else {
+    const cell = size / totalModules;
+    const pad = quietModules * cell;
+    const ox = x + pad;
+    const oy = y + pad;
+    for (let r = 0; r < n; r += 1) {
+      const row = matrix[r];
+      const y1 = Math.floor(oy + r * cell);
+      const y2 = Math.floor(oy + (r + 1) * cell);
+      const h = Math.max(1, y2 - y1);
+      for (let c = 0; c < n; c += 1) {
+        if (row[c]) {
+          const x1 = Math.floor(ox + c * cell);
+          const x2 = Math.floor(ox + (c + 1) * cell);
+          ctx.fillRect(x1, y1, Math.max(1, x2 - x1), h);
+        }
       }
     }
   }
@@ -1283,20 +1796,7 @@ function renderSuperheroCinemaPoster(ctx, vm, theme, heroFullMap, equipImgs) {
   }
   ctx.restore();
 
-  // 13. 好莱坞影院演职表底栏
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = `700 18px ${FONT}`;
-  ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
-  const billingLine = `STARRING  ${vm.clanName || 'CLASH'}  ·  ${vm.tag || 'CHIEF'}  ·  TOWN HALL ${vm.townHall}  ·  6 HEROES LV.${vm.heroSum}`;
-  ctx.fillText(truncateText(ctx, billingLine, W - 120), W / 2, 1336);
-  ctx.font = `800 21px ${FONT}`;
-  ctx.fillStyle = theme.accent1;
-  ctx.fillText(`首领助手 · COC CHIEF HELPER  |  ${vm.footer?.generatedDate || ''}`, W / 2, 1378);
-  ctx.restore();
-
-  // 14. 前景漂浮火星 / 能量粒子
+  // 13. 前景漂浮火星 / 能量粒子（先于底栏扫码角标绘制，确保二维码零遮挡）
   ctx.save();
   for (let i = 0; i < 74; i++) {
     const sx = rand() * W;
@@ -1312,6 +1812,63 @@ function renderSuperheroCinemaPoster(ctx, vm, theme, heroFullMap, equipImgs) {
     ctx.fill();
   }
   ctx.restore();
+
+  // 14. 好莱坞影院演职表底栏 + 右下角克制质感迷你扫码角标 (y = 1304..1404)
+  const qrBoxW = 286;
+  const qrBoxH = 96;
+  const qrBoxX = W - 58 - qrBoxW; // 736..1022
+  const qrBoxY = 1306;            // 1306..1402
+
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 17px ${FONT}`;
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.78)';
+  const billingLine = `STARRING  ${vm.clanName || 'CLASH'}  ·  ${vm.tag || 'CHIEF'}  ·  TH${vm.townHall}  ·  6 HEROES LV.${vm.heroSum}`;
+  ctx.fillText(truncateText(ctx, billingLine, qrBoxX - 84), 58, 1336);
+  ctx.font = `800 20px ${FONT}`;
+  ctx.fillStyle = theme.accent1;
+  ctx.fillText(
+    truncateText(ctx, `首领助手 · COC CHIEF HELPER  |  ${vm.footer?.generatedDate || ''}`, qrBoxX - 84),
+    58,
+    1374
+  );
+  ctx.restore();
+
+  // 右下角迷你扫码角标：主题 accent 微光细框 + 左侧两行引导文案 + 右侧 76×76 真实可扫二维码
+  ctx.save();
+  drawRoundedRectPath(ctx, qrBoxX, qrBoxY, qrBoxW, qrBoxH, 16);
+  ctx.fillStyle = theme.cardBg;
+  ctx.fill();
+  ctx.shadowColor = theme.accent1;
+  ctx.shadowBlur = 12;
+  ctx.strokeStyle = theme.cardBorder;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  const qrSize = 76;
+  const qrX = qrBoxX + qrBoxW - 10 - qrSize;
+  const qrY = qrBoxY + (qrBoxH - qrSize) / 2;
+  const labelRightX = qrX - 14;
+
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.font = `800 20px ${FONT}`;
+  ctx.fillStyle = theme.accent1;
+  ctx.fillText('首领助手', labelRightX, qrBoxY + 35);
+
+  ctx.font = `600 15px ${FONT}`;
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+  ctx.fillText('扫码生成同款战绩海报', labelRightX, qrBoxY + 63);
+  ctx.restore();
+
+  drawQrCode(ctx, qrX, qrY, qrSize, POSTER_SHARE_URL, {
+    ecc: 'L',
+    radius: 10,
+    quietModules: 4,
+    darkColor: '#0F172A'
+  });
 
   // 精致金属电影外框
   ctx.save();
@@ -1820,32 +2377,50 @@ export async function renderHonorPosterToDataUrl(viewModel, options = {}) {
     ctx.restore();
   }
 
-  // 8. 底部品牌水印与离线二维码徽标 (y = 1286..1404)
+  // 8. 底部品牌水印与真实可扫二维码 (y = 1286..1404)
   const footY = 1286;
   const footH = 114;
   drawNeuCard(ctx, M, footY, CW, footH, 24, '#F4F7FC');
+
+  const classicQrSize = 80;
+  const classicQrX = W - M - 24 - classicQrSize;
+  const classicQrY = footY + (footH - classicQrSize) / 2;
 
   ctx.save();
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#0F172A';
   ctx.font = `800 22px ${FONT_SANS}`;
-  ctx.fillText(vm.footer?.brand || '部落冲突首领助手 · Honor Hall', M + 32, footY + 38);
+  ctx.fillText(vm.footer?.brand || '部落冲突首领助手 · Honor Hall', M + 32, footY + 36);
 
   ctx.fillStyle = '#64748B';
   ctx.font = `600 16px ${FONT_SANS}`;
-  ctx.fillText('国际服首领成长与部落战荣誉档案 · 纯前端本地实时渲染', M + 32, footY + 68);
+  ctx.fillText('国际服首领成长与部落战荣誉档案 · 纯前端本地实时渲染', M + 32, footY + 66);
 
   ctx.fillStyle = '#2563EB';
   ctx.font = `700 15px ${FONT_MONO}`;
   ctx.fillText(
     `${vm.footer?.watermark || 'coc-chief-helper'}  ·  ${vm.tag}  ·  ${vm.footer?.generatedDate || ''}`,
     M + 32,
-    footY + 94
+    footY + 92
   );
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#1E293B';
+  ctx.font = `700 17px ${FONT_SANS}`;
+  ctx.fillText('首领助手', classicQrX - 16, footY + 44);
+  ctx.fillStyle = '#64748B';
+  ctx.font = `600 14px ${FONT_SANS}`;
+  ctx.fillText('扫码生成同款战绩海报', classicQrX - 16, footY + 70);
   ctx.restore();
 
-  drawStylizedQrEmblem(ctx, W - M - 114, footY + 13, 88, vm.footer?.qrSeed || 'coc-chief-helper');
+  drawQrCode(ctx, classicQrX, classicQrY, classicQrSize, POSTER_SHARE_URL, {
+    ecc: 'L',
+    radius: 12,
+    quietModules: 4,
+    darkColor: '#0F172A',
+    borderColor: 'rgba(148, 163, 184, 0.42)'
+  });
 
   return canvas.toDataURL('image/png');
 }

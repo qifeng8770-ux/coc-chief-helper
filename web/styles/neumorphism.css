@@ -3920,7 +3920,7 @@ a {
 }
 
 .army-source-seg {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .army-missing-mode-bar {
@@ -8173,4 +8173,1308 @@ a {
   .army-ai-card {
     padding: 11px 12px;
   }
+}
+
+/* ==================== 全服大数据 4 大模块（装备胜率 / 同本标尺 / CWL 阵容参照 / 全球传奇 Top 200） ==================== */
+
+/* ---------- 1. 六王装备组合 & 战宠胜率榜 ---------- */
+.equip-meta-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.equip-meta-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px 14px;
+  padding: 11px 16px;
+  border-radius: var(--radius-lg);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-soft);
+  line-height: 1.45;
+  min-width: 0;
+}
+
+.equip-meta-summary-bar strong,
+.equip-meta-summary-bar b {
+  color: var(--text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.equip-meta-hero-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.equip-meta-hero-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 6px;
+  border-radius: 16px;
+  border: var(--border-glow);
+  background: linear-gradient(145deg, #F5F8FC 0%, #E5EBF3 100%);
+  box-shadow: var(--shadow-out-sm);
+  color: var(--text);
+  cursor: pointer;
+  text-align: center;
+  min-width: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.equip-meta-hero-btn:hover {
+  transform: translateY(-1px);
+}
+
+.equip-meta-hero-btn:active {
+  transform: translateY(0.5px);
+  box-shadow: var(--shadow-in-sm);
+}
+
+.equip-meta-hero-btn.is-active {
+  background: linear-gradient(145deg, #FFFBF0 0%, #F4E9D2 100%);
+  border: 1px solid rgba(223, 142, 20, 0.48);
+  box-shadow: var(--shadow-out-sm), 0 0 0 2px rgba(223, 142, 20, 0.15);
+}
+
+.equip-meta-hero-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, #F7F9FD, #DCE4F0);
+  border: var(--border-glow);
+  box-shadow: var(--shadow-out-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.equip-meta-hero-btn.is-active .equip-meta-hero-avatar {
+  border-color: rgba(223, 142, 20, 0.55);
+  box-shadow: 0 2px 8px rgba(223, 142, 20, 0.24);
+}
+
+.equip-meta-hero-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.equip-meta-hero-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.equip-meta-hero-btn.is-active .equip-meta-hero-name {
+  color: #9A540A;
+}
+
+.equip-meta-hero-rate {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.equip-meta-hero-btn.is-active .equip-meta-hero-rate {
+  color: #B4690E;
+}
+
+.equip-meta-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.equip-meta-toolbar .seg-switch {
+  width: auto;
+  flex: 0 1 260px;
+  min-width: 196px;
+}
+
+.equip-meta-toolbar .neu-pill-btn.active,
+.equip-meta-toolbar .neu-pill-btn.is-active,
+#btnToggleEquipMetaReady.active,
+#btnToggleEquipMetaReady.is-active {
+  background: linear-gradient(145deg, #ECFDF5 0%, #D1FAE5 100%);
+  border-color: rgba(16, 185, 129, 0.42);
+  color: #047857;
+}
+
+.equip-combo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.equip-combo-card {
+  padding: 12px 14px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  border-left: 3.5px solid transparent;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.equip-combo-card:hover {
+  transform: translateY(-1px);
+}
+
+.equip-combo-card.is-ready {
+  border-left-color: var(--emerald);
+  background: linear-gradient(145deg, #F3FBF8 0%, #E7F0EE 100%);
+}
+
+.equip-combo-card.is-missing {
+  border-left-color: #F59E0B;
+  background: linear-gradient(145deg, #FDF9F2 0%, #F2EBE4 100%);
+}
+
+.equip-combo-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.equip-combo-top > .pill {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.equip-combo-rank {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--text-soft);
+  background: #E2E9F3;
+  box-shadow: var(--shadow-in-sm);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.equip-combo-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.equip-combo-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, #F7F9FD, #DCE4F0);
+  border: var(--border-glow);
+  box-shadow: var(--shadow-out-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.equip-combo-icon-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 2px;
+  display: block;
+}
+
+.equip-combo-names {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.35;
+  word-break: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.equip-combo-metrics {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.equip-combo-winrate {
+  font-size: 18px;
+  font-weight: 900;
+  color: #059669;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.equip-combo-winrate small,
+.equip-combo-winrate span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-left: 3px;
+}
+
+.equip-combo-substats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+
+.equip-combo-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.equip-combo-bar-track {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 7px;
+  border-radius: 999px;
+  background: #DCE4F0;
+  box-shadow: var(--shadow-in-sm);
+  overflow: hidden;
+}
+
+.equip-combo-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--sapphire) 0%, #60A5FA 100%);
+  transition: width 0.25s ease;
+  min-width: 2px;
+}
+
+.equip-combo-usage-val {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.equip-pet-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.equip-pet-card {
+  padding: 10px 9px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.equip-pet-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, #F7F9FD, #DCE4F0);
+  border: var(--border-glow);
+  box-shadow: var(--shadow-out-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.equip-pet-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 2px;
+  display: block;
+}
+
+.equip-pet-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.equip-pet-win {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #059669;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.equip-pet-meta {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+/* 弹窗流派传奇杯变种 */
+.army-variant-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.army-variant-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.army-variant-card {
+  padding: 11px 12px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #F4F7FC 0%, #E8EEF7 100%);
+  border: var(--border-glow);
+  box-shadow: var(--shadow-out-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.army-variant-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-soft);
+  min-width: 0;
+}
+
+.army-variant-row > span,
+.army-variant-row > div {
+  min-width: 0;
+}
+
+.army-variant-mini-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.army-variant-mini-icons img {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: contain;
+  padding: 1px;
+  background: #EDF2F8;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: var(--shadow-out-sm);
+  display: block;
+  flex-shrink: 0;
+}
+
+/* ---------- 2. 全服同本三星率标尺 ---------- */
+.war-benchmark-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 12px;
+  border-radius: 13px;
+  background: rgba(37, 99, 235, 0.065);
+  border: 1px solid rgba(37, 99, 235, 0.15);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-soft);
+  line-height: 1.4;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.war-benchmark-strip strong {
+  color: var(--sapphire);
+  font-weight: 800;
+}
+
+.tbl-bench-delta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.tbl-bench-delta.is-pos {
+  background: var(--emerald-tint);
+  color: #047857;
+}
+
+.tbl-bench-delta.is-neg {
+  background: var(--crimson-tint);
+  color: var(--crimson);
+}
+
+.tbl-bench-delta.is-neu,
+.tbl-bench-delta.is-neutral {
+  background: rgba(100, 116, 139, 0.13);
+  color: var(--text-soft);
+}
+
+.honors-bench-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.honors-bench-tag.is-pos {
+  background: var(--emerald-tint);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.24);
+}
+
+.honors-bench-tag.is-neg {
+  background: var(--crimson-tint);
+  color: var(--crimson);
+  border: 1px solid rgba(225, 29, 72, 0.22);
+}
+
+.honors-bench-tag.is-neu,
+.honors-bench-tag.is-neutral {
+  background: rgba(100, 116, 139, 0.12);
+  color: var(--text-soft);
+  border: 1px solid rgba(100, 116, 139, 0.2);
+}
+
+/* ---------- 3. CWL 段位全服阵容参照 ---------- */
+.cwl-bench-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+}
+
+.cwl-bench-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.cwl-bench-select {
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  background: #E6ECF4;
+  box-shadow: var(--shadow-in-sm);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+}
+
+.cwl-bench-controls .seg-switch {
+  width: auto;
+  min-width: 124px;
+  flex-shrink: 0;
+  padding: 3px;
+  border-radius: 12px;
+}
+
+.cwl-bench-controls .seg-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.cwl-bench-verdict {
+  padding: 9px 12px;
+  border-radius: 13px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.cwl-bench-verdict.tone-emerald {
+  background: var(--emerald-tint);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.cwl-bench-verdict.tone-gold {
+  background: var(--gold-tint);
+  color: #9A540A;
+  border: 1px solid rgba(223, 142, 20, 0.28);
+}
+
+.cwl-bench-verdict.tone-crimson {
+  background: var(--crimson-tint);
+  color: var(--crimson);
+  border: 1px solid rgba(225, 29, 72, 0.25);
+}
+
+.cwl-bench-verdict.tone-muted {
+  background: rgba(100, 116, 139, 0.11);
+  color: var(--text-soft);
+  border: 1px solid rgba(100, 116, 139, 0.22);
+}
+
+.cwl-bench-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cwl-bench-row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cwl-bench-th {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cwl-bench-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cwl-bar-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #DCE4F0;
+  box-shadow: var(--shadow-in-sm);
+  overflow: hidden;
+}
+
+.cwl-bar-clan {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--sapphire) 0%, #38BDF8 100%);
+  transition: width 0.25s ease;
+}
+
+.cwl-bar-global {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #94A3B8 0%, var(--elixir-soft) 100%);
+  opacity: 0.72;
+  transition: width 0.25s ease;
+}
+
+.cwl-bench-nums {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-soft);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 4. 全球传奇杯 Top 200 巅峰榜 & 总览速览卡 ---------- */
+.legend-top-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.legend-top-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.legend-top-toolbar .seg-switch {
+  flex: 1 1 250px;
+  min-width: 0;
+}
+
+.legend-top-toolbar input,
+.legend-top-toolbar .text-input,
+.legend-top-toolbar .mini-input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.legend-top-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.legend-top-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #F3F6FB 0%, #E7ECF4 100%);
+  border: var(--border-glow);
+  box-shadow: var(--shadow-out-sm);
+  min-width: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.legend-top-row:hover {
+  transform: translateY(-1px);
+}
+
+.legend-rank-badge {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--text-soft);
+  background: #E2E9F3;
+  box-shadow: var(--shadow-in-sm);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-rank-badge.rank-1 {
+  background: linear-gradient(135deg, #FEF08A 0%, #F59E0B 100%);
+  color: #78350F;
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.3);
+}
+
+.legend-rank-badge.rank-2 {
+  background: linear-gradient(135deg, #F1F5F9 0%, #94A3B8 100%);
+  color: #1E293B;
+  box-shadow: 0 3px 10px rgba(148, 163, 184, 0.3);
+}
+
+.legend-rank-badge.rank-3 {
+  background: linear-gradient(135deg, #FDE68A 0%, #C2783B 100%);
+  color: #451A03;
+  box-shadow: 0 3px 10px rgba(194, 120, 59, 0.28);
+}
+
+.legend-rank-delta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.legend-rank-delta.up {
+  color: #059669;
+}
+
+.legend-rank-delta.down {
+  color: var(--crimson);
+}
+
+.legend-top-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.legend-top-main > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-top-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--elixir);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.legend-top-row .neu-pill-btn {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.legend-country-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  min-width: 0;
+}
+
+.legend-country-card {
+  padding: 11px 12px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #F3F6FB 0%, #E7ECF4 100%);
+  border: var(--border-glow);
+  box-shadow: var(--shadow-out-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.legend-country-card > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-legend-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.overview-legend-card .legend-top-list {
+  gap: 6px;
+}
+
+.overview-legend-card .legend-top-row {
+  padding: 7px 10px;
+  gap: 8px;
+  border-radius: 13px;
+}
+
+.overview-legend-card .legend-rank-badge {
+  min-width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  font-size: 11.5px;
+}
+
+.overview-legend-card .legend-top-score {
+  font-size: 13px;
+}
+
+/* ---------- 移动端响应式适配（确保 390px/360px 零横向溢出） ---------- */
+@media (max-width: 900px) {
+  .equip-meta-hero-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .equip-combo-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .equip-pet-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.legend-top-search {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .army-variant-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .legend-country-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .legend-top-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .legend-top-toolbar .seg-switch,
+  .legend-top-toolbar .legend-top-search,
+  .legend-top-toolbar input,
+  .legend-top-toolbar .text-input,
+  .legend-top-toolbar .mini-input {
+    width: 100%;
+    flex: none;
+  }
+
+  .legend-top-row {
+    padding: 9px 10px;
+    gap: 7px;
+  }
+
+  .legend-rank-badge {
+    min-width: 28px;
+    height: 26px;
+    font-size: 11.5px;
+  }
+
+  .legend-rank-delta {
+    min-width: 22px;
+    font-size: 10.5px;
+  }
+
+  .legend-top-score {
+    font-size: 13px;
+  }
+
+  .legend-top-row .neu-pill-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .equip-meta-toolbar {
+    gap: 8px;
+  }
+
+  .equip-meta-toolbar .seg-switch {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .army-source-seg {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .army-source-seg .seg-btn {
+    font-size: 11px;
+    padding: 6px 2px;
+    letter-spacing: -0.02em;
+  }
+
+  .equip-meta-summary-bar {
+    padding: 9px 11px;
+    gap: 5px 10px;
+    font-size: 11.5px;
+  }
+
+  .equip-meta-hero-btn {
+    padding: 8px 4px;
+    gap: 4px;
+    border-radius: 13px;
+  }
+
+  .equip-meta-hero-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .equip-meta-hero-name {
+    font-size: 11.5px;
+  }
+
+  .equip-meta-hero-rate {
+    font-size: 10px;
+  }
+
+  .equip-combo-card {
+    padding: 10px 11px;
+    gap: 7px;
+  }
+
+  .equip-combo-top {
+    gap: 7px;
+  }
+
+  .equip-combo-icon-box {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+
+  .equip-combo-names {
+    font-size: 12.5px;
+  }
+
+  .equip-combo-winrate {
+    font-size: 16.5px;
+  }
+
+  .war-benchmark-strip {
+    padding: 7px 10px;
+    font-size: 11.5px;
+    gap: 5px 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cwl-bench-row {
+    grid-template-columns: 60px minmax(0, 1fr) 78px;
+    gap: 6px;
+  }
+
+  .cwl-bench-th,
+  .cwl-bench-nums {
+    font-size: 11px;
+  }
+
+  .cwl-bench-controls {
+    gap: 6px;
+  }
+
+  .cwl-bench-select {
+    flex: 1 1 130px;
+    font-size: 12px;
+    padding: 0 8px;
+  }
+
+  .cwl-bench-controls .seg-switch {
+    min-width: 112px;
+  }
+
+  .cwl-bench-controls .seg-btn {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 380px) {
+  .army-source-seg .seg-btn {
+    font-size: 10px;
+    padding: 5px 1px;
+  }
+
+  .legend-top-row {
+    padding: 8px 8px;
+    gap: 6px;
+  }
+
+  .legend-top-row .neu-pill-btn {
+    padding: 4px 6px;
+    font-size: 10.5px;
+  }
+}
+
+/* ---------- 深色主题适配（html[data-theme="dark"]） ---------- */
+html[data-theme="dark"] .equip-meta-summary-bar {
+  background: linear-gradient(145deg, #1B2435 0%, #141B29 100%);
+  border-color: rgba(148, 163, 184, 0.16);
+  color: #CBD5E1;
+}
+
+html[data-theme="dark"] .equip-meta-summary-bar strong,
+html[data-theme="dark"] .equip-meta-summary-bar b {
+  color: #F8FAFC;
+}
+
+html[data-theme="dark"] .equip-meta-hero-btn {
+  background: linear-gradient(145deg, #1E293B 0%, #151E2E 100%);
+  border-color: rgba(148, 163, 184, 0.16);
+  box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.03), 4px 4px 12px rgba(0, 0, 0, 0.45);
+  color: #E2E8F0;
+}
+
+html[data-theme="dark"] .equip-meta-hero-btn.is-active {
+  background: linear-gradient(145deg, rgba(245, 158, 11, 0.22) 0%, rgba(180, 83, 9, 0.16) 100%);
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.18), 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .equip-meta-hero-avatar,
+html[data-theme="dark"] .equip-combo-icon-box,
+html[data-theme="dark"] .equip-pet-avatar {
+  background: linear-gradient(145deg, #243146, #182234);
+  border-color: rgba(148, 163, 184, 0.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="dark"] .equip-meta-hero-name,
+html[data-theme="dark"] .equip-combo-names,
+html[data-theme="dark"] .equip-pet-name,
+html[data-theme="dark"] .cwl-bench-th {
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .equip-meta-hero-btn.is-active .equip-meta-hero-name,
+html[data-theme="dark"] .equip-meta-hero-btn.is-active .equip-meta-hero-rate {
+  color: #FCD34D;
+}
+
+html[data-theme="dark"] .equip-meta-hero-rate,
+html[data-theme="dark"] .equip-pet-meta,
+html[data-theme="dark"] .equip-combo-usage-val,
+html[data-theme="dark"] .equip-combo-winrate small,
+html[data-theme="dark"] .equip-combo-winrate span,
+html[data-theme="dark"] .legend-rank-delta {
+  color: #94A3B8;
+}
+
+html[data-theme="dark"] .equip-meta-toolbar .neu-pill-btn.active,
+html[data-theme="dark"] .equip-meta-toolbar .neu-pill-btn.is-active,
+html[data-theme="dark"] #btnToggleEquipMetaReady.active,
+html[data-theme="dark"] #btnToggleEquipMetaReady.is-active {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.24), rgba(5, 150, 105, 0.18));
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6EE7B7;
+}
+
+html[data-theme="dark"] .equip-combo-card,
+html[data-theme="dark"] .equip-pet-card,
+html[data-theme="dark"] .army-variant-card,
+html[data-theme="dark"] .legend-top-row,
+html[data-theme="dark"] .legend-country-card {
+  background: linear-gradient(145deg, #1E293B 0%, #151E2E 100%);
+  border-color: rgba(148, 163, 184, 0.16);
+  box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.03), 5px 5px 14px rgba(0, 0, 0, 0.45);
+  color: #E2E8F0;
+}
+
+html[data-theme="dark"] .equip-combo-card.is-ready {
+  border-left-color: #34D399;
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.15) 0%, #151E2E 100%);
+}
+
+html[data-theme="dark"] .equip-combo-card.is-missing {
+  border-left-color: #FBBF24;
+  background: linear-gradient(145deg, rgba(245, 158, 11, 0.15) 0%, #151E2E 100%);
+}
+
+html[data-theme="dark"] .equip-combo-rank,
+html[data-theme="dark"] .legend-rank-badge {
+  background: #0F172A;
+  color: #CBD5E1;
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme="dark"] .equip-combo-winrate,
+html[data-theme="dark"] .equip-pet-win,
+html[data-theme="dark"] .legend-rank-delta.up {
+  color: #34D399;
+}
+
+html[data-theme="dark"] .legend-rank-delta.down {
+  color: #FB7185;
+}
+
+html[data-theme="dark"] .equip-combo-substats,
+html[data-theme="dark"] .cwl-bench-nums {
+  color: #CBD5E1;
+}
+
+html[data-theme="dark"] .equip-combo-bar-track,
+html[data-theme="dark"] .cwl-bar-track {
+  background: #0F172A;
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="dark"] .army-variant-row {
+  background: rgba(15, 23, 42, 0.62);
+  border-color: rgba(148, 163, 184, 0.16);
+  color: #CBD5E1;
+}
+
+html[data-theme="dark"] .army-variant-mini-icons img {
+  background: #1E293B;
+  border-color: rgba(148, 163, 184, 0.25);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .war-benchmark-strip {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(96, 165, 250, 0.28);
+  color: #CBD5E1;
+}
+
+html[data-theme="dark"] .war-benchmark-strip strong {
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .tbl-bench-delta.is-pos,
+html[data-theme="dark"] .honors-bench-tag.is-pos {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6EE7B7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+html[data-theme="dark"] .tbl-bench-delta.is-neg,
+html[data-theme="dark"] .honors-bench-tag.is-neg {
+  background: rgba(244, 63, 94, 0.2);
+  color: #FDA4AF;
+  border-color: rgba(251, 113, 133, 0.35);
+}
+
+html[data-theme="dark"] .tbl-bench-delta.is-neu,
+html[data-theme="dark"] .tbl-bench-delta.is-neutral,
+html[data-theme="dark"] .honors-bench-tag.is-neu,
+html[data-theme="dark"] .honors-bench-tag.is-neutral {
+  background: rgba(148, 163, 184, 0.18);
+  color: #CBD5E1;
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+html[data-theme="dark"] .cwl-bench-select {
+  background: #0F172A;
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #F1F5F9;
+  box-shadow: inset 2px 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="dark"] .cwl-bench-verdict.tone-emerald {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6EE7B7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+html[data-theme="dark"] .cwl-bench-verdict.tone-gold {
+  background: rgba(245, 158, 11, 0.18);
+  color: #FCD34D;
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+html[data-theme="dark"] .cwl-bench-verdict.tone-crimson {
+  background: rgba(244, 63, 94, 0.18);
+  color: #FDA4AF;
+  border-color: rgba(251, 113, 133, 0.35);
+}
+
+html[data-theme="dark"] .cwl-bench-verdict.tone-muted {
+  background: rgba(148, 163, 184, 0.15);
+  color: #CBD5E1;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+html[data-theme="dark"] .cwl-bar-global {
+  background: linear-gradient(90deg, #64748B 0%, #C084FC 100%);
+  opacity: 0.85;
+}
+
+html[data-theme="dark"] .legend-top-score {
+  color: #C084FC;
+}
+
+html[data-theme="dark"] .overview-legend-card {
+  color: #E2E8F0;
 }

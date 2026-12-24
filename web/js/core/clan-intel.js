@@ -1276,12 +1276,32 @@ export function buildClanWarReport({
   };
 }
 
+export const SHARE_FOOTER_LINE = '数据生成：首领助手';
+
+/**
+ * 为一键复制发群文案统一追加清爽小尾巴（仅「数据生成：首领助手」，不带任何括号文案）。
+ * 边界规则：空/纯空白文本返回空串；清理末尾旧括号尾巴并精确按独立末行去重。
+ */
+export function appendShareFooter(text) {
+  if (typeof text !== 'string') return '';
+  const trimmedEnd = text.replace(/\s+$/, '');
+  if (!trimmedEnd.trim()) return '';
+  const lines = trimmedEnd.split(/\r?\n/);
+  // 剥离末尾所有已有的「数据生成：首领助手」或历史带括号变体行
+  while (lines.length > 0 && /^数据生成：首领助手(?:\s*[（(][^）)\r\n]*[）)])?\s*$/.test((lines[lines.length - 1] || '').trim())) {
+    lines.pop();
+  }
+  const body = lines.join('\n').replace(/\s+$/, '');
+  if (!body.trim()) return SHARE_FOOTER_LINE;
+  return `${body}\n${SHARE_FOOTER_LINE}`;
+}
+
 /**
  * 生成部落战漏刀催刀榜或三星红榜群播报文案。
  */
 export function formatWarReportText(summary, mode = 'missed') {
   if (!summary || !summary.warCount) {
-    return '暂无可用部落战数据，请先拉取部落近期战绩。';
+    return appendShareFooter('暂无可用部落战数据，请先拉取部落近期战绩。');
   }
 
   const titlePrefix = summary.clanName ? `${summary.clanName} ` : '';
@@ -1314,7 +1334,7 @@ export function formatWarReportText(summary, mode = 'missed') {
       });
     }
     lines.push('', '感谢各位主力稳定发挥，继续保持满勤三星！');
-    return lines.join('\n');
+    return appendShareFooter(lines.join('\n'));
   }
 
   // 默认 mode === 'missed'
@@ -1343,7 +1363,7 @@ export function formatWarReportText(summary, mode = 'missed') {
     });
     lines.push('', '如近期不方便参战请提前挂红牌，避免影响全队节奏。');
   }
-  return lines.join('\n');
+  return appendShareFooter(lines.join('\n'));
 }
 
 /**
@@ -1689,7 +1709,7 @@ export function buildWarPlanFromWar(warItem, ownClanTag = '') {
 export function formatWarPlanText(plans = [], clanName = '') {
   const list = Array.isArray(plans) ? [...plans] : [];
   if (list.length === 0) {
-    return '暂无排兵计划，可从最新部落战一键导入全员位号或手动添加。';
+    return appendShareFooter('暂无排兵计划，可从最新部落战一键导入全员位号或手动添加。');
   }
 
   list.sort((a, b) => (Number(a.pos) || 999) - (Number(b.pos) || 999));
@@ -1727,7 +1747,7 @@ export function formatWarPlanText(plans = [], clanName = '') {
   }
 
   lines.push('', `汇总：共 ${list.length} 人（✅已三星 ${tripled} / 🟠待补刀 ${cleanup} / ⏳待出刀 ${pending}）`);
-  return lines.join('\n');
+  return appendShareFooter(lines.join('\n'));
 }
 
 /**
@@ -1890,7 +1910,7 @@ export function analyzeDonations(records = [], minGoal = 500) {
  */
 export function formatDonationReportText(analysis, minGoal = 500) {
   if (!analysis || !Array.isArray(analysis.rows) || analysis.rows.length === 0) {
-    return '暂无捐兵统计记录，请先导入或录入成员捐收数据。';
+    return appendShareFooter('暂无捐兵统计记录，请先导入或录入成员捐收数据。');
   }
 
   const goal = Math.max(0, Number(minGoal) || 0);
@@ -1937,7 +1957,7 @@ export function formatDonationReportText(analysis, minGoal = 500) {
     lines.push('请未达标与预警成员抽空补捐，共同维护部落活跃氛围。');
   }
 
-  return lines.join('\n');
+  return appendShareFooter(lines.join('\n'));
 }
 
 // ============================================================================
@@ -2776,10 +2796,10 @@ export function formatAllianceRecruitText(overview) {
   const count = rows.length || 13;
 
   if (rows.length === 0) {
-    return `【${count} 盟招人空位 & 实时活跃总榜】\n暂无兄弟部落实时数据，请稍后再试。`;
+    return appendShareFooter(`【${count} 盟招人空位 & 实时活跃总榜】\n暂无兄弟部落实时数据，请稍后再试。`);
   }
   if (!overview?.configured) {
-    return `【${count} 盟招人空位 & 实时活跃总榜】\n兄弟部落实时数据暂未同步，请稍后刷新查看。`;
+    return appendShareFooter(`【${count} 盟招人空位 & 实时活跃总榜】\n兄弟部落实时数据暂未同步，请稍后刷新查看。`);
   }
 
   const isRowSynced = (r) => {
@@ -2836,7 +2856,7 @@ export function formatAllianceRecruitText(overview) {
 
   lines.push('');
   lines.push('需要进盟或调换兄弟部落的群友，请直接带游戏标签私信管理安排！');
-  return lines.join('\n');
+  return appendShareFooter(lines.join('\n'));
 }
 
 /**
@@ -2845,7 +2865,7 @@ export function formatAllianceRecruitText(overview) {
 export function formatInactiveRadarText(clanName, radar) {
   const title = String(clanName || '本部落').trim() || '本部落';
   if (!radar || !Array.isArray(radar.rows)) {
-    return `【${title} 低活跃 / 疑似死鱼提醒】\n暂无活跃度对比数据，待每日快照积累后自动生成。`;
+    return appendShareFooter(`【${title} 低活跃 / 疑似死鱼提醒】\n暂无活跃度对比数据，待每日快照积累后自动生成。`);
   }
 
   const compareDays = Math.max(0, Number(radar.compareDays) || 0);
@@ -2892,7 +2912,7 @@ export function formatInactiveRadarText(clanName, radar) {
     lines.push('请相关成员尽快上线捐兵或参加周末都城，有特殊情况请提前向首领/副首领报备。');
   }
 
-  return lines.join('\n');
+  return appendShareFooter(lines.join('\n'));
 }
 
 function normalizeSearchTagToken(raw) {
