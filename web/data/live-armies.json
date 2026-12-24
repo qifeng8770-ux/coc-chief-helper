@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-23",
+  "updatedAt": "2026-12-24",
   "source": "War Report 全服大数据榜 + iTzu / Judo Sloth / Blueprint CoC 实测配兵",
-  "count": 27,
+  "count": 28,
   "items": [
     {
       "id": "live_army_wr_bfb775a9c5",
@@ -129,7 +129,7 @@
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-23",
+      "publishDate": "2026-12-24",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
@@ -233,7 +233,7 @@
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-23",
+      "publishDate": "2026-12-24",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
@@ -323,7 +323,7 @@
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-23",
+      "publishDate": "2026-12-24",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
@@ -449,7 +449,7 @@
       "videoUrl": "https://www.youtube.com/watch?v=mPpYsKRzVwY",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-23",
+      "publishDate": "2026-12-24",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
@@ -584,7 +584,7 @@
       "videoUrl": "https://www.youtube.com/watch?v=ydBAueFFjSw",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-23",
+      "publishDate": "2026-12-24",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
@@ -691,7 +691,7 @@
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-23",
+      "publishDate": "2026-12-24",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
@@ -812,7 +812,7 @@
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-23",
+      "publishDate": "2026-12-24",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
@@ -916,7 +916,7 @@
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-23",
+      "publishDate": "2026-12-24",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
@@ -1021,7 +1021,7 @@
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-23",
+      "publishDate": "2026-12-24",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
@@ -1116,7 +1116,7 @@
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-23",
+      "publishDate": "2026-12-24",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
@@ -1196,7 +1196,7 @@
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-23",
+      "publishDate": "2026-12-24",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
@@ -1205,6 +1205,83 @@
         "averageStars": 2.57,
         "averageDestruction": 98.86
       }
+    },
+    {
+      "id": "live_army_yt_a8eb03dd04",
+      "townHall": 19,
+      "style": "air",
+      "difficulty": "进阶",
+      "title": "Dima’s Lalo Strategy Is Breaking Legend One League 2027 | Clash of Clans",
+      "summary": "Blueprint CoC 实测分享（2026-12-23）：一键导入完整兵种、法术、英雄与装备配置。 援军建议：地狱飞龙×3、飞龙宝宝×1、气球兵×1、天空战车×2 / 急速法术×3、毒药法术×1。",
+      "ccNote": "援军建议：地狱飞龙×3、飞龙宝宝×1、气球兵×1、天空战车×2 / 急速法术×3、毒药法术×1",
+      "housingSpace": 352,
+      "spellSpace": 11,
+      "requiredEquipments": [
+        "rocket_backpack",
+        "action_figure",
+        "dark_crown"
+      ],
+      "requiredConditions": [
+        "super_troop"
+      ],
+      "alternativeTip": "原教学视频由 Blueprint CoC 发布，点击下方「看视频教程」可查看详细下兵节奏。",
+      "troops": [
+        {
+          "name": "气球小队",
+          "count": 16,
+          "icon": "./assets/units/u_199.png"
+        },
+        {
+          "name": "地狱飞龙",
+          "count": 3,
+          "icon": "./assets/units/u_63.png"
+        },
+        {
+          "name": "寒冰猎犬",
+          "count": 1,
+          "icon": "./assets/units/u_76.png"
+        },
+        {
+          "name": "飞龙宝宝",
+          "count": 1,
+          "icon": "./assets/units/u_23.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 1,
+          "icon": "./assets/units/u_1.png"
+        }
+      ],
+      "spells": [
+        {
+          "name": "图腾法术",
+          "count": 3,
+          "icon": "./assets/units/s_120.png"
+        },
+        {
+          "name": "地震法术",
+          "count": 3,
+          "icon": "./assets/units/s_10.png"
+        },
+        {
+          "name": "冰冻法术",
+          "count": 3,
+          "icon": "./assets/units/s_5.png"
+        },
+        {
+          "name": "根蔓覆地法术",
+          "count": 1,
+          "icon": "./assets/units/s_70.png"
+        }
+      ],
+      "siegeMachine": "天空战车",
+      "heroesHint": "龙爵(雷电獠牙+火箭背包) · 女王(动作人偶+巨箭) · 咏王(永恒书卷+生命宝石) · 亡灵王(暗黑皇冠+暗黑宝珠)",
+      "copyUrl": "https://link.clashofclans.com/en?action=CopyArmy&army=h7p4e59_53-1p9e48_17-2m1p16e4_5-6p17e35_43i3x63-1x23-1x5-2x188d3x11-1x9u1x1-1x76-16x199-3x63-1x23-3x188s3x120-3x10-3x5-1x70",
+      "videoUrl": "https://www.youtube.com/watch?v=GFXN05zp8OM",
+      "creator": "Blueprint CoC",
+      "author": "Blueprint CoC",
+      "publishDate": "2026-12-23",
+      "source": "live"
     },
     {
       "id": "live_army_yt_1a32cf075f",
