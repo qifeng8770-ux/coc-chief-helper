@@ -533,6 +533,7 @@ export function analyzeSpyRisk({
   ownClanTag = '',
   enemyMemberTags = [],
   blacklist = [],
+  allianceDirectory = null,
   now = new Date()
 } = {}) {
   const normPlayerTag = normalizeTag(playerTag);
@@ -552,10 +553,31 @@ export function analyzeSpyRisk({
       ) || null
     : null;
 
+  let allyHit = null;
+  if (normPlayerTag && allianceDirectory && typeof allianceDirectory === 'object') {
+    const rawAlly =
+      allianceDirectory[normPlayerTag] ||
+      allianceDirectory[normPlayerTag.slice(1)] ||
+      null;
+    if (rawAlly && typeof rawAlly === 'object') {
+      allyHit = {
+        clanTag: normalizeTag(rawAlly.clanTag || ''),
+        clanName: String(rawAlly.clanName || '').trim(),
+        name: String(rawAlly.name || '').trim(),
+        roleLabel: String(rawAlly.roleLabel || '成员').trim() || '成员',
+        th: Number(rawAlly.th ?? rawAlly.townHallLevel ?? 0) || 0
+      };
+    }
+  }
+
   const latestEventWithName = cleaned.find((e) => e.name);
   const latestEventWithTh = cleaned.find((e) => e.th > 0);
-  const playerName = latestEventWithName?.name || String(blacklistHit?.name || '').trim() || '';
-  const latestTh = latestEventWithTh?.th || 0;
+  const playerName =
+    latestEventWithName?.name ||
+    String(blacklistHit?.name || '').trim() ||
+    String(allyHit?.name || '').trim() ||
+    '';
+  const latestTh = latestEventWithTh?.th || allyHit?.th || 0;
 
   const matchedEnemyEvents = cleaned.filter((e) => e.isEnemy);
   const normEnemyMembers = new Set(
@@ -601,7 +623,17 @@ export function analyzeSpyRisk({
     }
   }
 
-  if (recent30dHops >= 4) {
+  const isVerifiedAlly = Boolean(
+    allyHit && !blacklistHit && !inEnemyMembers && matchedEnemyEvents.length === 0
+  );
+
+  if (isVerifiedAlly) {
+    riskLevel = 'LOW';
+    score = 0;
+    reasons.unshift(
+      `已确认属于友盟兄弟部落「${allyHit.clanName || allyHit.clanTag}」（${allyHit.roleLabel || '成员'}），非敌方间谍`
+    );
+  } else if (recent30dHops >= 4) {
     if (riskLevel === 'LOW') {
       riskLevel = 'MEDIUM';
     }
@@ -618,8 +650,9 @@ export function analyzeSpyRisk({
   }
 
   score = Math.min(100, Math.max(0, score));
-  const riskLabel =
-    riskLevel === 'HIGH'
+  const riskLabel = isVerifiedAlly
+    ? '友盟自己人'
+    : riskLevel === 'HIGH'
       ? '高风险 · 疑似间谍'
       : riskLevel === 'MEDIUM'
         ? '中风险 · 需人工核查'
@@ -635,6 +668,7 @@ export function analyzeSpyRisk({
     reasons,
     matchedEnemyEvents,
     blacklistHit,
+    allyHit,
     recent30dHops,
     totalHops,
     timeline: cleaned.slice(0, 25)
@@ -2565,5 +2599,432 @@ export function analyzePlayerLegend({
     chartPoints,
     armyLinks,
     pastSeasons
+  };
+}
+
+function formatIntComma(num) {
+  return Math.round(Number(num) || 0).toLocaleString('en-US');
+}
+
+function resolveWarSummaryFields(currentWar, isSynced) {
+  if (!isSynced) {
+    return { warState: 'notInWar', warStatusLabel: '未同步', warScoreText: '-' };
+  }
+  const state = String(currentWar?.state || 'notInWar');
+  const teamSize = Math.max(0, Number(currentWar?.teamSize) || 0);
+  const ownStars = currentWar?.clan ? Math.max(0, Number(currentWar.clan.stars) || 0) : null;
+  const oppStars = currentWar?.opponent ? Math.max(0, Number(currentWar.opponent.stars) || 0) : null;
+
+  if (state === 'inWar') {
+    return {
+      warState: 'inWar',
+      warStatusLabel: '战斗日',
+      warScoreText: ownStars !== null && oppStars !== null ? `${ownStars}★:${oppStars}★` : '对战中'
+    };
+  }
+  if (state === 'preparation') {
+    return {
+      warState: 'preparation',
+      warStatusLabel: '备战日',
+      warScoreText: teamSize > 0 ? `${teamSize}v${teamSize}` : '备战中'
+    };
+  }
+  if (state === 'warEnded') {
+    return {
+      warState: 'warEnded',
+      warStatusLabel: '已结束',
+      warScoreText: ownStars !== null && oppStars !== null ? `${ownStars}★:${oppStars}★` : '已结束'
+    };
+  }
+  if (state === 'private') {
+    return {
+      warState: 'private',
+      warStatusLabel: '私密战绩',
+      warScoreText: '未公开'
+    };
+  }
+  return {
+    warState: 'notInWar',
+    warStatusLabel: '休战中',
+    warScoreText: '-'
+  };
+}
+
+/**
+ * 汇总 13 个兄弟部落联盟总览与招人空位榜。
+ * 按总捐兵降序排列；若尚未配置同步则按兄弟部落清单顺序返回。
+ */
+export function buildAllianceOverview(allianceLive, allianceClans = []) {
+  const configured = Boolean(allianceLive?.configured);
+  const updatedAt = String(allianceLive?.updatedAt || '');
+  const liveMap = allianceLive?.clans && typeof allianceLive.clans === 'object' ? allianceLive.clans : {};
+
+  // 建立归一化标签到实时数据的映射，兼容键未归一化或大小写不一致场景
+  const normalizedLiveMap = new Map();
+  for (const [k, v] of Object.entries(liveMap)) {
+    const tag = normalizeTag(v?.tag || k);
+    if (tag && v && typeof v === 'object') {
+      normalizedLiveMap.set(tag, v);
+    }
+  }
+
+  // 合并清单顺序与实时数据中的部落（清单优先，去重）
+  const orderedEntries = [];
+  const seenTags = new Set();
+
+  if (Array.isArray(allianceClans)) {
+    for (const item of allianceClans) {
+      if (!item || typeof item !== 'object') continue;
+      const tag = normalizeTag(item.tag || '');
+      if (!tag || seenTags.has(tag)) continue;
+      seenTags.add(tag);
+      orderedEntries.push({ tag, fallbackName: String(item.name || '').trim() });
+    }
+  }
+
+  for (const [tag, liveObj] of normalizedLiveMap.entries()) {
+    if (seenTags.has(tag)) continue;
+    seenTags.add(tag);
+    orderedEntries.push({ tag, fallbackName: String(liveObj.alias || liveObj.name || '').trim() });
+  }
+
+  const rawRows = orderedEntries.map((entry, idx) => {
+    const live = normalizedLiveMap.get(entry.tag) || null;
+    const memberCount = Math.max(
+      0,
+      Number(live?.memberCount ?? (Array.isArray(live?.members) ? live.members.length : 0)) || 0
+    );
+    const totalDonations = Math.max(0, Number(live?.totalDonations) || 0);
+    const totalReceived = Math.max(0, Number(live?.totalReceived) || 0);
+    const warWinStreak = Math.max(0, Number(live?.warWinStreak) || 0);
+
+    const isSynced = Boolean(
+      configured &&
+      live &&
+      !live.error &&
+      (memberCount > 0 || Number(live.clanLevel) > 0 || totalDonations > 0)
+    );
+    const vacancies = isSynced ? Math.max(0, 50 - memberCount) : 0;
+
+    const { warState, warStatusLabel, warScoreText } = resolveWarSummaryFields(live?.currentWar, isSynced);
+    const raidMedals = isSynced ? Math.max(0, Number(live?.raidWeekend?.estimatedMedals) || 0) : 0;
+    const raidUnfinished = isSynced ? Math.max(0, Number(live?.raidWeekend?.unfinishedCount) || 0) : 0;
+    const suspectCount = isSynced ? Math.max(0, Number(live?.inactiveRadar?.suspectCount) || 0) : 0;
+
+    const name = String(live?.name || entry.fallbackName || live?.alias || entry.tag).trim();
+
+    return {
+      _order: idx,
+      tag: entry.tag,
+      name,
+      memberCount: isSynced ? memberCount : 0,
+      vacancies,
+      totalDonations: isSynced ? totalDonations : 0,
+      totalReceived: isSynced ? totalReceived : 0,
+      warWinStreak: isSynced ? warWinStreak : 0,
+      warState,
+      warStatusLabel,
+      warScoreText,
+      raidMedals,
+      raidUnfinished,
+      suspectCount
+    };
+  });
+
+  if (configured) {
+    rawRows.sort((a, b) => {
+      if (b.totalDonations !== a.totalDonations) return b.totalDonations - a.totalDonations;
+      if (b.memberCount !== a.memberCount) return b.memberCount - a.memberCount;
+      return a._order - b._order;
+    });
+  }
+
+  const rows = rawRows.map(({ _order, ...rest }) => rest);
+  let totalMembers = 0;
+  let totalVacancies = 0;
+  let totalDonations = 0;
+  let activeWarCount = 0;
+
+  for (const r of rows) {
+    totalMembers += r.memberCount;
+    totalVacancies += r.vacancies;
+    totalDonations += r.totalDonations;
+    if (r.warState === 'inWar' || r.warState === 'preparation') {
+      activeWarCount += 1;
+    }
+  }
+
+  return {
+    updatedAt,
+    configured,
+    totalMembers,
+    totalVacancies,
+    totalDonations,
+    activeWarCount,
+    rows
+  };
+}
+
+/**
+ * 生成适合发 519 人大群的「13 盟招人空位 & 实时活跃总榜」纯文本。
+ * 优先列出有空位的兄弟部落（如 缺3人），再列满员部落与总捐兵/连胜。
+ */
+export function formatAllianceRecruitText(overview) {
+  const rows = Array.isArray(overview?.rows) ? overview.rows : [];
+  const count = rows.length || 13;
+
+  if (rows.length === 0) {
+    return `【${count} 盟招人空位 & 实时活跃总榜】\n暂无兄弟部落实时数据，请稍后再试。`;
+  }
+  if (!overview?.configured) {
+    return `【${count} 盟招人空位 & 实时活跃总榜】\n兄弟部落实时数据暂未同步，请稍后刷新查看。`;
+  }
+
+  const openRows = rows.filter((r) => Number(r.vacancies) > 0);
+  const fullRows = rows.filter((r) => Number(r.vacancies) <= 0);
+  const updatedDate = parseCoCTime(overview.updatedAt);
+  const dateText = updatedDate ? formatDateShort(updatedDate) : '';
+
+  const lines = [
+    `【${count} 盟招人空位 & 实时活跃总榜】`,
+    `总人数：${overview.totalMembers} 人 | 招人空位：${overview.totalVacancies} 席 | 总捐兵：${formatIntComma(overview.totalDonations)}${dateText ? ` | 更新：${dateText}` : ''}`,
+    ''
+  ];
+
+  lines.push(`🟢 有空位可进（共 ${openRows.length} 个）：`);
+  if (openRows.length === 0) {
+    lines.push('· 当前全部兄弟部落均已满员，如需进盟请私信管理协调。');
+  } else {
+    for (const r of openRows) {
+      const extras = [`捐兵 ${formatIntComma(r.totalDonations)}`];
+      if (r.warWinStreak > 0) extras.push(`${r.warWinStreak}连胜`);
+      if (r.raidMedals > 0) extras.push(`都城奖章 ${r.raidMedals}`);
+      lines.push(`· ${r.name}（${r.tag}）：${r.memberCount}/50（缺${r.vacancies}人） | ${extras.join(' | ')}`);
+    }
+  }
+
+  if (fullRows.length > 0) {
+    lines.push('');
+    lines.push(`🔒 满员主力部落（共 ${fullRows.length} 个）：`);
+    for (const r of fullRows) {
+      const extras = [`捐兵 ${formatIntComma(r.totalDonations)}`];
+      if (r.warWinStreak > 0) extras.push(`${r.warWinStreak}连胜`);
+      if (r.raidMedals > 0) extras.push(`都城奖章 ${r.raidMedals}`);
+      lines.push(`· ${r.name}（${r.tag}）：满员 ${r.memberCount}/50 | ${extras.join(' | ')}`);
+    }
+  }
+
+  lines.push('');
+  lines.push('需要进盟或调换兄弟部落的群友，请直接带游戏标签私信管理安排！');
+  return lines.join('\n');
+}
+
+/**
+ * 生成首领清理低活跃/疑似死鱼提醒纯文本（含对比天数、疑似死鱼与待观察名单）。
+ */
+export function formatInactiveRadarText(clanName, radar) {
+  const title = String(clanName || '本部落').trim() || '本部落';
+  if (!radar || !Array.isArray(radar.rows)) {
+    return `【${title} 低活跃 / 疑似死鱼提醒】\n暂无活跃度对比数据，待每日快照积累后自动生成。`;
+  }
+
+  const compareDays = Math.max(0, Number(radar.compareDays) || 0);
+  const compareDate = String(radar.compareDate || '').trim();
+  const suspects = radar.rows.filter((r) => r && r.status === 'suspect');
+  const watches = radar.rows.filter((r) => r && r.status === 'watch');
+  const suspectCount = Number.isFinite(Number(radar.suspectCount)) ? Number(radar.suspectCount) : suspects.length;
+  const watchCount = Number.isFinite(Number(radar.watchCount)) ? Number(radar.watchCount) : watches.length;
+
+  const periodText = compareDays >= 1
+    ? `近 ${compareDays} 天${compareDate ? `（基线 ${compareDate}）` : ''}`
+    : `首日基线（0 天，暂无跨日对比${compareDate ? `，基线 ${compareDate}` : ''}）`;
+
+  const lines = [
+    `【${title} 低活跃 / 疑似死鱼提醒】`,
+    `对比周期：${periodText} | 疑似死鱼 ${suspectCount} 人 | 待观察 ${watchCount} 人`
+  ];
+
+  if (suspects.length > 0) {
+    lines.push('');
+    lines.push('🔴 疑似死鱼名单（建议核实后清理）：');
+    suspects.forEach((r, idx) => {
+      const meta = [r.roleLabel || '成员', r.townHallLevel ? `TH${r.townHallLevel}` : ''].filter(Boolean).join(' · ');
+      const reason = String(r.reason || `近${compareDays}天零捐零收零突袭且杯数未动`).trim();
+      lines.push(`${idx + 1}. ${r.name}${r.tag ? `（${r.tag}）` : ''}${meta ? ` [${meta}]` : ''}：${reason}`);
+    });
+  }
+
+  if (watches.length > 0) {
+    lines.push('');
+    lines.push('🟡 待观察名单（建议留意近两日活跃情况）：');
+    watches.forEach((r, idx) => {
+      const meta = [r.roleLabel || '成员', r.townHallLevel ? `TH${r.townHallLevel}` : ''].filter(Boolean).join(' · ');
+      const reason = String(r.reason || '本季零捐零收且未打都城').trim();
+      lines.push(`${idx + 1}. ${r.name}${r.tag ? `（${r.tag}）` : ''}${meta ? ` [${meta}]` : ''}：${reason}`);
+    });
+  }
+
+  if (suspects.length === 0 && watches.length === 0) {
+    lines.push('');
+    lines.push('✅ 本周期全员活跃，暂无疑似死鱼或待观察成员。');
+  } else {
+    lines.push('');
+    lines.push('请相关成员尽快上线捐兵或参加周末都城，有特殊情况请提前向首领/副首领报备。');
+  }
+
+  return lines.join('\n');
+}
+
+function normalizeSearchTagToken(raw) {
+  return String(raw || '')
+    .trim()
+    .toUpperCase()
+    .replace(/^#/, '')
+    .replace(/[^0-9A-Z]/g, '')
+    .replace(/O/g, '0');
+}
+
+/**
+ * 跨 13 盟按玩家昵称 / #标签 / 部落名+昵称实时搜索现役成员。
+ * 优先级：精确标签 > 精确昵称 > 昵称前缀 > 昵称包含 > 标签前缀/包含 > 部落+昵称联合 > 捐兵降序。
+ */
+export function searchAllianceMembers(allianceLive, query, options = {}) {
+  const rawQuery = String(query ?? '').trim();
+  const limitRaw = options?.limit ?? 20;
+  const limit = Number.isFinite(Number(limitRaw)) ? Math.max(0, Math.floor(Number(limitRaw))) : 20;
+
+  if (!rawQuery || !allianceLive || typeof allianceLive !== 'object') {
+    return { query: rawQuery, total: 0, matches: [] };
+  }
+
+  // 1. 优先汇总 allianceLive.clans 下各部落完整成员，再用 memberDirectory 补齐缺失项
+  const pool = [];
+  const seenTags = new Set();
+
+  const clansObj = allianceLive.clans && typeof allianceLive.clans === 'object' ? allianceLive.clans : {};
+  for (const [rawClanKey, clan] of Object.entries(clansObj)) {
+    if (!clan || typeof clan !== 'object') continue;
+    const clanTag = normalizeTag(clan.tag || rawClanKey);
+    const clanName = String(clan.name || clan.alias || clanTag).trim();
+    const members = Array.isArray(clan.members) ? clan.members : [];
+    for (const m of members) {
+      if (!m || typeof m !== 'object') continue;
+      const tag = normalizeTag(m.tag || '');
+      if (tag && seenTags.has(tag)) continue;
+      if (tag) seenTags.add(tag);
+      pool.push({
+        tag,
+        name: String(m.name || '').trim() || tag || '未知玩家',
+        clanTag,
+        clanName,
+        th: Math.max(0, Number(m.th ?? m.townHallLevel ?? m.townhallLevel ?? 0) || 0),
+        roleLabel: String(m.roleLabel || '成员').trim() || '成员',
+        donations: Math.max(0, Number(m.donations) || 0),
+        received: Math.max(0, Number(m.received ?? m.donationsReceived ?? 0) || 0),
+        trophies: Math.max(0, Number(m.trophies) || 0)
+      });
+    }
+  }
+
+  const dirObj =
+    allianceLive.memberDirectory && typeof allianceLive.memberDirectory === 'object'
+      ? allianceLive.memberDirectory
+      : {};
+  for (const [rawKey, entry] of Object.entries(dirObj)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const tag = normalizeTag(entry.tag || rawKey);
+    if (!tag || seenTags.has(tag)) continue;
+    seenTags.add(tag);
+    pool.push({
+      tag,
+      name: String(entry.name || '').trim() || tag,
+      clanTag: normalizeTag(entry.clanTag || ''),
+      clanName: String(entry.clanName || '').trim(),
+      th: Math.max(0, Number(entry.th ?? entry.townHallLevel ?? 0) || 0),
+      roleLabel: String(entry.roleLabel || '成员').trim() || '成员',
+      donations: Math.max(0, Number(entry.donations) || 0),
+      received: Math.max(0, Number(entry.received ?? entry.donationsReceived ?? 0) || 0),
+      trophies: Math.max(0, Number(entry.trophies) || 0)
+    });
+  }
+
+  // 2. 构造多维匹配键
+  const qLower = rawQuery.toLowerCase();
+  const qCompact = qLower.replace(/\s+/g, '');
+  const qTokens = qLower.split(/\s+/).filter(Boolean);
+  const qHasHash = rawQuery.startsWith('#');
+  const qTagClean = normalizeSearchTagToken(rawQuery);
+  const canMatchPartialTag = qTagClean.length > 0 && (qHasHash || qTagClean.length >= 3);
+
+  const scored = [];
+  for (const member of pool) {
+    const mNameLower = member.name.toLowerCase();
+    const mNameCompact = mNameLower.replace(/\s+/g, '');
+    const mClanLower = member.clanName.toLowerCase();
+    const mClanCompact = mClanLower.replace(/\s+/g, '');
+    const mTagClean = normalizeSearchTagToken(member.tag);
+
+    let rank = 0;
+    let matchType = '';
+
+    if (qTagClean.length > 0 && mTagClean && mTagClean === qTagClean) {
+      rank = 1;
+      matchType = 'exact_tag';
+    } else if (mNameLower === qLower || (qCompact.length > 0 && mNameCompact === qCompact)) {
+      rank = 2;
+      matchType = 'exact_name';
+    } else if (mNameLower.startsWith(qLower) || (qCompact.length > 0 && mNameCompact.startsWith(qCompact))) {
+      rank = 3;
+      matchType = 'name_prefix';
+    } else if (mNameLower.includes(qLower) || (qCompact.length > 0 && mNameCompact.includes(qCompact))) {
+      rank = 4;
+      matchType = 'name_contains';
+    } else if (canMatchPartialTag && mTagClean && mTagClean.startsWith(qTagClean)) {
+      rank = 5;
+      matchType = 'tag_prefix';
+    } else if (canMatchPartialTag && mTagClean && mTagClean.includes(qTagClean)) {
+      rank = 6;
+      matchType = 'tag_contains';
+    } else if (qTokens.length >= 2) {
+      const allMatched = qTokens.every((tok) => {
+        const tokCompact = tok.replace(/\s+/g, '');
+        const tokTag = normalizeSearchTagToken(tok);
+        return (
+          (tokCompact && mNameCompact.includes(tokCompact)) ||
+          (tokCompact && mClanCompact.includes(tokCompact)) ||
+          (tokTag.length >= 2 && mTagClean && mTagClean.includes(tokTag))
+        );
+      });
+      if (allMatched) {
+        rank = 7;
+        matchType = 'clan_and_name';
+      }
+    } else if (qCompact.length > 0 && mClanCompact.includes(qCompact)) {
+      rank = 8;
+      matchType = 'clan_match';
+    }
+
+    if (rank > 0) {
+      scored.push({
+        rank,
+        item: {
+          ...member,
+          matchType
+        }
+      });
+    }
+  }
+
+  scored.sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    if (b.item.donations !== a.item.donations) return b.item.donations - a.item.donations;
+    if (b.item.th !== a.item.th) return b.item.th - a.item.th;
+    return a.item.name.localeCompare(b.item.name);
+  });
+
+  return {
+    query: rawQuery,
+    total: scored.length,
+    matches: scored.slice(0, limit).map((s) => s.item)
   };
 }

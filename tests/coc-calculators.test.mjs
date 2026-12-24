@@ -16,8 +16,8 @@ import {
   calcHammerVsPotion,
   summarizeVillageTimers
 } from '../web/js/core/coc-calculators.js';
-import { BUILDINGS as ZQ_VERSIONED_BUILDINGS } from '../web/js/core/zap-quake.js?v=20261224-6';
-import { SAMPLE_EXPORT_JSON, parseVillageExportJson } from '../web/js/core/village-parser.js?v=20261224-6';
+import { BUILDINGS as ZQ_VERSIONED_BUILDINGS } from '../web/js/core/zap-quake.js?v=20261224-7';
+import { SAMPLE_EXPORT_JSON, parseVillageExportJson } from '../web/js/core/village-parser.js?v=20261224-7';
 
 test('data tables: Fireball 1..27, Giant Arrow 1..18, Rocket Spear 1..27, and Ore totals match official values', () => {
   // Fireball 1..27 strictly monotonic & key anchors

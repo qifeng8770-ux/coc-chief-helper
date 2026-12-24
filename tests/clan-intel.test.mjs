@@ -24,6 +24,10 @@ import {
   fetchClanDonationsSummary,
   clearIntelCache,
   analyzeSpyRisk,
+  buildAllianceOverview,
+  formatAllianceRecruitText,
+  formatInactiveRadarText,
+  searchAllianceMembers,
   aggregateClanWars,
   buildClanWarReport,
   formatWarReportText,
@@ -42,6 +46,11 @@ import {
   buildWarReportXlsxBytes,
   downloadWarReportXlsx
 } from '../web/js/core/xlsx-exporter.js';
+import {
+  SAMPLE_EXPORT_JSON,
+  parseVillageExportJson,
+  parseOfficialPlayerToVillage
+} from '../web/js/core/village-parser.js';
 
 function makeJsonResponse(payload, status = 200) {
   return {
@@ -1641,4 +1650,493 @@ test('M4 regression: CWL archive with only R1 scheduled marks R2~R7 as unschedul
     assert.equal(m2.cells[i].label, '待定');
     assert.equal(m2.cells[i].destruction, 0);
   }
+});
+
+test('analyzeSpyRisk: recognizes 13-clan ally as LOW/友盟自己人 (score=0), while blacklist & enemy hits still override to HIGH', () => {
+  const now = new Date('2026-12-24T08:00:00.000Z');
+  const allianceDirectory = {
+    '#QCLJJRU08': {
+      name: '小白龙',
+      clanTag: '#2RUUUJ8JJ',
+      clanName: '梦回大唐',
+      th: 19,
+      roleLabel: '副首领',
+      donations: 4200
+    },
+    '#ALLYBAD': {
+      name: '内鬼甲',
+      clanTag: '#2RYPGJ90Y',
+      clanName: '龙炎',
+      th: 18,
+      roleLabel: '成员',
+      donations: 300
+    }
+  };
+
+  // 1. 友盟自己人（即使近 30 天频繁在兄弟盟之间跳槽 >=4 次，也直接判 LOW / 友盟自己人 / score=0 且理由置顶）
+  const allySafe = analyzeSpyRisk({
+    playerTag: 'qcljjru08',
+    enemyClanTag: '#ENEMY99',
+    ownClanTag: '#20JU2U998',
+    allianceDirectory,
+    playerHistory: [
+      { name: '小白龙', tag: '#QCLJJRU08', th: 19, time: '2026-12-23T10:00:00Z', clan: '#2RUUUJ8JJ', type: 'join' },
+      { name: '小白龙', tag: '#QCLJJRU08', th: 19, time: '2026-12-18T10:00:00Z', clan: '#2RYPGJ90Y', type: 'join' },
+      { name: '小白龙', tag: '#QCLJJRU08', th: 19, time: '2026-12-12T10:00:00Z', clan: '#2J9JYQG8L', type: 'join' },
+      { name: '小白龙', tag: '#QCLJJRU08', th: 19, time: '2026-12-05T10:00:00Z', clan: '#20JU2U998', type: 'join' }
+    ],
+    now
+  });
+  assert.equal(allySafe.riskLevel, 'LOW');
+  assert.equal(allySafe.riskLabel, '友盟自己人');
+  assert.equal(allySafe.score, 0);
+  assert.deepEqual(allySafe.allyHit, {
+    clanTag: '#2RUUUJ8JJ',
+    clanName: '梦回大唐',
+    name: '小白龙',
+    roleLabel: '副首领',
+    th: 19
+  });
+  assert.equal(
+    allySafe.reasons[0],
+    '已确认属于友盟兄弟部落「梦回大唐」（副首领），非敌方间谍'
+  );
+
+  // 2. 反例：命中本地黑名单时绝不因在友盟就放过，必须仍判 HIGH
+  const allyBlacklisted = analyzeSpyRisk({
+    playerTag: '#ALLYBAD',
+    enemyClanTag: '#ENEMY99',
+    allianceDirectory,
+    blacklist: [{ id: 'bl-1', tag: '#ALLYBAD', name: '内鬼甲', category: '间谍嫌疑', reason: '曾泄露阵型' }],
+    playerHistory: [],
+    now
+  });
+  assert.equal(allyBlacklisted.riskLevel, 'HIGH');
+  assert.equal(allyBlacklisted.riskLabel, '高风险 · 疑似间谍');
+  assert.ok(allyBlacklisted.score >= 75);
+  assert.equal(allyBlacklisted.allyHit?.clanName, '龙炎');
+  assert.ok(allyBlacklisted.reasons.some((r) => r.includes('黑名单')));
+
+  // 3. 反例：既在友盟又命中敌方历史轨迹，仍判 HIGH
+  const allyEnemyHistory = analyzeSpyRisk({
+    playerTag: '#ALLYBAD',
+    enemyClanTag: '#ENEMY99',
+    allianceDirectory,
+    playerHistory: [
+      { name: '内鬼甲', tag: '#ALLYBAD', th: 18, time: '2026-12-22T06:00:00Z', clan: '#ENEMY99', type: 'leave' }
+    ],
+    now
+  });
+  assert.equal(allyEnemyHistory.riskLevel, 'HIGH');
+  assert.ok(allyEnemyHistory.score >= 80);
+  assert.equal(allyEnemyHistory.allyHit?.clanName, '龙炎');
+  assert.ok(allyEnemyHistory.reasons.some((r) => r.includes('疑似战前退部潜伏')));
+
+  // 4. 非友盟成员返回 allyHit: null
+  const stranger = analyzeSpyRisk({
+    playerTag: '#STRANGER',
+    allianceDirectory,
+    playerHistory: [],
+    now
+  });
+  assert.equal(stranger.allyHit, null);
+  assert.equal(stranger.riskLevel, 'LOW');
+  assert.equal(stranger.riskLabel, '低风险 · 轨迹正常');
+});
+
+test('buildAllianceOverview & formatAllianceRecruitText: aggregates 13 clans, sorts by donations, handles unsynced & formats group post', () => {
+  const clansList = [
+    { name: '梦回大唐', tag: '#2RUUUJ8JJ' },
+    { name: 'AWPT WARRlOR', tag: '#2VGYV22V' },
+    { name: '烟雨江南', tag: '#2C8VY8Y8P' },
+    { name: '故障分盟', tag: '#ERRCLAN' }
+  ];
+
+  const liveData = {
+    configured: true,
+    updatedAt: '2026-12-24T01:47:32.602Z',
+    clans: {
+      '#2RUUUJ8JJ': {
+        tag: '#2RUUUJ8JJ',
+        name: '梦回大唐',
+        memberCount: 50,
+        totalDonations: 138848,
+        totalReceived: 120203,
+        warWinStreak: 1,
+        currentWar: { state: 'private' },
+        raidWeekend: { estimatedMedals: 1466, unfinishedCount: 0 },
+        inactiveRadar: { suspectCount: 2 }
+      },
+      '#2VGYV22V': {
+        tag: '#2VGYV22V',
+        name: 'AWPT WARRIOR',
+        memberCount: 50,
+        totalDonations: 273404,
+        totalReceived: 210000,
+        warWinStreak: 4,
+        currentWar: { state: 'inWar', teamSize: 30, clan: { stars: 82 }, opponent: { stars: 79 } },
+        raidWeekend: { estimatedMedals: 1611, unfinishedCount: 1 },
+        inactiveRadar: { suspectCount: 0 }
+      },
+      '#2C8VY8Y8P': {
+        tag: '#2C8VY8Y8P',
+        name: '烟雨江南',
+        memberCount: 47,
+        totalDonations: 31075,
+        totalReceived: 29000,
+        warWinStreak: 15,
+        currentWar: { state: 'preparation', teamSize: 25 },
+        raidWeekend: { estimatedMedals: 990, unfinishedCount: 3 },
+        inactiveRadar: { suspectCount: 1 }
+      },
+      '#ERRCLAN': {
+        tag: '#ERRCLAN',
+        name: '故障分盟',
+        memberCount: 0,
+        totalDonations: 0,
+        totalReceived: 0,
+        error: 'HTTP 503'
+      }
+    }
+  };
+
+  const overview = buildAllianceOverview(liveData, clansList);
+  assert.equal(overview.configured, true);
+  assert.equal(overview.updatedAt, '2026-12-24T01:47:32.602Z');
+  assert.equal(overview.totalMembers, 147);
+  assert.equal(overview.totalVacancies, 3); // 故障分盟不虚增空位
+  assert.equal(overview.totalDonations, 273404 + 138848 + 31075);
+  assert.equal(overview.rows.length, 4);
+
+  // 按总捐兵降序排列
+  assert.deepEqual(
+    overview.rows.map((r) => r.name),
+    ['AWPT WARRIOR', '梦回大唐', '烟雨江南', '故障分盟']
+  );
+  assert.equal(overview.rows[0].warState, 'inWar');
+  assert.equal(overview.rows[0].warStatusLabel, '战斗日');
+  assert.equal(overview.rows[0].warScoreText, '82★:79★');
+  assert.equal(overview.rows[0].raidMedals, 1611);
+  assert.equal(overview.rows[0].raidUnfinished, 1);
+
+  assert.equal(overview.rows[1].warState, 'private');
+  assert.equal(overview.rows[1].suspectCount, 2);
+
+  assert.equal(overview.rows[2].vacancies, 3);
+  assert.equal(overview.rows[2].warState, 'preparation');
+  assert.equal(overview.rows[2].warScoreText, '25v25');
+  assert.equal(overview.rows[2].warWinStreak, 15);
+
+  assert.equal(overview.rows[3].vacancies, 0);
+  assert.equal(overview.rows[3].warStatusLabel, '未同步');
+
+  // 招人空位榜文案：优先列出有空位的兄弟部落（如 缺3人），再列满员部落与总捐兵/连胜
+  const recruitText = formatAllianceRecruitText(overview);
+  assert.match(recruitText, /烟雨江南.*缺3人.*15连胜/);
+  assert.match(recruitText, /AWPT WARRIOR.*273,404/);
+  assert.match(recruitText, /梦回大唐.*138,848/);
+  assert.ok(recruitText.indexOf('烟雨江南') < recruitText.indexOf('AWPT WARRIOR'));
+
+  // 未同步态：保留原清单顺序，空位和人数均为 0
+  const unsynced = buildAllianceOverview({ configured: false, updatedAt: '', clans: {} }, clansList);
+  assert.equal(unsynced.configured, false);
+  assert.equal(unsynced.totalMembers, 0);
+  assert.equal(unsynced.totalVacancies, 0);
+  assert.deepEqual(
+    unsynced.rows.map((r) => r.tag),
+    ['#2RUUUJ8JJ', '#2VGYV22V', '#2C8VY8Y8P', '#ERRCLAN']
+  );
+  assert.match(formatAllianceRecruitText(unsynced), /暂未同步/);
+});
+
+test('formatInactiveRadarText: renders compareDays, suspect & watch lists and degrades safely on empty', () => {
+  const radar = {
+    compareDays: 7,
+    compareDate: '2026-12-17',
+    suspectCount: 1,
+    watchCount: 1,
+    rows: [
+      {
+        tag: '#DEAD1',
+        name: '沉睡鱼',
+        roleLabel: '成员',
+        townHallLevel: 18,
+        status: 'suspect',
+        statusLabel: '疑似死鱼',
+        reason: '近7天零捐零收零突袭且杯数未动'
+      },
+      {
+        tag: '#WATCH1',
+        name: '潜水员',
+        roleLabel: '长老',
+        townHallLevel: 19,
+        status: 'watch',
+        statusLabel: '待观察',
+        reason: '本季零捐零收且未打都城'
+      },
+      {
+        tag: '#ACT1',
+        name: '活跃大佬',
+        roleLabel: '副首领',
+        townHallLevel: 19,
+        status: 'active',
+        statusLabel: '活跃',
+        reason: ''
+      }
+    ]
+  };
+
+  const text = formatInactiveRadarText('梦回大唐', radar);
+  assert.match(text, /梦回大唐/);
+  assert.match(text, /近 7 天/);
+  assert.match(text, /疑似死鱼 1 人/);
+  assert.match(text, /待观察 1 人/);
+  assert.match(text, /沉睡鱼.*近7天零捐零收零突袭且杯数未动/);
+  assert.match(text, /潜水员.*本季零捐零收且未打都城/);
+  assert.doesNotMatch(text, /活跃大佬/);
+
+  const allActiveText = formatInactiveRadarText('龙炎', {
+    compareDays: 0,
+    compareDate: '2026-12-24',
+    suspectCount: 0,
+    watchCount: 0,
+    rows: []
+  });
+  assert.match(allActiveText, /首日基线/);
+  assert.match(allActiveText, /全员活跃/);
+
+  const nullText = formatInactiveRadarText('', null);
+  assert.match(nullText, /暂无活跃度对比数据/);
+});
+
+test('parseOfficialPlayerToVillage: maps English epic equipment & 6 heroes, splits readyEpics (>=18) vs missingItems (<18/unowned), and preserves existing JSON building state', () => {
+  const existingProfile = parseVillageExportJson(SAMPLE_EXPORT_JSON);
+  assert.ok(existingProfile.missingDefenses.includes('firecracker_tower'));
+  assert.ok(existingProfile.activeUpgrades.length >= 5);
+  assert.ok(existingProfile.underleveledDefenses.length >= 1);
+
+  const apiPlayer = {
+    tag: 'qcljjru08',
+    name: '小白龙',
+    clanTag: '#2RUUUJ8JJ',
+    clanName: '梦回大唐',
+    th: 19,
+    expLevel: 268,
+    trophies: 5420,
+    bestTrophies: 5890,
+    warStars: 2410,
+    heroes: [
+      { name: 'Barbarian King', level: 100, maxLevel: 100 },
+      { name: 'Archer Queen', level: 101, maxLevel: 101 },
+      { name: 'Grand Warden', level: 85, maxLevel: 85 },
+      { name: 'Royal Champion', level: 50, maxLevel: 50 },
+      { name: 'Minion Prince', level: 80, maxLevel: 80 },
+      { name: 'Dragon Duke', level: 25, maxLevel: 25 },
+      { name: 'Battle Machine', level: 35, maxLevel: 35 } // 夜世界英雄应自动忽略
+    ],
+    equipment: [
+      { name: 'Electro Boots', level: 27, maxLevel: 27 },
+      { name: 'Spiky Ball', level: 27, maxLevel: 27 },
+      { name: 'Action Figure', level: 27, maxLevel: 27 },
+      { name: 'Rocket Backpack', level: 18, maxLevel: 27 }, // 恰好 18 级成型门槛
+      { name: 'Revenge Deck', level: 21, maxLevel: 27 },
+      { name: 'Fireball', level: 17, maxLevel: 27 }, // 17 级低于成型门槛 -> missingItems
+      { name: 'Magic Mirror', level: 1, maxLevel: 27 }, // 1 级低于成型门槛 -> missingItems
+      { name: 'Eternal Tome', level: 18, maxLevel: 18 } // 普通装备不影响史诗统计
+    ],
+    spells: { lightning: 14, earthquake: 8 }
+  };
+
+  const converted = parseOfficialPlayerToVillage(apiPlayer, existingProfile);
+  assert.equal(converted.tag, '#QCLJJRU08');
+  assert.equal(converted.name, '小白龙');
+  assert.equal(converted.townHall, 19);
+  assert.equal(converted.warStars, 2410);
+  assert.equal(converted.bestTrophies, 5890);
+  assert.equal(converted.source, 'official_api');
+  assert.ok(converted.syncedAt);
+
+  // 主世界 6 位英雄完整映射且忽略夜世界战争机器
+  assert.equal(converted.heroes.length, 6);
+  assert.deepEqual(
+    converted.heroes.map((h) => `${h.key}:${h.level}`),
+    ['bk:100', 'aq:101', 'gw:85', 'rc:50', 'mp:80', 'dd:25']
+  );
+
+  // >=18 级进入 readyEpics
+  const readyKeys = converted.readyEpics.map((e) => e.key);
+  assert.deepEqual(
+    readyKeys.sort(),
+    ['action_figure', 'electro_boots', 'revenge_deck', 'rocket_backpack', 'spiky_ball']
+  );
+  assert.equal(converted.readyEpics.find((e) => e.key === 'electro_boots').level, 27);
+  assert.equal(converted.readyEpics.find((e) => e.key === 'rocket_backpack').level, 18);
+
+  // <18 级与未解锁均进入 missingItems 与 lowLevelEpics
+  assert.ok(converted.missingItems.includes('fireball'));
+  assert.ok(converted.missingItems.includes('magic_mirror'));
+  assert.ok(converted.missingItems.includes('giant_gauntlet')); // 未解锁 -> level 0
+  assert.ok(converted.missingItems.includes('stick_horse'));
+  assert.ok(!converted.missingItems.includes('electro_boots'));
+  assert.equal(converted.lowLevelEpics.find((e) => e.key === 'fireball').level, 17);
+  assert.equal(converted.lowLevelEpics.find((e) => e.key === 'giant_gauntlet').level, 0);
+  assert.equal(converted.readyEpics.length + converted.lowLevelEpics.length, 16);
+
+  // 法术同步
+  assert.deepEqual(converted.spellLevels, { lightning: 14, earthquake: 8 });
+
+  // 合并保留旧 JSON 导入的建筑队列与防御短板（绝不清空）
+  assert.deepEqual(converted.missingDefenses, existingProfile.missingDefenses);
+  assert.equal(converted.activeUpgrades.length, existingProfile.activeUpgrades.length);
+  assert.deepEqual(converted.underleveledDefenses, existingProfile.underleveledDefenses);
+
+  // 无 existingProfile 且 spells 为数组形式也能正常转换
+  const fresh = parseOfficialPlayerToVillage({
+    tag: '#NEW1',
+    name: '新同步玩家',
+    th: 18,
+    heroes: [{ name: 'Grand Warden', level: 70 }],
+    equipment: [{ name: 'Fireball', level: 24 }],
+    spells: [{ name: 'Lightning Spell', level: 12 }, { name: 'Earthquake Spell', level: 6 }]
+  });
+  assert.equal(fresh.townHall, 18);
+  assert.ok(fresh.readyEpics.some((e) => e.key === 'fireball' && e.level === 24));
+  assert.deepEqual(fresh.spellLevels, { lightning: 12, earthquake: 6 });
+  assert.deepEqual(fresh.missingDefenses, []);
+  assert.deepEqual(fresh.activeUpgrades, []);
+
+  assert.throws(() => parseOfficialPlayerToVillage(null), /官方玩家档案/);
+});
+
+test('searchAllianceMembers: searches across 13 clans by name/tag/clan+name with O->0 tolerance, relevance+donations ranking & directory fallback', () => {
+  const allianceLive = {
+    configured: true,
+    clans: {
+      '#2RUUUJ8JJ': {
+        tag: '#2RUUUJ8JJ',
+        name: '梦回大唐',
+        members: [
+          {
+            tag: '#QCLJJRU08',
+            name: '小白龙',
+            roleLabel: '副首领',
+            townHallLevel: 19,
+            donations: 4200,
+            donationsReceived: 1800,
+            trophies: 5400
+          },
+          {
+            tag: '#GIVE11',
+            name: 'give it up',
+            roleLabel: '成员',
+            townHallLevel: 19,
+            donations: 1844,
+            donationsReceived: 14104,
+            trophies: 783
+          }
+        ]
+      },
+      '#2RYPGJ90Y': {
+        tag: '#2RYPGJ90Y',
+        name: '龙炎',
+        members: [
+          {
+            tag: '#ALT002',
+            name: '小白龙',
+            roleLabel: '成员',
+            townHallLevel: 18,
+            donations: 6500,
+            donationsReceived: 2000,
+            trophies: 5100
+          },
+          {
+            tag: '#ALT003',
+            name: '小白龙小号',
+            roleLabel: '成员',
+            townHallLevel: 17,
+            donations: 9000,
+            donationsReceived: 500,
+            trophies: 4800
+          },
+          {
+            tag: '#ALT004',
+            name: '无敌小白龙',
+            roleLabel: '长老',
+            townHallLevel: 19,
+            donations: 9999,
+            donationsReceived: 1000,
+            trophies: 5500
+          }
+        ]
+      }
+    },
+    memberDirectory: {
+      '#QCLJJRU08': {
+        name: '小白龙',
+        clanTag: '#2RUUUJ8JJ',
+        clanName: '梦回大唐',
+        th: 19,
+        roleLabel: '副首领',
+        donations: 4200
+      },
+      '#DIRONLY9': {
+        name: '仅目录小白龙',
+        clanTag: '#2J9JYQG8L',
+        clanName: '圣翼',
+        th: 18,
+        roleLabel: '成员',
+        donations: 320
+      }
+    }
+  };
+
+  // 1. 跨多盟同名 + 多小号检索：精确昵称(按捐兵高优先) > 昵称前缀 > 昵称包含(含 memberDirectory 回退)
+  const byName = searchAllianceMembers(allianceLive, ' 小白龙 ');
+  assert.equal(byName.query, '小白龙');
+  assert.equal(byName.total, 5);
+  assert.deepEqual(
+    byName.matches.map((m) => `${m.tag}:${m.matchType}`),
+    [
+      '#ALT002:exact_name', // 捐兵 6500 > 4200
+      '#QCLJJRU08:exact_name',
+      '#ALT003:name_prefix',
+      '#ALT004:name_contains',
+      '#DIRONLY9:name_contains' // memberDirectory 回退补全
+    ]
+  );
+  assert.equal(byName.matches[1].clanName, '梦回大唐');
+  assert.equal(byName.matches[1].received, 1800);
+  assert.equal(byName.matches[1].trophies, 5400);
+  assert.equal(byName.matches[4].clanName, '圣翼');
+
+  // 2. 标签容错：无 #、小写、把数字 0 输成字母 O 均精确命中
+  const byTagWithO = searchAllianceMembers(allianceLive, 'qcljjruo8');
+  assert.equal(byTagWithO.total, 1);
+  assert.equal(byTagWithO.matches[0].tag, '#QCLJJRU08');
+  assert.equal(byTagWithO.matches[0].matchType, 'exact_tag');
+
+  const byHashTag = searchAllianceMembers(allianceLive, '#QCLJJRU08');
+  assert.equal(byHashTag.total, 1);
+  assert.equal(byHashTag.matches[0].matchType, 'exact_tag');
+
+  // 3. 大小写与忽略中间空格模糊匹配
+  const fuzzySpace = searchAllianceMembers(allianceLive, 'GIVEITUP');
+  assert.equal(fuzzySpace.total, 1);
+  assert.equal(fuzzySpace.matches[0].tag, '#GIVE11');
+  assert.equal(fuzzySpace.matches[0].matchType, 'exact_name');
+
+  // 4. 部落名 + 昵称联合匹配
+  const combo = searchAllianceMembers(allianceLive, '梦回 小白龙');
+  assert.equal(combo.total, 1);
+  assert.equal(combo.matches[0].tag, '#QCLJJRU08');
+  assert.equal(combo.matches[0].matchType, 'clan_and_name');
+
+  // 5. limit 截断与 total 保留全量计数
+  const limited = searchAllianceMembers(allianceLive, '小白龙', { limit: 2 });
+  assert.equal(limited.total, 5);
+  assert.equal(limited.matches.length, 2);
+
+  // 6. 空查询 / 空数据安全返回
+  assert.deepEqual(searchAllianceMembers(allianceLive, '   '), { query: '', total: 0, matches: [] });
+  assert.deepEqual(searchAllianceMembers(null, '小白龙'), { query: '小白龙', total: 0, matches: [] });
 });

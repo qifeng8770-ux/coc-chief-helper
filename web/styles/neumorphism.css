@@ -2188,6 +2188,10 @@ a {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.subtab-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .subtab-grid-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -4287,6 +4291,11 @@ a {
     gap: 8px;
   }
 
+  .subtab-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
   .subtab-grid-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
@@ -5132,19 +5141,26 @@ a {
   flex: 1;
 }
 
+.compact-summary-left > .pill {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .compact-summary-title {
   font-size: 13.5px;
   font-weight: 800;
   color: var(--text);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .compact-summary-meta {
   font-size: 12px;
   color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .compact-summary-arrow {
@@ -5182,4 +5198,527 @@ a {
   font-size: 12px;
   font-weight: 800;
   text-align: center;
+}
+
+/* ==================== 部落 4 栏单行精简 & 5 大官方 API 能力 ==================== */
+
+.clan-inner-seg-card {
+  padding: 7px 8px;
+  border-radius: 15px;
+}
+
+.clan-inner-seg-card .seg-switch {
+  padding: 4px;
+  gap: 5px;
+  border-radius: 13px;
+}
+
+.clan-inner-seg-card .seg-btn {
+  padding: 7px 4px;
+  font-size: 12.5px;
+}
+
+/* 13 盟总览可点击行 */
+.overview-clan-row {
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.overview-clan-row:hover td {
+  background: rgba(37, 99, 235, 0.055);
+}
+
+.overview-clan-row.is-selected td {
+  background: rgba(223, 142, 20, 0.085);
+}
+
+.overview-clan-row.is-selected td.col-sticky {
+  background: #F6EFE2;
+}
+
+.overview-vacancy-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--emerald-tint);
+  color: #047857;
+  font-size: 10.5px;
+  font-weight: 800;
+  margin-left: 4px;
+}
+
+/* 赛前敌我实力透视对比条 */
+.strength-compare-box {
+  padding: 11px 12px;
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.strength-compare-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.strength-compare-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.strength-compare-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.strength-metric-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.strength-metric-labels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.strength-metric-own {
+  color: #1D4ED8;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.strength-metric-name {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.strength-metric-opp {
+  color: #BE123C;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.strength-dual-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.16);
+}
+
+.strength-bar-left-track {
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(37, 99, 235, 0.12);
+  border-radius: 999px 0 0 999px;
+  overflow: hidden;
+}
+
+.strength-bar-right-track {
+  display: flex;
+  justify-content: flex-start;
+  background: rgba(225, 29, 72, 0.12);
+  border-radius: 0 999px 999px 0;
+  overflow: hidden;
+}
+
+.strength-bar-own-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3B82F6, #1D4ED8);
+  border-radius: 999px 0 0 999px;
+}
+
+.strength-bar-opp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #F43F5E, #BE123C);
+  border-radius: 0 999px 999px 0;
+}
+
+/* 友盟自己人醒目翡翠绿徽章 */
+.pill-ally-verified {
+  background: linear-gradient(135deg, #10B981, #059669);
+  color: #FFFFFF;
+  border: 1px solid rgba(5, 150, 105, 0.45);
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28);
+  font-weight: 800;
+}
+
+.risk-card.ally-verified {
+  border-left-color: #059669;
+  background: linear-gradient(145deg, #ECFEF5 0%, #DFF8EC 100%);
+}
+
+/* 我的村庄 · 免导 JSON 官方一键同步卡片 */
+.official-sync-card {
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  background: linear-gradient(145deg, #F4FBF8 0%, #E9F1FA 100%);
+}
+
+.official-sync-soft-tip {
+  padding: 10px 12px;
+  border-radius: 13px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.official-player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.official-player-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  min-width: 0;
+}
+
+.official-player-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.official-player-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.official-player-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.official-player-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.official-sync-btn {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.village-slim-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  max-width: 860px;
+}
+
+.compact-sub-details {
+  border-radius: 13px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.compact-sub-details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-soft);
+  user-select: none;
+}
+
+.compact-sub-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.compact-sub-details-body {
+  padding: 0 11px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.vault-paste-compact {
+  min-height: 68px;
+}
+
+.hero-pills-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.hero-pills-grid > .pill {
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
+  padding: 5px 4px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 640px) {
+  .hero-pills-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .clan-inner-seg-card {
+    padding: 5px;
+    border-radius: 13px;
+  }
+
+  .clan-inner-seg-card .seg-btn {
+    padding: 6px 2px;
+    font-size: 12px;
+  }
+
+  .strength-compare-box {
+    padding: 9px 10px;
+    gap: 7px;
+  }
+
+  .official-player-item {
+    padding: 7px 9px;
+  }
+}
+
+@media (max-width: 380px) {
+  .clan-inner-seg-card .seg-btn {
+    font-size: 11.5px;
+  }
+
+  .strength-metric-labels {
+    font-size: 10.5px;
+  }
+}
+
+/* ==================== 跨 13 盟玩家搜索 & 排查页候选联动 ==================== */
+
+.alliance-search-card {
+  padding: 8px 10px;
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alliance-search-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.alliance-search-row .search-wrap {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 11px;
+}
+
+.alliance-search-clear {
+  height: 36px;
+  padding: 0 11px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.alliance-search-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
+.alliance-search-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: min(46vh, 360px);
+  overflow-y: auto;
+}
+
+.alliance-member-item {
+  padding: 9px 11px;
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.alliance-member-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.alliance-member-id {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.alliance-member-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.alliance-member-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.alliance-member-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.alliance-member-act-btn {
+  height: 30px;
+  padding: 0 6px;
+  font-size: 11.5px;
+  font-weight: 750;
+  border-radius: 10px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* 排查页（查间谍 / 玩家 / 传奇）跨盟候选条 */
+.ally-suggest-box {
+  margin-top: 7px;
+  padding: 7px 8px;
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ally-suggest-head {
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
+.ally-suggest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ally-suggest-btn {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: var(--border-glow);
+  background: linear-gradient(145deg, #F7FAFE, #EAF0F8);
+  box-shadow: var(--shadow-out-sm);
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+  transition: transform 0.1s ease;
+}
+
+.ally-suggest-btn:hover {
+  border-color: rgba(37, 99, 235, 0.3);
+}
+
+.ally-suggest-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ally-suggest-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ally-suggest-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .alliance-search-card {
+    padding: 7px 8px;
+    border-radius: 14px;
+  }
+
+  .alliance-member-item {
+    padding: 8px 9px;
+  }
 }

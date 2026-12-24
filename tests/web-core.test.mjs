@@ -20,8 +20,14 @@ import {
 import {
   transformClanProfileAndMembers,
   transformCurrentWar,
-  transformRaidSeason
+  transformRaidSeason,
+  buildMemberDirectory,
+  updateHistorySnapshots,
+  computeInactiveRadar,
+  summarizeWarSideStrength,
+  buildWarStrengthCompare
 } from '../scripts/sync-alliance-live.mjs';
+import { compactOfficialPlayer } from '../scripts/sync-alliance-players.mjs';
 import { GLOBAL_ARMIES } from '../web/js/data/game-data.js';
 
 test('village-parser: accurately parses real TH19 JSON structure (900000xx equipment, 6 heroes, timers, weak defense)', () => {
@@ -550,4 +556,239 @@ test('sync-alliance-live: transformRaidSeason calculates remainingAttacks and es
   assert.equal(raid.members[1].remainingAttacks, 2);
 
   assert.equal(transformRaidSeason({ items: [] }), null);
+});
+
+test('sync-alliance-live: updateHistorySnapshots deduplicates same day and retains at most 10 UTC days', () => {
+  let history = null;
+  for (let day = 1; day <= 12; day += 1) {
+    const date = `2026-12-${String(day).padStart(2, '0')}`;
+    history = updateHistorySnapshots(
+      history,
+      {
+        '#2RUUUJ8JJ': {
+          tag: '#2RUUUJ8JJ',
+          members: [
+            { tag: '#P1', donations: day * 10, donationsReceived: day * 5, trophies: 5000 + day }
+          ]
+        }
+      },
+      date
+    );
+  }
+  assert.equal(history.days.length, 10);
+  assert.equal(history.days[0].date, '2026-12-03');
+  assert.equal(history.days[9].date, '2026-12-12');
+  assert.deepEqual(history.days[9].clans['#2RUUUJ8JJ']['#P1'], { d: 120, r: 60, t: 5012 });
+
+  // 同一日期重复写入应原地覆盖而不重复追加
+  const updatedSameDay = updateHistorySnapshots(
+    history,
+    {
+      '#2RUUUJ8JJ': {
+        tag: '#2RUUUJ8JJ',
+        members: [{ tag: '#P1', donations: 999, donationsReceived: 88, trophies: 5200 }]
+      }
+    },
+    '2026-12-12'
+  );
+  assert.equal(updatedSameDay.days.length, 10);
+  assert.deepEqual(updatedSameDay.days[9].clans['#2RUUUJ8JJ']['#P1'], { d: 999, r: 88, t: 5200 });
+});
+
+test('sync-alliance-live: computeInactiveRadar picks closest 7-day baseline and classifies suspect/watch/active', () => {
+  const historyDays = [
+    {
+      date: '2026-12-15',
+      clans: { '#C1': { '#S1': { d: 100, r: 50, t: 5000 }, '#A1': { d: 100, r: 50, t: 5000 } } }
+    },
+    {
+      date: '2026-12-17',
+      clans: {
+        '#C1': {
+          '#S1': { d: 100, r: 50, t: 5000 }, // 7天无变化且无突袭 -> suspect
+          '#S2': { d: 300, r: 200, t: 4800 }, // 换季重置归零且无突袭杯数未动 -> suspect
+          '#A1': { d: 100, r: 50, t: 5000 }, // 零捐零收但打了都城 -> active
+          '#A2': { d: 100, r: 50, t: 5000 } // 零捐零收但杯数变动 -> active
+        }
+      }
+    },
+    {
+      date: '2026-12-22',
+      clans: { '#C1': { '#S1': { d: 100, r: 50, t: 5000 } } }
+    },
+    {
+      date: '2026-12-24',
+      clans: { '#C1': { '#S1': { d: 100, r: 50, t: 5000 } } }
+    }
+  ];
+
+  const members = [
+    { tag: '#A1', name: '都城劳模', roleLabel: '成员', townHallLevel: 19, donations: 100, donationsReceived: 50, trophies: 5000 },
+    { tag: '#W1', name: '新来潜水', roleLabel: '成员', townHallLevel: 18, donations: 0, donationsReceived: 0, trophies: 4200 },
+    { tag: '#S1', name: '疑似死鱼甲', roleLabel: '成员', townHallLevel: 19, donations: 100, donationsReceived: 50, trophies: 5000 },
+    { tag: '#S2', name: '换季死鱼乙', roleLabel: '长老', townHallLevel: 18, donations: 0, donationsReceived: 0, trophies: 4800 },
+    { tag: '#A2', name: '打杯活跃', roleLabel: '成员', townHallLevel: 19, donations: 100, donationsReceived: 50, trophies: 5120 }
+  ];
+  const raidWeekend = {
+    members: [{ tag: '#A1', attacks: 6 }]
+  };
+
+  const radar = computeInactiveRadar(members, raidWeekend, historyDays, '#C1');
+  assert.equal(radar.compareDays, 7);
+  assert.equal(radar.compareDate, '2026-12-17');
+  assert.equal(radar.suspectCount, 2);
+  assert.equal(radar.watchCount, 1);
+  assert.equal(radar.rows.length, 5);
+  // 排序严格：suspect -> watch -> active
+  assert.deepEqual(
+    radar.rows.map((r) => r.status),
+    ['suspect', 'suspect', 'watch', 'active', 'active']
+  );
+  const s1 = radar.rows.find((r) => r.tag === '#S1');
+  assert.equal(s1.statusLabel, '疑似死鱼');
+  assert.equal(s1.deltaDonations, 0);
+  assert.equal(s1.deltaTrophies, 0);
+  assert.match(s1.reason, /近7天零捐零收零突袭且杯数未动/);
+
+  const w1 = radar.rows.find((r) => r.tag === '#W1');
+  assert.equal(w1.status, 'watch');
+  assert.equal(w1.compareDays, 0);
+  assert.equal(w1.deltaDonations, null);
+
+  // 不足 7 天历史时应自动取最早一天快照
+  const shortRadar = computeInactiveRadar(members, raidWeekend, historyDays.slice(2), '#C1');
+  assert.equal(shortRadar.compareDays, 2);
+  assert.equal(shortRadar.compareDate, '2026-12-22');
+});
+
+test('sync-alliance-live: summarizeWarSideStrength and buildWarStrengthCompare exclude builder heroes and compare sides accurately', () => {
+  const makePlayer = (th, heroSumEach, maxedEpics) => ({
+    townHallLevel: th,
+    heroes: [
+      { name: 'Barbarian King', level: heroSumEach, maxLevel: 100, village: 'home' },
+      { name: 'Archer Queen', level: heroSumEach, maxLevel: 100, village: 'home' },
+      { name: 'Grand Warden', level: 75, maxLevel: 75, village: 'home' },
+      { name: 'Royal Champion', level: 50, maxLevel: 50, village: 'home' },
+      { name: 'Battle Machine', level: 35, maxLevel: 35, village: 'builderBase' },
+      { name: 'Battle Copter', level: 35, maxLevel: 35, village: 'builderBase' }
+    ],
+    heroEquipment: [
+      { name: 'Eternal Tome', level: 18, maxLevel: 18, village: 'home' }, // 普通满级不计入满级史诗
+      { name: 'Fireball', level: 24, maxLevel: 27, village: 'home' }, // 未满级史诗不计入
+      ...Array.from({ length: maxedEpics }, (_, i) => ({
+        name: `Epic ${i}`,
+        level: 27,
+        maxLevel: 27,
+        village: 'home'
+      }))
+    ]
+  });
+
+  const ownDocs = [makePlayer(19, 100, 5), makePlayer(19, 95, 4), makePlayer(18, 90, 3)];
+  const oppDocs = [makePlayer(18, 85, 2), makePlayer(18, 80, 1), makePlayer(17, 75, 1)];
+
+  const ownSummary = summarizeWarSideStrength(ownDocs);
+  assert.equal(ownSummary.count, 3);
+  assert.equal(ownSummary.sampleSize, 3);
+  assert.equal(ownSummary.th19Count, 2);
+  assert.equal(ownSummary.th18Count, 1);
+  assert.equal(ownSummary.avgTh, 18.7);
+  // (325 + 315 + 305) / 3 = 315（已排除夜世界战机/直升机）
+  assert.equal(ownSummary.avgHeroSum, 315);
+  assert.equal(ownSummary.avgMaxedEpics, 4);
+
+  const cmpWin = buildWarStrengthCompare(ownDocs, oppDocs);
+  assert.equal(cmpWin.advantage, 'own');
+  assert.equal(cmpWin.diff.th19, 2);
+  assert.match(cmpWin.verdict, /我方 19 本多 2 座/);
+  assert.match(cmpWin.verdict, /优势局/);
+
+  const cmpLose = buildWarStrengthCompare(oppDocs, ownDocs);
+  assert.equal(cmpLose.advantage, 'opp');
+  assert.match(cmpLose.verdict, /对手 19 本多 2 座/);
+  assert.match(cmpLose.verdict, /硬仗/);
+
+  const cmpEven = buildWarStrengthCompare(ownDocs, ownDocs);
+  assert.equal(cmpEven.advantage, 'even');
+  assert.match(cmpEven.verdict, /势均力敌/);
+
+  const emptySummary = summarizeWarSideStrength([]);
+  assert.equal(emptySummary.sampleSize, 0);
+  assert.equal(emptySummary.avgHeroSum, 0);
+});
+
+test('sync-alliance-players: compactOfficialPlayer extracts home heroes, equipment, and zap/quake spell levels', () => {
+  const compact = compactOfficialPlayer(
+    {
+      tag: 'qcljjru08',
+      name: '小白龙只会守雪山门',
+      townHallLevel: 19,
+      expLevel: 268,
+      trophies: 5480,
+      bestTrophies: 6120,
+      warStars: 2350,
+      donations: 521,
+      donationsReceived: 400,
+      heroes: [
+        { name: 'Barbarian King', level: 100, maxLevel: 100, village: 'home' },
+        { name: 'Archer Queen', level: 100, maxLevel: 100, village: 'home' },
+        { name: 'Battle Machine', level: 35, maxLevel: 35, village: 'builderBase' }
+      ],
+      heroEquipment: [
+        { name: 'Electro Boots', level: 27, maxLevel: 27, village: 'home' },
+        { name: 'Fireball', level: 21, maxLevel: 27, village: 'home' }
+      ],
+      spells: [
+        { name: 'Lightning Spell', level: 14, maxLevel: 14, village: 'home' },
+        { name: 'Earthquake Spell', level: 8, maxLevel: 8, village: 'home' },
+        { name: 'Rage Spell', level: 6, maxLevel: 6, village: 'home' }
+      ]
+    },
+    { clanTag: '#2RUUUJ8JJ', clanName: '梦回大唐' }
+  );
+
+  assert.equal(compact.tag, '#QCLJJRU08');
+  assert.equal(compact.clanTag, '#2RUUUJ8JJ');
+  assert.equal(compact.clanName, '梦回大唐');
+  assert.equal(compact.th, 19);
+  assert.equal(compact.expLevel, 268);
+  assert.equal(compact.bestTrophies, 6120);
+  assert.equal(compact.warStars, 2350);
+  assert.equal(compact.heroes.length, 2);
+  assert.deepEqual(compact.heroes[0], { name: 'Barbarian King', level: 100, maxLevel: 100 });
+  assert.equal(compact.equipment.length, 2);
+  assert.deepEqual(compact.equipment[0], { name: 'Electro Boots', level: 27, maxLevel: 27 });
+  assert.deepEqual(compact.spells, { lightning: 14, earthquake: 8 });
+});
+
+test('alliance synced data: preserves 13/13 real clans with memberDirectory, inactiveRadar, history & players skeleton', () => {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const live = JSON.parse(fs.readFileSync(path.resolve(dir, '../web/data/alliance-live.json'), 'utf8'));
+  const history = JSON.parse(fs.readFileSync(path.resolve(dir, '../web/data/alliance-history.json'), 'utf8'));
+  const players = JSON.parse(fs.readFileSync(path.resolve(dir, '../web/data/alliance-players.json'), 'utf8'));
+
+  assert.equal(live.configured, true);
+  assert.equal(live.syncedCount, 13);
+  assert.equal(live.clanCount, 13);
+
+  const dirEntries = Object.keys(live.memberDirectory || {});
+  assert.ok(dirEntries.length >= 550, `Expected >=550 alliance members in memberDirectory, got ${dirEntries.length}`);
+  assert.equal(live.memberDirectory['#QCLJJRU08']?.clanTag, '#2RUUUJ8JJ');
+  assert.equal(live.memberDirectory['#QCLJJRU08']?.clanName, '梦回大唐');
+
+  // 与 buildMemberDirectory 纯函数结果保持一致
+  const rebuilt = buildMemberDirectory(live.clans);
+  assert.equal(Object.keys(rebuilt).length, dirEntries.length);
+
+  for (const [clanTag, clan] of Object.entries(live.clans)) {
+    assert.ok(clan.inactiveRadar, `Missing inactiveRadar on ${clanTag}`);
+    assert.equal(clan.inactiveRadar.rows.length, clan.members.length);
+  }
+
+  assert.ok(Array.isArray(history.days) && history.days.length >= 1 && history.days.length <= 10);
+  assert.equal(Object.keys(history.days[0].clans || {}).length, 13);
+
+  assert.equal(typeof players.configured, 'boolean');
+  assert.equal(typeof players.count, 'number');
+  assert.equal(typeof players.players, 'object');
 });
