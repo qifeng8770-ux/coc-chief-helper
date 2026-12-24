@@ -61,6 +61,35 @@ test('village-parser: accurately parses real TH19 JSON structure (900000xx equip
   assert.equal(parsed.spellLevels.earthquake, 8);
 });
 
+test('village-parser: parses pet/spell/siege/trap/guardian timers, decodes 4000109 Ruin Witch, and filters internal 90000062 placeholder', () => {
+  const customJson = JSON.stringify({
+    tag: '#GUCQCYLYV',
+    buildings: [{ data: 1000001, lvl: 19 }],
+    heroes: [{ data: 28000000, lvl: 47, timer: 69240 }],
+    pets: [{ data: 73000016, lvl: 7, timer: 120000 }],
+    units: [{ data: 4000109, lvl: 3, timer: 302400 }],
+    spells: [{ data: 26000098, lvl: 4, timer: 180000 }],
+    siege_machines: [{ data: 4000188, lvl: 2, timer: 240000 }],
+    traps: [{ data: 12000006, lvl: 5, timer: 50000 }],
+    guardians: [{ data: 107000008, lvl: 5, timer: 90000 }],
+    equipment: [
+      { data: 90000062, lvl: 1 },
+      { data: 90000063, lvl: 2 }
+    ]
+  });
+  const parsed = parseVillageExportJson(customJson);
+  const names = parsed.activeUpgrades.map((u) => u.name);
+  assert.ok(names.includes('战宠 · 喷嚏精'));
+  assert.ok(names.includes('实验室 · 遗迹女巫'));
+  assert.ok(names.includes('实验室 · 复活法术'));
+  assert.ok(names.includes('实验室 · 天穹战车'));
+  assert.ok(names.includes('陷阱 · 搜空地雷'));
+  assert.ok(names.includes('守护者 · 伐木守卫'));
+  assert.ok(parsed.activeUpgrades.some((u) => u.kind === 'pet' && u.fromLevel === 7 && u.toLevel === 8));
+  assert.ok(!parsed.unknownNewEquipments.some((e) => e.id === 90000062));
+  assert.ok(parsed.unknownNewEquipments.some((e) => e.id === 90000063 && e.level === 2));
+});
+
 test('village-parser: rejects malformed JSON cleanly', () => {
   assert.throws(() => parseVillageExportJson('{broken json'), /JSON 格式无效/);
 });

@@ -4,32 +4,32 @@ import {
   FALLBACK_LAYOUTS,
   GLOBAL_ARMIES,
   ALL_EQUIPMENT_ID_MAP
-} from './data/game-data.js?v=20261224-11';
-import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-11';
+} from './data/game-data.js?v=20261224-12';
+import { getTroopIcon, getSpellIcon } from './data/unit-icons.js?v=20261224-12';
 import {
   getHeroIcon,
   getEquipmentIcon,
   uiIcon
-} from './data/game-icons.js?v=20261224-11';
+} from './data/game-icons.js?v=20261224-12';
 import {
   SAMPLE_EXPORT_JSON,
   formatSeconds,
   parseVillageExportJson,
   parseOfficialPlayerToVillage
-} from './core/village-parser.js?v=20261224-11';
+} from './core/village-parser.js?v=20261224-12';
 import {
   BUILDINGS,
   LIGHTNING_DAMAGE,
   EARTHQUAKE_PERCENT,
   applyDynamicGameStats,
   calculatePlan
-} from './core/zap-quake.js?v=20261224-11';
+} from './core/zap-quake.js?v=20261224-12';
 import {
   STAGE_OPTIONS,
   PLAYSTYLE_OPTIONS,
   getUpgradeAdvice
-} from './core/upgrade-advisor.js?v=20261224-11';
-import { parseShareLink } from './core/link-parser.js?v=20261224-11';
+} from './core/upgrade-advisor.js?v=20261224-12';
+import { parseShareLink } from './core/link-parser.js?v=20261224-12';
 import {
   FIREBALL_DAMAGE,
   GIANT_ARROW_DAMAGE,
@@ -41,7 +41,7 @@ import {
   calcOreUpgradeCost,
   calcHammerVsPotion,
   summarizeVillageTimers
-} from './core/coc-calculators.js?v=20261224-11';
+} from './core/coc-calculators.js?v=20261224-12';
 import {
   BLACKLIST_CATEGORIES,
   normalizeTag,
@@ -78,8 +78,8 @@ import {
   formatAllianceRecruitText,
   formatInactiveRadarText,
   searchAllianceMembers
-} from './core/clan-intel.js?v=20261224-11';
-import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-11';
+} from './core/clan-intel.js?v=20261224-12';
+import { downloadWarReportXlsx } from './core/xlsx-exporter.js?v=20261224-12';
 import {
   computeVillageProgress8D,
   createGrowthSnapshot,
@@ -87,12 +87,12 @@ import {
   extractCareerHighlights,
   evaluateHonorBadges,
   generateChiefTitle
-} from './core/personal-honors.js?v=20261224-11';
+} from './core/personal-honors.js?v=20261224-12';
 import {
   buildPosterViewModel,
   renderHonorPosterToDataUrl,
   downloadPosterPng
-} from './core/honor-poster.js?v=20261224-11';
+} from './core/honor-poster.js?v=20261224-12';
 import {
   isCloudSyncConfigured,
   signUpWithEmailPassword,
@@ -104,7 +104,7 @@ import {
   pushGrowthSnapshot,
   fetchGrowthSnapshots,
   mergeLocalAndCloudState
-} from './core/cloud-sync.js?v=20261224-11';
+} from './core/cloud-sync.js?v=20261224-12';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -304,18 +304,26 @@ function renderEquipmentIconWall(profile) {
   const p = profile || {};
   const ready = Array.isArray(p.readyEpics) ? p.readyEpics : [];
   const low = Array.isArray(p.lowLevelEpics) ? p.lowLevelEpics : [];
-  const mythic = Array.isArray(p.unknownNewEquipments) ? p.unknownNewEquipments : [];
+  const mythic = (Array.isArray(p.unknownNewEquipments) ? p.unknownNewEquipments : []).filter(
+    (e) => Number(e?.id) !== 90000062 && !String(e?.label || '').includes('#90000062')
+  );
   const hasSyncedData = ready.length > 0 || low.length > 0 || mythic.length > 0;
 
   let tiles = [];
   if (hasSyncedData) {
     tiles = [
-      ...mythic.map((e) => ({
-        obj: e,
-        label: e.label || '神话装备',
-        level: toSafeInt(e.level, 0, 50, 0),
-        kind: 'mythic'
-      })),
+      ...mythic.map((e) => {
+        const lbl = e.label || '神话装备';
+        const isRealMythic =
+          Number(e.id) === 90000063 || /神话|暴雪战斧|暴风雪战斧|blizzard axe/i.test(lbl);
+        const lv = toSafeInt(e.level, 0, 50, 0);
+        return {
+          obj: e,
+          label: lbl,
+          level: lv,
+          kind: isRealMythic ? 'mythic' : lv >= 18 ? 'ready' : 'dim'
+        };
+      }),
       ...ready.map((e) => ({
         obj: e,
         label: e.label || e.key || '史诗装备',
@@ -414,7 +422,7 @@ const VALID_STAGES = new Set(STAGE_OPTIONS.map((s) => s.key));
 const VALID_PLAYSTYLES = new Set(PLAYSTYLE_OPTIONS.map((p) => p.key));
 const VALID_VILLAGES = new Set(['home', 'builder', 'capital']);
 const VALID_LINK_KINDS = new Set(['layout', 'army']);
-const VALID_UPGRADE_KINDS = new Set(['building', 'hero', 'lab']);
+const VALID_UPGRADE_KINDS = new Set(['building', 'hero', 'lab', 'pet', 'trap', 'guardian']);
 const VALID_WARPLAN_STATUS = new Set(['pending', 'tripled', 'cleanup']);
 
 function toSafeInt(val, min = 0, max = Number.MAX_SAFE_INTEGER, fallback = min) {
@@ -721,16 +729,19 @@ function sanitizeProfilePayload(raw, base = null) {
         .filter((e) => e && typeof e === 'object' && !Array.isArray(e))
         .map((e) => {
           const label = toSafeString(e.label || e.name, 80);
-          if (!label) return null;
+          const id = toSafeInt(e.id, 0, 999999999, 0);
+          if (!label || id === 90000062 || label.includes('#90000062')) return null;
           return {
-            id: toSafeInt(e.id, 0, 999999999, 0),
+            id,
             label,
             level: toSafeInt(e.level, 0, 50, 0)
           };
         })
         .filter(Boolean)
     : Array.isArray(fallback.unknownNewEquipments)
-      ? fallback.unknownNewEquipments
+      ? fallback.unknownNewEquipments.filter(
+          (e) => Number(e?.id) !== 90000062 && !String(e?.label || '').includes('#90000062')
+        )
       : [];
 
   const fallbackTh = toSafeInt(fallback.townHall, 1, 19, 19);
@@ -6805,7 +6816,11 @@ function renderVillageProfileContent() {
 
   const readyEpicsCount = Array.isArray(p.readyEpics) ? p.readyEpics.length : 0;
   const lowEpicsCount = Array.isArray(p.lowLevelEpics) ? p.lowLevelEpics.length : 0;
-  const newEpicsCount = Array.isArray(p.unknownNewEquipments) ? p.unknownNewEquipments.length : 0;
+  const newEpicsCount = (Array.isArray(p.unknownNewEquipments) ? p.unknownNewEquipments : []).filter(
+    (e) =>
+      Number(e?.id) === 90000063 ||
+      /神话|暴雪战斧|暴风雪战斧|blizzard axe/i.test(String(e?.label || ''))
+  ).length;
   const activeUpgradeCount = liveUpgrades.filter((u) => u.liveRem > 0).length;
   const isOfficialNoTimers = p.source === 'official_api' && liveUpgrades.length === 0;
 

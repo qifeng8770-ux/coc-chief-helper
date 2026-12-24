@@ -13,10 +13,14 @@ import {
   HERO_CATALOG,
   BUILDING_NAME_MAP,
   UNIT_NAME_MAP,
+  SPELL_NAME_MAP,
+  PET_NAME_MAP,
+  TRAP_NAME_MAP,
+  GUARDIAN_NAME_MAP,
   HERO_EQUIPMENTS,
   ALL_EQUIPMENT_ID_MAP,
   KEY_DEFENSES
-} from '../data/game-data.js?v=20261224-11';
+} from '../data/game-data.js?v=20261224-12';
 
 const TOWN_HALL_DATA_ID = 1000001;
 const WALL_DATA_ID = 1000010;
@@ -26,6 +30,8 @@ const LIGHTNING_SPELL_ID = 26000000;
 const EARTHQUAKE_SPELL_ID = 26000010;
 const EPIC_USABLE_MIN_LEVEL = 18; // 18~19本实战史诗装备低于18级默认视为“暂未成型”
 const MYTHIC_EQUIPMENT_IDS = new Set([90000063]);
+// 游戏 JSON 导出中自带的内部占位条目（非真实英雄装备，官方 API 亦不返回）
+const IGNORED_INTERNAL_EQUIPMENT_IDS = new Set([90000062]);
 
 const TH_HERO_MAX_SUM = {
   7: 10,
@@ -313,8 +319,11 @@ export function parseVillageExportJson(rawText) {
   const buildings = Array.isArray(data.buildings) ? data.buildings : [];
   const heroesRaw = Array.isArray(data.heroes) ? data.heroes : [];
   const unitsRaw = Array.isArray(data.units) ? data.units : [];
+  const siegeRaw = Array.isArray(data.siege_machines) ? data.siege_machines : [];
   const spellsRaw = Array.isArray(data.spells) ? data.spells : [];
   const petsRaw = Array.isArray(data.pets) ? data.pets : [];
+  const trapsRaw = Array.isArray(data.traps) ? data.traps : [];
+  const guardiansRaw = Array.isArray(data.guardians) ? data.guardians : [];
   const buildings2Raw = Array.isArray(data.buildings2) ? data.buildings2 : [];
   const units2Raw = Array.isArray(data.units2) ? data.units2 : [];
   const heroes2Raw = Array.isArray(data.heroes2) ? data.heroes2 : [];
@@ -346,7 +355,7 @@ export function parseVillageExportJson(rawText) {
 
   const upgradingHeroes = heroes.filter((h) => h.upgrading);
 
-  // 3. 实时升级队列（建筑 + 英雄 + 实验室）
+  // 3. 实时升级队列（建筑 + 英雄 + 战宠 + 实验室兵种/法术/攻城 + 陷阱 + 守护者）
   const activeUpgrades = [];
   for (const b of buildings) {
     if (Number(b.timer || 0) > 0) {
@@ -363,15 +372,30 @@ export function parseVillageExportJson(rawText) {
     }
   }
   for (const h of upgradingHeroes) {
+    const rawH = heroesRaw.find((x) => Number(x.data) === h.id);
     activeUpgrades.push({
       kind: 'hero',
       name: h.name,
       fromLevel: h.level,
       toLevel: h.level + 1,
-      timerSec: Number(heroesRaw.find((x) => Number(x.data) === h.id)?.timer || 0),
+      timerSec: Number(rawH?.timer || 0),
       timerText: h.timerText,
-      boosted: false
+      boosted: Boolean(rawH?.helper_timer || rawH?.helper_recurrent)
     });
+  }
+  for (const pet of petsRaw) {
+    if (Number(pet.timer || 0) > 0) {
+      const id = Number(pet.data);
+      activeUpgrades.push({
+        kind: 'pet',
+        name: `战宠 · ${PET_NAME_MAP[id] || `战宠 #${id}`}`,
+        fromLevel: Number(pet.lvl || 0),
+        toLevel: Number(pet.lvl || 0) + 1,
+        timerSec: Number(pet.timer),
+        timerText: formatSeconds(pet.timer),
+        boosted: Boolean(pet.helper_timer || pet.helper_recurrent)
+      });
+    }
   }
   for (const u of unitsRaw) {
     if (Number(u.timer || 0) > 0) {
@@ -383,7 +407,63 @@ export function parseVillageExportJson(rawText) {
         toLevel: Number(u.lvl || 0) + 1,
         timerSec: Number(u.timer),
         timerText: formatSeconds(u.timer),
-        boosted: false
+        boosted: Boolean(u.helper_timer || u.helper_recurrent)
+      });
+    }
+  }
+  for (const s of spellsRaw) {
+    if (Number(s.timer || 0) > 0) {
+      const id = Number(s.data);
+      activeUpgrades.push({
+        kind: 'lab',
+        name: `实验室 · ${SPELL_NAME_MAP[id] || `法术 #${id}`}`,
+        fromLevel: Number(s.lvl || 0),
+        toLevel: Number(s.lvl || 0) + 1,
+        timerSec: Number(s.timer),
+        timerText: formatSeconds(s.timer),
+        boosted: Boolean(s.helper_timer || s.helper_recurrent)
+      });
+    }
+  }
+  for (const sm of siegeRaw) {
+    if (Number(sm.timer || 0) > 0) {
+      const id = Number(sm.data);
+      activeUpgrades.push({
+        kind: 'lab',
+        name: `实验室 · ${UNIT_NAME_MAP[id] || `攻城机器 #${id}`}`,
+        fromLevel: Number(sm.lvl || 0),
+        toLevel: Number(sm.lvl || 0) + 1,
+        timerSec: Number(sm.timer),
+        timerText: formatSeconds(sm.timer),
+        boosted: Boolean(sm.helper_timer || sm.helper_recurrent)
+      });
+    }
+  }
+  for (const tr of trapsRaw) {
+    if (Number(tr.timer || 0) > 0) {
+      const id = Number(tr.data);
+      activeUpgrades.push({
+        kind: 'trap',
+        name: `陷阱 · ${TRAP_NAME_MAP[id] || `陷阱 #${id}`}`,
+        fromLevel: Number(tr.lvl || 0),
+        toLevel: Number(tr.lvl || 0) + 1,
+        timerSec: Number(tr.timer),
+        timerText: formatSeconds(tr.timer),
+        boosted: Boolean(tr.helper_timer || tr.helper_recurrent)
+      });
+    }
+  }
+  for (const g of guardiansRaw) {
+    if (Number(g.timer || 0) > 0) {
+      const id = Number(g.data);
+      activeUpgrades.push({
+        kind: 'guardian',
+        name: `守护者 · ${GUARDIAN_NAME_MAP[id] || `守护者 #${id}`}`,
+        fromLevel: Number(g.lvl || 0),
+        toLevel: Number(g.lvl || 0) + 1,
+        timerSec: Number(g.timer),
+        timerText: formatSeconds(g.timer),
+        boosted: Boolean(g.helper_timer || g.helper_recurrent)
       });
     }
   }
@@ -411,12 +491,15 @@ export function parseVillageExportJson(rawText) {
     }
   }
 
-  // 检测神话/传奇装备（如 90000063 暴风雪战斧）及超出已知目录的新版本装备 ID
+  // 检测神话/传奇装备（如 90000063 暴风雪战斧）及超出已知目录的新版本装备 ID（忽略内部占位符如 90000062）
   const unknownNewEquipments = [];
   for (const [id, lv] of equipLevelById.entries()) {
+    if (IGNORED_INTERNAL_EQUIPMENT_IDS.has(id)) continue;
     const meta = ALL_EQUIPMENT_ID_MAP[id];
     if (!meta) {
-      unknownNewEquipments.push({ id, level: lv, label: `新版本装备 #${id}` });
+      if (lv > 1) {
+        unknownNewEquipments.push({ id, level: lv, label: `新版本装备 #${id}` });
+      }
     } else if (lv > 0 && (MYTHIC_EQUIPMENT_IDS.has(id) || meta.rarity === 'legendary' || meta.rarity === 'mythic')) {
       unknownNewEquipments.push({ id, level: lv, label: `${meta.hero} · ${meta.name}（神话）` });
     }

@@ -5,7 +5,7 @@
  * - downloadPosterPng: 兼容桌面与移动端浏览器的一键 PNG 下载
  */
 
-import { getHeroIcon, getEquipmentIcon } from '../data/game-icons.js?v=20261224-11';
+import { getHeroIcon, getEquipmentIcon } from '../data/game-icons.js?v=20261224-12';
 
 const CANONICAL_HERO_SLOTS = [
   { key: 'bk', id: 28000000, name: '野蛮人之王', short: '蛮王' },
