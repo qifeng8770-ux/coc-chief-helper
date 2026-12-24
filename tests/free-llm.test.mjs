@@ -932,3 +932,33 @@ test('codex regressions: malformed JSON objects never crash/pollute cache, leadi
   assert.equal(resBattle.warTips['#C1'].warStartTime, '20261225T010000.000Z');
   assert.equal(resBattle.warTips['#C1'].preparationStartTime, '20261224T010000.000Z');
 });
+
+test('free-llm: createBudgetedLlmClient remembers sticky winning model & endpoint to skip repeated fallbacks', async () => {
+  const visited = [];
+  const mockFetch = async (url) => {
+    visited.push(url);
+    if (url.includes('gemini-3.8-flash')) {
+      return makeErrorResponse(404, 'Not found');
+    }
+    return makeGeminiSuccessResponse({ ok: true });
+  };
+
+  const client = createBudgetedLlmClient({
+    apiKey: 'AIzaStickyKey',
+    maxCallsPerRun: 3,
+    fetchImpl: mockFetch,
+    retryDelays: [0]
+  });
+
+  const r1 = await client.generateJson({ userPrompt: '1' });
+  const r2 = await client.generateJson({ userPrompt: '2' });
+  const r3 = await client.generateJson({ userPrompt: '3' });
+
+  assert.deepEqual(r1, { ok: true });
+  assert.deepEqual(r2, { ok: true });
+  assert.deepEqual(r3, { ok: true });
+  // 第1次试 3.8(404) -> 3.5-lite(200) 共2次；第2/3次直接命中 3.5-lite 各1次，总计 4 次 HTTP
+  assert.equal(visited.length, 4);
+  assert.equal(client.getStats().httpRequestsUsed, 4);
+  assert.equal(client.getStats().lastModel, 'gemini-3.5-flash-lite');
+});

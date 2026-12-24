@@ -525,12 +525,14 @@ export function createBudgetedLlmClient({
   const httpBudget = Number.isFinite(Number(maxHttpRequestsPerRun))
     ? Math.max(0, Number(maxHttpRequestsPerRun))
     : budget > 0
-      ? Math.max(budget * 2, budget)
+      ? Math.max(budget + 6, budget * 2)
       : 0;
 
   let callsUsed = 0;
   let httpRequestsUsed = 0;
   let lastModel = '';
+  let stickyModel = '';
+  let stickyBaseUrl = '';
   let lastReason = configured ? '' : 'unconfigured';
   const errors = [];
 
@@ -566,8 +568,8 @@ export function createBudgetedLlmClient({
     try {
       const res = await callGeminiJson({
         apiKey: trimmedKey,
-        baseUrl,
-        model,
+        baseUrl: stickyBaseUrl || baseUrl,
+        model: stickyModel || model,
         fallbackModels,
         systemPrompt,
         userPrompt,
@@ -580,6 +582,8 @@ export function createBudgetedLlmClient({
       });
       if (res.ok) {
         lastModel = res.model || lastModel;
+        if (res.model) stickyModel = res.model;
+        if (res.baseUrl) stickyBaseUrl = res.baseUrl;
         lastReason = '';
         return res.data;
       }
