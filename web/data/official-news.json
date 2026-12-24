@@ -24,17 +24,17 @@
     },
     {
       "id": "ev_yt_dCxpxx_Yj5M",
-      "title": "Here's how to make the most of the Craft Event and unlock the Blizzard Axe! 🥶",
-      "summary": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
-      "tag": "限时活动",
-      "tone": "elixir",
+      "title": "如何玩转工坊活动解锁暴雪战斧",
+      "summary": "参与全新工坊活动，赢取专属奖励。",
+      "tag": "限时福利",
+      "tone": "emerald",
       "publishDate": "2026-12-12",
       "url": "https://www.youtube.com/shorts/dCxpxx_Yj5M"
     },
     {
       "id": "ev_yt_jFNgXoW4ul4",
-      "title": "The new Craft Event is here! Watch the latest Clash On to find out how to forge the Blizzard Axe. 🥶",
-      "summary": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "title": "全新打造活动开启，获取暴风雪战斧",
+      "summary": "全新打造活动现已上线，看官方视频了解获取方法。",
       "tag": "限时活动",
       "tone": "elixir",
       "publishDate": "2026-12-10",
@@ -42,10 +42,10 @@
     },
     {
       "id": "ev_yt_lUkN5dXWOuo",
-      "title": "The new Craft Event is here! Gather your materials and forge your own Legendary Equipment.",
-      "summary": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
-      "tag": "限时活动",
-      "tone": "elixir",
+      "title": "全新锻造活动上线：打造你的专属英雄装备",
+      "summary": "全新锻造活动现已开启，收集材料打造传奇英雄装备。",
+      "tag": "限时福利",
+      "tone": "emerald",
       "publishDate": "2026-12-10",
       "url": "https://www.youtube.com/shorts/lUkN5dXWOuo"
     },
@@ -141,7 +141,14 @@
       "tone": "elixir",
       "publishDate": "2026-12-12",
       "thumbnail": "./assets/news/yt_dCxpxx_Yj5M.jpg",
-      "url": "https://www.youtube.com/shorts/dCxpxx_Yj5M"
+      "url": "https://www.youtube.com/shorts/dCxpxx_Yj5M",
+      "aiTitleZh": "如何玩转工坊活动解锁暴雪战斧",
+      "aiBullets": [
+        "参与全新工坊活动，赢取专属奖励。",
+        "看官方视频掌握技巧，高效解锁暴雪战斧。"
+      ],
+      "aiImpactTag": "白嫖福利",
+      "aiUpdatedAt": "2026-12-24T08:16:23.658Z"
     },
     {
       "id": "yt_-GXuAzjICLY",
@@ -152,7 +159,14 @@
       "tone": "sapphire",
       "publishDate": "2026-12-11",
       "thumbnail": "./assets/news/yt_-GXuAzjICLY.jpg",
-      "url": "https://www.youtube.com/shorts/-GXuAzjICLY"
+      "url": "https://www.youtube.com/shorts/-GXuAzjICLY",
+      "aiTitleZh": "暗黑树林女王皮肤曝光",
+      "aiBullets": [
+        "官方公布了全新的暗黑树林女王英雄皮肤短片。",
+        "玩家可前往官方YouTube频道观看完整视频。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2026-12-24T08:16:23.658Z"
     },
     {
       "id": "yt_jFNgXoW4ul4",
@@ -163,7 +177,14 @@
       "tone": "elixir",
       "publishDate": "2026-12-10",
       "thumbnail": "./assets/news/yt_jFNgXoW4ul4.jpg",
-      "url": "https://www.youtube.com/shorts/jFNgXoW4ul4"
+      "url": "https://www.youtube.com/shorts/jFNgXoW4ul4",
+      "aiTitleZh": "全新打造活动开启，获取暴风雪战斧",
+      "aiBullets": [
+        "全新打造活动现已上线，看官方视频了解获取方法。",
+        "参与活动即可动手锻造暴风雪战斧。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2026-12-24T08:16:23.658Z"
     },
     {
       "id": "yt_lUkN5dXWOuo",
@@ -174,7 +195,14 @@
       "tone": "elixir",
       "publishDate": "2026-12-10",
       "thumbnail": "./assets/news/yt_lUkN5dXWOuo.jpg",
-      "url": "https://www.youtube.com/shorts/lUkN5dXWOuo"
+      "url": "https://www.youtube.com/shorts/lUkN5dXWOuo",
+      "aiTitleZh": "全新锻造活动上线：打造你的专属英雄装备",
+      "aiBullets": [
+        "全新锻造活动现已开启，收集材料打造传奇英雄装备。",
+        "参与活动获取专属打造奖励，提升战力。"
+      ],
+      "aiImpactTag": "白嫖福利",
+      "aiUpdatedAt": "2026-12-24T08:16:23.658Z"
     },
     {
       "id": "5adz7nRLbdtVgBku5Bqjo",
