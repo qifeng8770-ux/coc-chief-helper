@@ -11,9 +11,10 @@ import {
   createGrowthSnapshot,
   diffGrowthSnapshots,
   extractCareerHighlights,
+  mergePartialHighlightsWithPrev,
   evaluateHonorBadges,
   generateChiefTitle
-} from '../web/js/core/personal-honors.js?v=20261224-20';
+} from '../web/js/core/personal-honors.js?v=20261225-4';
 
 const EXPECTED_8D_KEYS = [
   'heroes',
@@ -440,4 +441,76 @@ test('evaluateHonorBadges & generateChiefTitle: enforces exact unlock boundaries
   assert.ok(fallbackTitle.title.length > 0);
   assert.ok(fallbackTitle.subtitle.length > 0);
   assert.ok(['mythic', 'gold', 'purple', 'emerald'].includes(fallbackTitle.tone));
+});
+
+test('mergePartialHighlightsWithPrev: preserves real milestone IDs on partial failure and respects newer official clan/trophies', () => {
+  const prevComplete = extractCareerHighlights({
+    playerTag: '#QCLJJRU08',
+    warHits: [
+      { stars: 3, destruction: 100, duration: 88, defender_townhall: 19, war_end: '2026-12-20T12:00:00Z', opponent_name: 'OppA' },
+      { stars: 3, destruction: 100, duration: 112, defender_townhall: 19, war_end: '2026-12-21T12:00:00Z', opponent_name: 'OppB' },
+      { stars: 3, destruction: 100, duration: 105, defender_townhall: 19, war_end: '2026-12-22T12:00:00Z', opponent_name: 'OppC' },
+      { stars: 3, destruction: 100, duration: 100, defender_townhall: 19, war_end: '2026-12-23T12:00:00Z', opponent_name: 'OppD' },
+      { stars: 3, destruction: 100, duration: 96, defender_townhall: 19, war_end: '2026-12-24T12:00:00Z', opponent_name: 'OppE' }
+    ],
+    joinLeave: [
+      { type: 'join', clan_tag: '#2U90Y9R29', clan_name: '云之巅', time: '2025-01-01T00:00:00Z' }
+    ],
+    legendHistory: [
+      { season_id: '2026-11', trophies: 5850, rank: 12345 }
+    ],
+    officialPlayer: { tag: '#QCLJJRU08', clanTag: '#2U90Y9R29', clanName: '云之巅', warStars: 2200, bestTrophies: 5850 },
+    ownClanTag: '#2U90Y9R29'
+  });
+
+  // 场景 A：warHits 接口失败，必须保留旧战绩字段与真实 ID 的 3 个战绩里程碑
+  const freshWarFailed = extractCareerHighlights({
+    playerTag: '#QCLJJRU08',
+    warHits: [],
+    joinLeave: [{ type: 'join', clan_tag: '#2U90Y9R29', clan_name: '云之巅', time: '2025-01-01T00:00:00Z' }],
+    legendHistory: [{ season_id: '2026-11', trophies: 5850, rank: 12345 }],
+    officialPlayer: { tag: '#QCLJJRU08', clanTag: '#2U90Y9R29', clanName: '云之巅', warStars: 2210, bestTrophies: 5850 },
+    ownClanTag: '#2U90Y9R29'
+  });
+  const mergedA = mergePartialHighlightsWithPrev(freshWarFailed, prevComplete, { warFailed: true });
+  assert.equal(mergedA.totalAttacks, 5);
+  assert.equal(mergedA.fastestTripleSec, 88);
+  assert.equal(mergedA.maxTripleStreak, 5);
+  const idsA = mergedA.autoMilestones.map((m) => m.id);
+  assert.ok(idsA.includes('ms_fastest_triple'));
+  assert.ok(idsA.includes('ms_triple_streak'));
+  assert.ok(idsA.includes('ms_triple_rate'));
+
+  // 场景 B：joinLeave 接口失败且玩家未换部落，保留 ms_clan_tenure；若已换部落，采用新部落且不沿用旧坚守天数
+  const freshJlSameClan = extractCareerHighlights({
+    playerTag: '#QCLJJRU08',
+    warHits: [],
+    joinLeave: [],
+    legendHistory: [],
+    officialPlayer: { tag: '#QCLJJRU08', clanTag: '#2U90Y9R29', clanName: '云之巅', warStars: 2210, bestTrophies: 5900 }
+  });
+  const mergedSameClan = mergePartialHighlightsWithPrev(freshJlSameClan, prevComplete, {
+    warFailed: true,
+    jlFailed: true,
+    legendFailed: true
+  });
+  assert.equal(mergedSameClan.currentClanTag, '#2U90Y9R29');
+  assert.ok(mergedSameClan.currentClanDays > 0);
+  assert.equal(mergedSameClan.bestLegendTrophies, 5900); // 取新旧较大值，不盖掉官方更高杯数
+  assert.equal(mergedSameClan.bestLegendRank, 12345);
+  assert.ok(mergedSameClan.autoMilestones.some((m) => m.id === 'ms_clan_tenure'));
+  assert.ok(mergedSameClan.autoMilestones.some((m) => m.id === 'ms_legend_peak'));
+
+  const freshJlNewClan = extractCareerHighlights({
+    playerTag: '#QCLJJRU08',
+    warHits: [],
+    joinLeave: [],
+    legendHistory: [],
+    officialPlayer: { tag: '#QCLJJRU08', clanTag: '#NEWCLAN99', clanName: '新部落', warStars: 2210, bestTrophies: 5850 }
+  });
+  const mergedNewClan = mergePartialHighlightsWithPrev(freshJlNewClan, prevComplete, { jlFailed: true });
+  assert.equal(mergedNewClan.currentClanTag, '#NEWCLAN99');
+  assert.equal(mergedNewClan.currentClanName, '新部落');
+  assert.equal(mergedNewClan.currentClanDays, 0);
+  assert.equal(mergedNewClan.autoMilestones.some((m) => m.id === 'ms_clan_tenure'), false);
 });

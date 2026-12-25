@@ -626,14 +626,29 @@ function mergeGrowthSnapshots(localArr, cloudArr, limit) {
     .map((entry) => entry.item);
 }
 
-function sanitizeHonorsCacheEntry(rawTag, entry) {
+const HONORS_FUTURE_SKEW_MS = 5 * 60 * 1000;
+
+function sanitizePositiveOptionalInt(v, min = 1, max = 10000000) {
+  if (v === null || v === undefined || v === '' || typeof v === 'boolean' || typeof v === 'object') {
+    return null;
+  }
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < min) return null;
+  return Math.min(max, Math.floor(n));
+}
+
+function sanitizeHonorsCacheEntry(rawTag, entry, nowMs = Date.now()) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
   const highlights = entry.highlights;
   if (!highlights || typeof highlights !== 'object' || Array.isArray(highlights)) return null;
   const normTag = normalizeTagFilter(rawTag || highlights.playerTag || '');
   if (!normTag) return null;
-  const fetchedAt = toTimestampMs(entry.fetchedAt);
+  let fetchedAt = toTimestampMs(entry.fetchedAt);
   if (fetchedAt <= 0) return null;
+  const safeNow = Number.isFinite(Number(nowMs)) && Number(nowMs) > 0 ? Number(nowMs) : Date.now();
+  if (fetchedAt > safeNow + HONORS_FUTURE_SKEW_MS) {
+    fetchedAt = safeNow;
+  }
 
   const rawMilestones = Array.isArray(highlights.autoMilestones) ? highlights.autoMilestones : [];
   const autoMilestones = rawMilestones
@@ -645,7 +660,7 @@ function sanitizeHonorsCacheEntry(rawTag, entry) {
       icon: String(m.icon || '').trim().slice(0, 12),
       title: String(m.title || '').trim().slice(0, 100),
       detail: String(m.detail || '').trim().slice(0, 180),
-      tone: String(m.tone || 'gold').trim().slice(0, 20)
+      tone: String(m.tone || 'gold').trim().slice(0, 20) || 'gold'
     }))
     .filter((m) => m.title);
 
@@ -658,45 +673,76 @@ function sanitizeHonorsCacheEntry(rawTag, entry) {
   return {
     tag: normTag,
     fetchedAt,
+    ...(entry.partial === true ? { partial: true } : {}),
     highlights: {
       playerTag: normTag,
       totalAttacks: Math.floor(safeNum(highlights.totalAttacks, 0, 100000, 0)),
       totalTriples: Math.floor(safeNum(highlights.totalTriples, 0, 100000, 0)),
       tripleRate: Math.round(safeNum(highlights.tripleRate, 0, 100, 0) * 10) / 10,
       maxTripleStreak: Math.floor(safeNum(highlights.maxTripleStreak, 0, 10000, 0)),
-      fastestTripleSec:
-        highlights.fastestTripleSec === null || highlights.fastestTripleSec === undefined
-          ? null
-          : Math.floor(safeNum(highlights.fastestTripleSec, 1, 300, 0)) || null,
+      fastestTripleSec: sanitizePositiveOptionalInt(highlights.fastestTripleSec, 1, 300),
       fastestTripleTarget: String(highlights.fastestTripleTarget || '').trim().slice(0, 80),
       currentClanTag: normalizeTagFilter(highlights.currentClanTag || ''),
       currentClanName: String(highlights.currentClanName || '').trim().slice(0, 80),
       currentClanJoinDate: String(highlights.currentClanJoinDate || '').trim().slice(0, 24),
       currentClanDays: Math.floor(safeNum(highlights.currentClanDays, 0, 100000, 0)),
       bestLegendTrophies: Math.floor(safeNum(highlights.bestLegendTrophies, 0, 20000, 0)),
-      bestLegendRank:
-        highlights.bestLegendRank === null || highlights.bestLegendRank === undefined
-          ? null
-          : Math.floor(safeNum(highlights.bestLegendRank, 1, 10000000, 0)) || null,
+      bestLegendRank: sanitizePositiveOptionalInt(highlights.bestLegendRank, 1, 10000000),
       warStars: Math.floor(safeNum(highlights.warStars, 0, 1000000, 0)),
       autoMilestones
     }
   };
 }
 
-function mergeHonorsCacheByTag(localCache, cloudCache, limit = MERGE_LIMITS.honorsCacheByTag) {
+function shouldPreferHonorsEntry(candidate, existing, candidateSource) {
+  if (!existing) return true;
+  const candPartial = candidate.partial === true;
+  const existPartial = existing.partial === true;
+  // 完整缓存始终优先于部分接口失败产生的残缺缓存，避免残缺数据覆盖完整数据
+  if (candPartial !== existPartial) {
+    return !candPartial;
+  }
+  if (candidate.fetchedAt !== existing.fetchedAt) {
+    return candidate.fetchedAt > existing.fetchedAt;
+  }
+  return candidateSource === 'local';
+}
+
+export function sanitizeHonorsCacheByTag(rawMap, { limit = MERGE_LIMITS.honorsCacheByTag, nowMs = Date.now(), dropPartial = false } = {}) {
+  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return {};
+  const byTag = new Map();
+  for (const [rawKey, val] of Object.entries(rawMap)) {
+    const clean = sanitizeHonorsCacheEntry(rawKey, val, nowMs);
+    if (!clean) continue;
+    if (dropPartial && clean.partial === true) continue;
+    const existing = byTag.get(clean.tag);
+    if (shouldPreferHonorsEntry(clean, existing, 'local')) {
+      byTag.set(clean.tag, clean);
+    }
+  }
+  const out = {};
+  Array.from(byTag.values())
+    .sort((a, b) => b.fetchedAt - a.fetchedAt)
+    .slice(0, Math.max(1, limit))
+    .forEach((entry) => {
+      out[entry.tag] = {
+        fetchedAt: entry.fetchedAt,
+        ...(entry.partial === true ? { partial: true } : {}),
+        highlights: entry.highlights
+      };
+    });
+  return out;
+}
+
+export function mergeHonorsCacheByTag(localCache, cloudCache, limit = MERGE_LIMITS.honorsCacheByTag, nowMs = Date.now()) {
   const byTag = new Map();
   const ingest = (rawMap, source) => {
     if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return;
     for (const [rawKey, val] of Object.entries(rawMap)) {
-      const clean = sanitizeHonorsCacheEntry(rawKey, val);
+      const clean = sanitizeHonorsCacheEntry(rawKey, val, nowMs);
       if (!clean) continue;
       const existing = byTag.get(clean.tag);
-      if (
-        !existing ||
-        clean.fetchedAt > existing.fetchedAt ||
-        (clean.fetchedAt === existing.fetchedAt && source === 'local')
-      ) {
+      if (shouldPreferHonorsEntry(clean, existing, source)) {
         byTag.set(clean.tag, clean);
       }
     }
@@ -711,6 +757,7 @@ function mergeHonorsCacheByTag(localCache, cloudCache, limit = MERGE_LIMITS.hono
     .forEach((entry) => {
       out[entry.tag] = {
         fetchedAt: entry.fetchedAt,
+        ...(entry.partial === true ? { partial: true } : {}),
         highlights: entry.highlights
       };
     });

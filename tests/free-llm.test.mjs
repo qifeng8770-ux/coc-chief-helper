@@ -29,7 +29,11 @@ import {
   filterLiveSpecialEvents
 } from '../web/js/core/game-events.js';
 import { enrichArmiesWithAi, ALLOWED_ARMY_DIFFICULTIES } from '../scripts/enrich-live-armies-ai.mjs';
-import { generateAllianceAiBrief, getBeijingDateStr } from '../scripts/generate-alliance-ai-brief.mjs';
+import {
+  generateAllianceAiBrief,
+  getBeijingDateStr,
+  isRaidWeekendOngoing
+} from '../scripts/generate-alliance-ai-brief.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -706,15 +710,80 @@ test('generate-alliance-ai-brief: Beijing date cache, strengthCompare usage, sam
   const raidOngoingLive = {
     clans: {
       '#C1': { tag: '#C1', name: '梦回大唐', memberCount: 50, totalDonations: 10000, raidWeekend: { state: 'ended', unfinishedCount: 20 } },
-      '#C2': { tag: '#C2', name: '云之巅', memberCount: 50, totalDonations: 8000, raidWeekend: { state: 'ongoing', unfinishedCount: 7 } }
+      '#C2': {
+        tag: '#C2',
+        name: '云之巅',
+        memberCount: 50,
+        totalDonations: 8000,
+        raidWeekend: { state: 'ongoing', unfinishedCount: 7, endTime: '20261228T070000.000Z' }
+      }
     }
   };
   prompts.length = 0;
-  await generateAllianceAiBrief(raidOngoingLive, { dailyBrief: null, warTips: {} }, mockLlm, {
-    nowIso: '2026-12-26T01:00:00.000Z'
+  const fridayMorningOut = await generateAllianceAiBrief(raidEndedLive, { dailyBrief: null, warTips: {} }, mockLlm, {
+    nowIso: '2026-12-25T01:00:00.000Z'
+  });
+  assert.equal(fridayMorningOut.dailyBrief.raidPhase, 'off');
+
+  // I-1 回归：同一天（2026-12-25）下午 15:00 都城开打（off -> ongoing），必须重新生成日报而非复用上午缓存
+  prompts.length = 0;
+  const fridayEveningOut = await generateAllianceAiBrief(raidOngoingLive, fridayMorningOut, mockLlm, {
+    nowIso: '2026-12-25T08:00:00.000Z'
   });
   assert.equal(prompts.length, 1);
+  assert.equal(fridayEveningOut.dailyBrief.raidPhase, 'ongoing');
   assert.ok(prompts[0].userPrompt.includes('进行中 1 盟，本轮当前未满刀共 7 人次'));
+
+  // I-1 回归：同一天（2026-12-25）内 raidPhase 未变，直接命中缓存 0 调用
+  prompts.length = 0;
+  await generateAllianceAiBrief(raidOngoingLive, fridayEveningOut, mockLlm, {
+    nowIso: '2026-12-25T10:00:00.000Z'
+  });
+  assert.equal(prompts.length, 0);
+
+  // I-1 + Minor #3/#10 回归：
+  // - stale=true 但仍在 endTime 之前时仍判为 ongoing（避免突袭中途因短暂拉取失败误切休赛期）
+  // - stale=true 且无 endTime，或 endTime 已过期时，判为非 ongoing，触发 ongoing -> off 重刷
+  const staleMidWeekend = { state: 'ongoing', stale: true, unfinishedCount: 15, endTime: '20261228T070000.000Z' };
+  const staleNoEnd = { state: 'ongoing', stale: true, unfinishedCount: 15 };
+  const expiredRaid = { state: 'ongoing', unfinishedCount: 9, endTime: '20261225T070000.000Z' };
+  assert.equal(isRaidWeekendOngoing(staleMidWeekend, Date.parse('2026-12-25T08:00:00Z')), true);
+  assert.equal(isRaidWeekendOngoing(staleNoEnd, Date.parse('2026-12-25T08:00:00Z')), false);
+  assert.equal(isRaidWeekendOngoing(expiredRaid, Date.parse('2026-12-25T08:00:00Z')), false);
+
+  const staleOrExpiredRaidLive = {
+    clans: {
+      '#C1': { tag: '#C1', name: '梦回大唐', memberCount: 50, totalDonations: 10000, raidWeekend: staleNoEnd },
+      '#C2': { tag: '#C2', name: '云之巅', memberCount: 50, totalDonations: 8000, raidWeekend: expiredRaid }
+    }
+  };
+  prompts.length = 0;
+  const mondayEndOut = await generateAllianceAiBrief(staleOrExpiredRaidLive, fridayEveningOut, mockLlm, {
+    nowIso: '2026-12-25T08:00:00.000Z'
+  });
+  assert.equal(prompts.length, 1);
+  assert.equal(mondayEndOut.dailyBrief.raidPhase, 'off');
+  assert.ok(prompts[0].userPrompt.includes('当前休赛期'));
+
+  // 回归反例：历史旧日报缺少 raidPhase 字段，且当前也是 off 休赛期时，命中当日缓存 0 次调用
+  const legacyNoPhaseBrief = {
+    updatedAt: '2026-12-25T01:00:00.000Z',
+    model: 'gemini-3.5-flash-lite',
+    dailyBrief: {
+      date: '2026-12-25',
+      title: '旧结构日报',
+      content: '休赛期内容',
+      copyText: '休赛期复制',
+      highlights: ['亮点1'],
+      updatedAt: '2026-12-25T01:00:00.000Z'
+    },
+    warTips: {}
+  };
+  prompts.length = 0;
+  await generateAllianceAiBrief(raidEndedLive, legacyNoPhaseBrief, mockLlm, {
+    nowIso: '2026-12-25T05:00:00.000Z'
+  });
+  assert.equal(prompts.length, 0);
 });
 
 // ============================================================================

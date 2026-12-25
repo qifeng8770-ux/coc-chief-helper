@@ -86,9 +86,10 @@ import {
   createGrowthSnapshot,
   diffGrowthSnapshots,
   extractCareerHighlights,
+  mergePartialHighlightsWithPrev,
   evaluateHonorBadges,
   generateChiefTitle
-} from './core/personal-honors.js?v=20261224-20';
+} from './core/personal-honors.js?v=20261225-4';
 import {
   POSTER_THEMES,
   buildPosterViewModel,
@@ -125,8 +126,10 @@ import {
   upsertMyChiefHonorCard,
   deleteMyChiefHonorCard,
   mergeBlacklistWithAlliance,
-  buildGrowthChartSeries
-} from './core/cloud-sync.js?v=20261225-1';
+  buildGrowthChartSeries,
+  sanitizeHonorsCacheByTag,
+  mergeHonorsCacheByTag
+} from './core/cloud-sync.js?v=20261225-3';
 import {
   getRecurringGameEvents,
   filterLiveSpecialEvents
@@ -150,7 +153,7 @@ import {
   formatAdvisorAnswerHtml,
   fetchAiAdvisorQuota,
   askAiAdvisor
-} from './core/ai-advisor.js?v=20261225-1';
+} from './core/ai-advisor.js?v=20261225-3';
 
 const STORAGE_KEY = 'coc_global_web_state_v1';
 const LAYOUTS_PER_PAGE = 12;
@@ -860,85 +863,21 @@ const HONORS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const HONORS_AUTO_COOLDOWN_MS = 10 * 60 * 1000;
 const HONORS_CACHE_MAX_TAGS = 5;
 
-function sanitizeHonorsCacheByTag(raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  const entries = [];
-  Object.entries(raw).forEach(([rawKey, val]) => {
-    if (!val || typeof val !== 'object' || Array.isArray(val)) return;
-    const h = val.highlights;
-    if (!h || typeof h !== 'object' || Array.isArray(h)) return;
-    const tag = normalizeTag(toSafeString(rawKey || h.playerTag, 32));
-    if (!tag) return;
-    const fetchedAt = toSafeInt(val.fetchedAt, 0, 9999999999999, 0);
-    if (fetchedAt <= 0) return;
-    const autoMilestones = Array.isArray(h.autoMilestones)
-      ? h.autoMilestones
-          .filter((m) => m && typeof m === 'object' && !Array.isArray(m))
-          .slice(0, 6)
-          .map((m) => ({
-            id: toSafeString(m.id, 60),
-            date: toSafeString(m.date, 24),
-            icon: toSafeString(m.icon, 12),
-            title: toSafeString(m.title, 100),
-            detail: toSafeString(m.detail, 180),
-            tone: toSafeString(m.tone, 20) || 'gold'
-          }))
-          .filter((m) => m.title)
-      : [];
-    const rawRate = Number(h.tripleRate);
-    const tripleRate = Number.isFinite(rawRate)
-      ? Math.round(Math.min(100, Math.max(0, rawRate)) * 10) / 10
-      : 0;
-    const fastestSec =
-      h.fastestTripleSec === null || h.fastestTripleSec === undefined
-        ? null
-        : toSafeInt(h.fastestTripleSec, 1, 300, 0) || null;
-    const bestRank =
-      h.bestLegendRank === null || h.bestLegendRank === undefined
-        ? null
-        : toSafeInt(h.bestLegendRank, 1, 10000000, 0) || null;
-    entries.push({
-      tag,
-      fetchedAt,
-      highlights: {
-        playerTag: tag,
-        totalAttacks: toSafeInt(h.totalAttacks, 0, 100000, 0),
-        totalTriples: toSafeInt(h.totalTriples, 0, 100000, 0),
-        tripleRate,
-        maxTripleStreak: toSafeInt(h.maxTripleStreak, 0, 10000, 0),
-        fastestTripleSec: fastestSec,
-        fastestTripleTarget: toSafeString(h.fastestTripleTarget, 80),
-        currentClanTag: normalizeTag(toSafeString(h.currentClanTag, 32)),
-        currentClanName: toSafeString(h.currentClanName, 80),
-        currentClanJoinDate: toSafeString(h.currentClanJoinDate, 24),
-        currentClanDays: toSafeInt(h.currentClanDays, 0, 100000, 0),
-        bestLegendTrophies: toSafeInt(h.bestLegendTrophies, 0, 20000, 0),
-        bestLegendRank: bestRank,
-        warStars: toSafeInt(h.warStars, 0, 1000000, 0),
-        autoMilestones
-      }
-    });
-  });
+function isUserEditingField() {
+  const el = document.activeElement;
+  if (!el) return false;
+  const tag = el.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  return Boolean(el.isContentEditable);
+}
 
-  const dedup = new Map();
-  entries.forEach((e) => {
-    const prev = dedup.get(e.tag);
-    if (!prev || e.fetchedAt > prev.fetchedAt) {
-      dedup.set(e.tag, e);
-    }
-  });
-
-  const out = {};
-  Array.from(dedup.values())
-    .sort((a, b) => b.fetchedAt - a.fetchedAt)
-    .slice(0, HONORS_CACHE_MAX_TAGS)
-    .forEach((e) => {
-      out[e.tag] = {
-        fetchedAt: e.fetchedAt,
-        highlights: e.highlights
-      };
-    });
-  return out;
+function isRaidWeekendActuallyOngoing(rw) {
+  if (!rw || typeof rw !== 'object' || rw.state !== 'ongoing') return false;
+  const endDate = rw.endTime ? parseCoCTime(rw.endTime) : null;
+  if (endDate) {
+    return endDate.getTime() > Date.now();
+  }
+  return rw.stale !== true;
 }
 
 function formatHonorsFetchedAt(fetchedAt) {
@@ -1406,6 +1345,9 @@ const state = {
         ? sanitizedPersisted.honorsCacheByTag
         : {},
     autoTriedAtByTag: {},
+    pendingRender: false,
+    inFlightNotifyManual: false,
+    inFlightTag: '',
     selectedBadgeId: '',
     growthMetric: 'overallPct', // 'overallPct' | 'heroSum' | 'readyEpics'
     quickSyncQuery: '',
@@ -1565,7 +1507,11 @@ function buildCloudSyncPayload() {
     blacklist: state.blacklist,
     customMoments: state.customMoments,
     growthSnapshots: state.growthSnapshots,
-    honorsCacheByTag: state.honors.cacheByTag
+    // 仅上传完整拉取的高光缓存，防止单次接口抖动产生的残缺缓存扩散到其他设备
+    honorsCacheByTag: sanitizeHonorsCacheByTag(state.honors.cacheByTag, {
+      limit: HONORS_CACHE_MAX_TAGS,
+      dropPartial: true
+    })
   };
 }
 
@@ -5202,7 +5148,8 @@ function formatRaidRemindText(clanLive) {
   const rw = clanLive?.raidWeekend;
   if (!rw) return '';
   const clanName = clanLive.name || clanLive.tag;
-  const isEnded = rw.state === 'ended';
+  const isOngoing = isRaidWeekendActuallyOngoing(rw);
+  const isEnded = !isOngoing;
   const members = Array.isArray(rw.members) ? rw.members : [];
   const normalized = members.map((m) => {
     const maxAttacks = getRaidMemberMaxAttacks(m);
@@ -5441,8 +5388,8 @@ function renderAllianceLiveWarAndRaidBlock({
           (b.remainingAttacks || 0) - (a.remainingAttacks || 0) ||
           (a.capitalResourcesLooted || 0) - (b.capitalResourcesLooted || 0)
       );
-    const isOngoing = rw.state === 'ongoing';
-    const isEnded = rw.state === 'ended';
+    const isOngoing = isRaidWeekendActuallyOngoing(rw);
+    const isEnded = !isOngoing && Boolean(rw.state === 'ended' || rw.stale === true || (rw.endTime && parseCoCTime(rw.endTime)?.getTime() <= Date.now()));
 
     parts.push(`
       <details class="neu-card compact-collapse" ${isOngoing ? 'open' : ''}>
@@ -6107,7 +6054,7 @@ function renderClanOverviewSubtab() {
                                    ? 'pill-gold'
                                    : 'pill-muted';
                              const scoreText = isSynced && r.warScoreText ? String(r.warScoreText) : '-';
-                             const isMutedScore = !isSynced || !r.warScoreText || scoreText === '-' || scoreText === '未公开';
+                             const isMutedScore = !isSynced || !r.warScoreText || !/[0-9★%]/.test(scoreText);
                              return `
                                <tr class="overview-clan-row ${isSel ? 'is-selected' : ''}" data-select-overview-clan="${escapeHtml(r.tag)}" data-row-war-state="${escapeHtml(isSynced ? r.warState || '' : '')}">
                                  <td class="col-sticky">
@@ -8726,14 +8673,11 @@ function applyMergedCloudState(merged) {
   if (Array.isArray(clean.customMoments)) state.customMoments = clean.customMoments;
   if (Array.isArray(clean.growthSnapshots)) state.growthSnapshots = clean.growthSnapshots;
   if (clean.honorsCacheByTag && typeof clean.honorsCacheByTag === 'object') {
-    const mergedHonors = { ...(state.honors.cacheByTag || {}) };
-    Object.entries(clean.honorsCacheByTag).forEach(([tag, entry]) => {
-      const prev = mergedHonors[tag];
-      if (!prev || Number(entry?.fetchedAt || 0) >= Number(prev?.fetchedAt || 0)) {
-        mergedHonors[tag] = entry;
-      }
-    });
-    state.honors.cacheByTag = sanitizeHonorsCacheByTag(mergedHonors);
+    state.honors.cacheByTag = mergeHonorsCacheByTag(
+      state.honors.cacheByTag,
+      clean.honorsCacheByTag,
+      HONORS_CACHE_MAX_TAGS
+    );
   }
   if (typeof clean.clanTag === 'string' && clean.clanTag && !state.clanTag) {
     switchActiveClan(clean.clanTag, { persist: false });
@@ -8797,10 +8741,17 @@ async function runCloudSyncNow({ silent = false } = {}) {
       state.cloud.syncing = false;
       cloudSyncOwnerSeq = 0;
     }
-    const activeTag = document.activeElement?.tagName;
-    const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
-    if (!silent || (state.activeTab === 'village' && state.villageSubTab === 'honors' && !isTyping && !state.honors.showMomentForm)) {
+    const isHonorsView = state.activeTab === 'village' && state.villageSubTab === 'honors';
+    if (!silent) {
+      state.honors.pendingRender = false;
       renderCurrentView();
+    } else if (isHonorsView) {
+      if (!isUserEditingField() && !state.honors.showMomentForm) {
+        state.honors.pendingRender = false;
+        renderCurrentView();
+      } else {
+        state.honors.pendingRender = true;
+      }
     }
     maybeAutoRefreshHonorsHighlights();
   }
@@ -8900,7 +8851,12 @@ function maybeAutoRefreshHonorsHighlights() {
 
   const now = Date.now();
   const cached = state.honors.cacheByTag[normTag] || null;
-  const isFresh = cached && now - Number(cached.fetchedAt || 0) < HONORS_CACHE_TTL_MS;
+  // partial 残缺缓存不享受 6 小时 TTL，仅受 10 分钟冷却约束以便尽快自愈补齐
+  const isFresh = Boolean(
+    cached &&
+      cached.partial !== true &&
+      now - Number(cached.fetchedAt || 0) < HONORS_CACHE_TTL_MS
+  );
   if (isFresh) return;
 
   const lastTried = Number(state.honors.autoTriedAtByTag?.[normTag] || 0);
@@ -8922,10 +8878,20 @@ async function handleFetchHonorsHighlights({ silent = false } = {}) {
     }
     return;
   }
-  if (silent && state.honors.loading) return;
+  if (state.honors.loading) {
+    if (silent) return;
+    // 同标签静默请求已在途时复用同一轮请求，避免重复发两轮接口；若已切换为其他标签则取消旧请求直接拉新标签
+    if (state.honors.inFlightTag === normTag) {
+      state.honors.inFlightNotifyManual = true;
+      showToast('正在后台同步生涯高光，请稍候...');
+      return;
+    }
+  }
 
   const reqSeq = ++state.honors.reqSeq;
   state.honors.loading = true;
+  state.honors.inFlightTag = normTag;
+  state.honors.inFlightNotifyManual = !silent;
   if (!silent) {
     state.honors.error = '';
     renderCurrentView();
@@ -8941,18 +8907,15 @@ async function handleFetchHonorsHighlights({ silent = false } = {}) {
 
     if (reqSeq !== state.honors.reqSeq) return;
 
-    const allFailed =
-      warRes.status === 'rejected' &&
-      jlRes.status === 'rejected' &&
-      legendRes.status === 'rejected';
-
-    const anyFailed =
-      warRes.status === 'rejected' ||
-      jlRes.status === 'rejected' ||
-      legendRes.status === 'rejected';
+    const notifyManual = state.honors.inFlightNotifyManual === true;
+    const warFailed = warRes.status === 'rejected';
+    const jlFailed = jlRes.status === 'rejected';
+    const legendFailed = legendRes.status === 'rejected';
+    const allFailed = warFailed && jlFailed && legendFailed;
+    const anyFailed = warFailed || jlFailed || legendFailed;
 
     if (allFailed) {
-      if (!silent) {
+      if (notifyManual) {
         state.honors.error = '生涯高光接口暂不可达，请稍后重试';
         showToast(state.honors.error);
       }
@@ -8960,8 +8923,8 @@ async function handleFetchHonorsHighlights({ silent = false } = {}) {
     }
 
     const prevCached = state.honors.cacheByTag[normTag] || null;
-    if (silent && anyFailed && prevCached) {
-      // 静默后台刷新遇到部分接口抖动时，不降级覆盖已有完整缓存
+    if (silent && !notifyManual && anyFailed && prevCached) {
+      // 静默后台刷新遇到部分接口抖动时，不降级覆盖已有缓存
       return;
     }
 
@@ -8969,7 +8932,7 @@ async function handleFetchHonorsHighlights({ silent = false } = {}) {
     const joinLeave = jlRes.status === 'fulfilled' ? jlRes.value : [];
     const legendHistory = legendRes.status === 'fulfilled' ? legendRes.value : [];
 
-    const highlights = extractCareerHighlights({
+    const freshHighlights = extractCareerHighlights({
       playerTag: normTag,
       warHits,
       joinLeave,
@@ -8978,34 +8941,67 @@ async function handleFetchHonorsHighlights({ silent = false } = {}) {
       ownClanTag: state.clanTag
     });
 
-    state.honors.cacheByTag = sanitizeHonorsCacheByTag({
-      ...(state.honors.cacheByTag || {}),
-      [normTag]: {
-        fetchedAt: Date.now(),
-        highlights
-      }
-    });
+    const highlights =
+      anyFailed && prevCached?.highlights
+        ? mergePartialHighlightsWithPrev(freshHighlights, prevCached.highlights, {
+            warFailed,
+            jlFailed,
+            legendFailed
+          })
+        : freshHighlights;
+
+    const isPartialResult = anyFailed && (!prevCached || prevCached.partial === true);
+
+    state.honors.cacheByTag = sanitizeHonorsCacheByTag(
+      {
+        ...(state.honors.cacheByTag || {}),
+        [normTag]: {
+          fetchedAt: Date.now(),
+          ...(isPartialResult ? { partial: true } : {}),
+          highlights
+        }
+      },
+      { limit: HONORS_CACHE_MAX_TAGS }
+    );
     state.honors.error = '';
     updated = true;
-    persistState();
-    if (!silent) {
+    // 部分失败的残缺缓存仅留本地，不触发云端同步覆盖其他设备
+    persistState({ skipCloudSync: isPartialResult });
+    if (notifyManual) {
       showToast(
-        `生涯高光已更新：${highlights.totalAttacks} 刀 ${highlights.totalTriples} 三${highlights.maxTripleStreak > 0 ? ` · 最长 ${highlights.maxTripleStreak} 连三` : ''}`
+        anyFailed
+          ? `生涯高光已更新（部分接口波动${prevCached ? '，已保留旧缓存字段' : '，稍后将自动补齐'}）`
+          : `生涯高光已更新：${highlights.totalAttacks} 刀 ${highlights.totalTriples} 三${highlights.maxTripleStreak > 0 ? ` · 最长 ${highlights.maxTripleStreak} 连三` : ''}`
       );
     }
   } catch (err) {
     if (reqSeq !== state.honors.reqSeq) return;
-    if (!silent) {
+    if (state.honors.inFlightNotifyManual) {
       state.honors.error = err?.message || '拉取生涯高光失败';
       showToast(state.honors.error);
     }
   } finally {
     if (reqSeq !== state.honors.reqSeq) return;
+    const notifyManual = state.honors.inFlightNotifyManual === true;
     state.honors.loading = false;
-    const activeTag = document.activeElement?.tagName;
-    const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
-    if (!silent || (updated && state.activeTab === 'village' && state.villageSubTab === 'honors' && !isTyping && !state.honors.showMomentForm)) {
+    state.honors.inFlightTag = '';
+    state.honors.inFlightNotifyManual = false;
+    const isHonorsView = state.activeTab === 'village' && state.villageSubTab === 'honors';
+    if (notifyManual) {
+      state.honors.pendingRender = false;
       renderCurrentView();
+    } else if (updated && isHonorsView) {
+      if (!isUserEditingField() && !state.honors.showMomentForm) {
+        state.honors.pendingRender = false;
+        renderCurrentView();
+      } else {
+        state.honors.pendingRender = true;
+      }
+    }
+    // 仅当在途期间用户切换了玩家标签时，才为新标签补触发静默刷新（避免手动失败/残缺后立刻重发一轮请求）
+    const currentNormTag = normalizeTag(state.profile.tag || getCurrentOfficialPlayer()?.tag || '');
+    if (currentNormTag && currentNormTag !== normTag) {
+      maybeAutoRefreshHonorsHighlights();
     }
   }
 }
@@ -12549,7 +12545,7 @@ document.addEventListener('click', (e) => {
       overviewFallback: isOverview
     });
     const txt = formatRaidRemindText(clanLive);
-    const isEnded = clanLive?.raidWeekend?.state === 'ended';
+    const isEnded = !isRaidWeekendActuallyOngoing(clanLive?.raidWeekend);
     if (txt) {
       copyText(
         txt,
@@ -13473,16 +13469,18 @@ document.addEventListener('click', (e) => {
       if (Array.isArray(clean.growthSnapshots)) state.growthSnapshots = clean.growthSnapshots;
       if (Array.isArray(clean.customMoments)) state.customMoments = clean.customMoments;
       if (clean.honorsCacheByTag && typeof clean.honorsCacheByTag === 'object') {
-        state.honors.cacheByTag = sanitizeHonorsCacheByTag({
-          ...(state.honors.cacheByTag || {}),
-          ...clean.honorsCacheByTag
-        });
+        state.honors.cacheByTag = mergeHonorsCacheByTag(
+          state.honors.cacheByTag,
+          clean.honorsCacheByTag,
+          HONORS_CACHE_MAX_TAGS
+        );
       }
       recomputeSpyResultsWithBlacklist();
       state.restoreJsonDraft = '';
       state.showRestoreBox = false;
       persistState();
       renderCurrentView();
+      maybeAutoRefreshHonorsHighlights();
       showToast(
         clean.rejectedLinksCount > 0
           ? `备份已恢复（已拦截清洗 ${clean.rejectedLinksCount} 条非法链接）`
@@ -13889,4 +13887,21 @@ window.addEventListener('hashchange', () => {
     maybeAutoRefreshHonorsHighlights();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+});
+document.addEventListener('focusout', (e) => {
+  if (!state.honors.pendingRender) return;
+  const nextFocus = e?.relatedTarget;
+  // 若焦点正要移到按钮/链接上，延迟更长等待点击事件先完成，避免 DOM 重绘吞掉点击
+  const delayMs =
+    nextFocus && typeof nextFocus.closest === 'function' && nextFocus.closest('button, a, summary, [role="button"]')
+      ? 240
+      : 160;
+  setTimeout(() => {
+    if (!state.honors.pendingRender) return;
+    if (isUserEditingField() || state.honors.showMomentForm) return;
+    state.honors.pendingRender = false;
+    if (state.activeTab === 'village' && state.villageSubTab === 'honors') {
+      renderCurrentView();
+    }
+  }, delayMs);
 });

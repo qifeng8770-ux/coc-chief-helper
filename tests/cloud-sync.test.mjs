@@ -18,6 +18,8 @@ import {
   pushGrowthSnapshot,
   fetchGrowthSnapshots,
   mergeLocalAndCloudState,
+  sanitizeHonorsCacheByTag,
+  mergeHonorsCacheByTag,
   fetchAllianceBlacklist,
   fetchAllianceWarPlan,
   fetchAllianceSharedLinks,
@@ -1282,4 +1284,81 @@ test('mergeLocalAndCloudState: merges honorsCacheByTag by normalized tag, newer 
   // 空云端首次登录时 100% 保留本地生涯高光
   const mergedEmpty = mergeLocalAndCloudState(localState, {});
   assert.equal(mergedEmpty.honorsCacheByTag['#QCLJJRU08'].highlights.totalTriples, 38);
+
+  // I-2 + Minor #4/#5/#6 回归：
+  // 1) 完整缓存永远击败时间戳更新的 partial 残缺缓存
+  const nowMs = 1798200000000;
+  const partialMerged = mergeHonorsCacheByTag(
+    { '#QCLJJRU08': { ...makeEntry('#QCLJJRU08', nowMs - 1000, 10, 5), partial: true } },
+    { '#QCLJJRU08': makeEntry('#QCLJJRU08', nowMs - 60000, 50, 38) },
+    5,
+    nowMs
+  );
+  assert.equal(partialMerged['#QCLJJRU08'].partial, undefined);
+  assert.equal(partialMerged['#QCLJJRU08'].highlights.totalAttacks, 50);
+
+  // 2) dropPartial=true 过滤残缺条目不推送云端
+  const cleanForPush = sanitizeHonorsCacheByTag(
+    {
+      '#P1': { ...makeEntry('#P1', nowMs - 1000, 5, 2), partial: true },
+      '#P2': makeEntry('#P2', nowMs - 2000, 20, 15)
+    },
+    { limit: 5, nowMs, dropPartial: true }
+  );
+  assert.equal(cleanForPush['#P1'], undefined);
+  assert.equal(cleanForPush['#P2'].highlights.totalAttacks, 20);
+
+  // 3) 未来时间戳钳到 nowMs；0 值 fastestTripleSec / bestLegendRank 置 null 而非 1；ISO/秒级时间戳兼容；非法输入免疫
+  const dirty = sanitizeHonorsCacheByTag(
+    {
+      '#FUTURE': {
+        fetchedAt: nowMs + 86400000, // 未来 1 天
+        highlights: {
+          playerTag: '#FUTURE',
+          totalAttacks: 10,
+          totalTriples: 8,
+          tripleRate: 80,
+          fastestTripleSec: 0,
+          bestLegendRank: 0,
+          autoMilestones: [
+            { id: 'm1', title: '' },
+            { id: 'm2', title: '有效1' },
+            { id: 'm3', title: '有效2' },
+            { id: 'm4', title: '有效3' },
+            { id: 'm5', title: '有效4' },
+            { id: 'm6', title: '有效5' },
+            { id: 'm7', title: '有效6' },
+            { id: 'm8', title: '超限第7条' }
+          ]
+        }
+      },
+      '#ISO': {
+        fetchedAt: '2026-12-25T01:00:00Z',
+        highlights: { playerTag: '#ISO', totalAttacks: 6, totalTriples: 4, tripleRate: 66.7 }
+      },
+      '#SEC': {
+        fetchedAt: Math.floor((nowMs - 5000) / 1000),
+        highlights: { playerTag: '#SEC', totalAttacks: 4, totalTriples: 3, tripleRate: 75 }
+      }
+    },
+    { limit: 5, nowMs }
+  );
+  assert.equal(dirty['#FUTURE'].fetchedAt, nowMs);
+  assert.equal(dirty['#FUTURE'].highlights.fastestTripleSec, null);
+  assert.equal(dirty['#FUTURE'].highlights.bestLegendRank, null);
+  assert.equal(dirty['#FUTURE'].highlights.autoMilestones.length, 5); // 前6条里过滤掉空标题 m1 后剩5条
+  assert.equal(dirty['#ISO'].fetchedAt, Date.parse('2026-12-25T01:00:00Z'));
+  assert.equal(dirty['#SEC'].fetchedAt, Math.floor((nowMs - 5000) / 1000) * 1000);
+  assert.deepEqual(sanitizeHonorsCacheByTag(null), {});
+  assert.deepEqual(sanitizeHonorsCacheByTag(['bad']), {});
+  assert.deepEqual(sanitizeHonorsCacheByTag('bad'), {});
+
+  // 4) 同一时间戳冲突本地胜出
+  const tieMerged = mergeHonorsCacheByTag(
+    { '#TIE': makeEntry('#TIE', nowMs - 1000, 33, 25) },
+    { '#TIE': makeEntry('#TIE', nowMs - 1000, 22, 11) },
+    5,
+    nowMs
+  );
+  assert.equal(tieMerged['#TIE'].highlights.totalAttacks, 33);
 });

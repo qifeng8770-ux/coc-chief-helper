@@ -884,6 +884,79 @@ export function extractCareerHighlights({
 }
 
 /**
+ * 生涯高光部分接口失败时，将成功子域的新值与失败子域的旧缓存无损合并：
+ * - 战绩接口失败：沿用旧战绩字段及 ms_fastest_triple / ms_triple_streak / ms_triple_rate 里程碑
+ * - 进退记录接口失败：优先保留官方最新 currentClanTag；仅当同部落或新值为空时沿用旧入盟日期、坚守天数与 ms_clan_tenure 里程碑
+ * - 传奇历史接口失败：bestLegendTrophies 取新旧较大值（不覆盖官方最新更高杯数），沿用旧排名及 ms_legend_peak 里程碑
+ */
+export function mergePartialHighlightsWithPrev(
+  fresh,
+  prev,
+  { warFailed = false, jlFailed = false, legendFailed = false } = {}
+) {
+  if (!fresh || typeof fresh !== 'object') return prev || null;
+  if (!prev || typeof prev !== 'object') return { ...fresh };
+
+  const merged = { ...fresh };
+
+  if (warFailed) {
+    merged.totalAttacks = prev.totalAttacks ?? fresh.totalAttacks;
+    merged.totalTriples = prev.totalTriples ?? fresh.totalTriples;
+    merged.tripleRate = prev.tripleRate ?? fresh.tripleRate;
+    merged.maxTripleStreak = prev.maxTripleStreak ?? fresh.maxTripleStreak;
+    merged.fastestTripleSec = prev.fastestTripleSec ?? fresh.fastestTripleSec;
+    merged.fastestTripleTarget = prev.fastestTripleTarget ?? fresh.fastestTripleTarget;
+  }
+
+  const freshClanTag = normalizeTag(fresh.currentClanTag || '');
+  const prevClanTag = normalizeTag(prev.currentClanTag || '');
+  const sameClanOrUnknown = !freshClanTag || !prevClanTag || freshClanTag === prevClanTag;
+
+  if (jlFailed) {
+    merged.currentClanTag = freshClanTag || prevClanTag;
+    merged.currentClanName =
+      freshClanTag && freshClanTag !== prevClanTag
+        ? fresh.currentClanName || ''
+        : fresh.currentClanName || prev.currentClanName || '';
+    if (sameClanOrUnknown) {
+      merged.currentClanJoinDate = prev.currentClanJoinDate || fresh.currentClanJoinDate || '';
+      merged.currentClanDays = prev.currentClanDays ?? fresh.currentClanDays ?? 0;
+    } else {
+      merged.currentClanJoinDate = '';
+      merged.currentClanDays = 0;
+    }
+  }
+
+  if (legendFailed) {
+    merged.bestLegendTrophies = Math.max(
+      Number(prev.bestLegendTrophies) || 0,
+      Number(fresh.bestLegendTrophies) || 0
+    );
+    merged.bestLegendRank = prev.bestLegendRank ?? fresh.bestLegendRank ?? null;
+  }
+
+  const keepFromPrevIds = new Set([
+    ...(warFailed ? ['ms_fastest_triple', 'ms_triple_streak', 'ms_triple_rate'] : []),
+    ...(jlFailed && sameClanOrUnknown ? ['ms_clan_tenure'] : []),
+    ...(legendFailed ? ['ms_legend_peak'] : [])
+  ]);
+
+  const prevMs = Array.isArray(prev.autoMilestones) ? prev.autoMilestones : [];
+  const freshMs = Array.isArray(fresh.autoMilestones) ? fresh.autoMilestones : [];
+  const msMap = new Map();
+  freshMs.forEach((m) => {
+    if (m && m.id) msMap.set(m.id, m);
+  });
+  prevMs.forEach((m) => {
+    if (m && m.id && keepFromPrevIds.has(m.id) && !msMap.has(m.id)) {
+      msMap.set(m.id, m);
+    }
+  });
+  merged.autoMilestones = Array.from(msMap.values()).slice(0, 6);
+  return merged;
+}
+
+/**
  * 评定 12 枚真实数据驱动荣誉勋章。
  */
 export function evaluateHonorBadges({

@@ -100,7 +100,49 @@ function isValidWarTip(tip) {
   );
 }
 
-function normalizeDailyBriefPayload(raw, todayBj, nowIso) {
+export function parseCocTimeMs(raw) {
+  if (!raw) return 0;
+  if (raw instanceof Date) {
+    const t = raw.getTime();
+    return Number.isFinite(t) ? t : 0;
+  }
+  const s = String(raw).trim();
+  if (!s) return 0;
+  const compact = s.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(?:\.(\d{1,3}))?Z$/i);
+  if (compact) {
+    const [, y, mo, d, h, mi, se, ms = '000'] = compact;
+    const t = Date.parse(`${y}-${mo}-${d}T${h}:${mi}:${se}.${ms.padEnd(3, '0')}Z`);
+    return Number.isFinite(t) ? t : 0;
+  }
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? t : 0;
+}
+
+export function isRaidWeekendOngoing(rw, nowMs = Date.now()) {
+  if (!rw || typeof rw !== 'object' || rw.state !== 'ongoing') return false;
+  const endMs = parseCocTimeMs(rw.endTime);
+  if (endMs > 0) {
+    // 有明确结束时间且尚未过期时，即使接口短暂 stale 也仍按进行中处理，避免突袭中途误切休赛期
+    return endMs > nowMs;
+  }
+  return rw.stale !== true;
+}
+
+function summarizeAllianceRaidPhase(clans, nowMs = Date.now()) {
+  const ongoingRaidClans = clans.filter((c) => isRaidWeekendOngoing(c?.raidWeekend, nowMs));
+  const raidActive = ongoingRaidClans.length;
+  const ongoingUnfinishedRaid = ongoingRaidClans.reduce(
+    (sum, c) => sum + (Number(c.raidWeekend?.unfinishedCount) || 0),
+    0
+  );
+  return {
+    raidActive,
+    ongoingUnfinishedRaid,
+    raidPhase: raidActive > 0 ? 'ongoing' : 'off'
+  };
+}
+
+function normalizeDailyBriefPayload(raw, todayBj, nowIso, raidPhase = 'off') {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
 
   const title = truncateText(polishCocChinese(asSafeString(raw.title)), 32);
@@ -119,6 +161,7 @@ function normalizeDailyBriefPayload(raw, todayBj, nowIso) {
 
   return {
     date: todayBj,
+    raidPhase: raidPhase === 'ongoing' ? 'ongoing' : 'off',
     title,
     content,
     copyText,
@@ -148,7 +191,7 @@ function normalizeWarTipPayload(raw, war, nowIso) {
   };
 }
 
-function buildDailyBriefPrompt(clans, allianceLive, todayBj) {
+function buildDailyBriefPrompt(clans, allianceLive, todayBj, raidInfo) {
   const totalMembers = clans.reduce((sum, c) => sum + (Number(c.memberCount) || 0), 0);
   const totalDonations = clans.reduce((sum, c) => sum + (Number(c.totalDonations) || 0), 0);
   const topDonationClans = [...clans]
@@ -181,12 +224,7 @@ function buildDailyBriefPrompt(clans, allianceLive, todayBj) {
     return `- ${c.name} vs ${w.opponent?.name || '对手'} [${w.state}] ${score}${cmp}`;
   });
 
-  const ongoingRaidClans = clans.filter((c) => c.raidWeekend && c.raidWeekend.state === 'ongoing');
-  const raidActive = ongoingRaidClans.length;
-  const ongoingUnfinishedRaid = ongoingRaidClans.reduce(
-    (sum, c) => sum + (Number(c.raidWeekend?.unfinishedCount) || 0),
-    0
-  );
+  const { raidActive, ongoingUnfinishedRaid } = raidInfo || summarizeAllianceRaidPhase(clans);
   const totalSuspect = clans.reduce((sum, c) => sum + (Number(c.inactiveRadar?.suspectCount) || 0), 0);
 
   const systemPrompt = [
@@ -284,15 +322,25 @@ export async function generateAllianceAiBrief(allianceLive, prevBrief, llmClient
   let changed = false;
   let generatedAnything = false;
 
-  // 1. 每日战报简评（当天北京时间已有则跳过）
+  // 1. 每日战报简评（按北京时间日期 + 都城阶段 raidPhase 缓存；周五/周一 15:00 都城状态切换时同日自动刷新）
+  const nowMs = parseCocTimeMs(nowIso) || Date.now();
+  const raidInfo = summarizeAllianceRaidPhase(clans, nowMs);
+  const prevRaidPhase =
+    prevDaily && (prevDaily.raidPhase === 'ongoing' || prevDaily.raidPhase === 'off')
+      ? prevDaily.raidPhase
+      : null;
   let dailyBrief = prevDaily;
-  const needDailyBrief = !prevDaily || prevDaily.date !== todayBj;
+  const needDailyBrief =
+    !prevDaily ||
+    prevDaily.date !== todayBj ||
+    (prevRaidPhase !== null && prevRaidPhase !== raidInfo.raidPhase) ||
+    (prevRaidPhase === null && raidInfo.raidPhase === 'ongoing');
   if (needDailyBrief && canCallLlm && clans.length > 0) {
     let normalizedDaily = null;
     try {
-      const { systemPrompt, userPrompt } = buildDailyBriefPrompt(clans, allianceLive, todayBj);
+      const { systemPrompt, userPrompt } = buildDailyBriefPrompt(clans, allianceLive, todayBj, raidInfo);
       const rawDaily = await llmClient.generateJson({ systemPrompt, userPrompt });
-      normalizedDaily = normalizeDailyBriefPayload(rawDaily, todayBj, nowIso);
+      normalizedDaily = normalizeDailyBriefPayload(rawDaily, todayBj, nowIso, raidInfo.raidPhase);
     } catch (err) {
       normalizedDaily = null;
     }

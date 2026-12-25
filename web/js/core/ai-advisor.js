@@ -8,7 +8,7 @@
 import {
   CLOUD_SYNC_CONFIG,
   isCloudSyncConfigured
-} from './cloud-sync.js?v=20261225-1';
+} from './cloud-sync.js?v=20261225-3';
 
 const MAX_QUESTION_LEN = 600;
 const MAX_HISTORY_ITEMS = 6;
