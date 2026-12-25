@@ -17,7 +17,8 @@ const MERGE_LIMITS = {
   customLinks: 200,
   blacklist: 300,
   customMoments: 200,
-  growthSnapshots: 60
+  growthSnapshots: 60,
+  honorsCacheByTag: 5
 };
 
 function trimBaseUrl(rawUrl) {
@@ -625,11 +626,103 @@ function mergeGrowthSnapshots(localArr, cloudArr, limit) {
     .map((entry) => entry.item);
 }
 
+function sanitizeHonorsCacheEntry(rawTag, entry) {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
+  const highlights = entry.highlights;
+  if (!highlights || typeof highlights !== 'object' || Array.isArray(highlights)) return null;
+  const normTag = normalizeTagFilter(rawTag || highlights.playerTag || '');
+  if (!normTag) return null;
+  const fetchedAt = toTimestampMs(entry.fetchedAt);
+  if (fetchedAt <= 0) return null;
+
+  const rawMilestones = Array.isArray(highlights.autoMilestones) ? highlights.autoMilestones : [];
+  const autoMilestones = rawMilestones
+    .filter((m) => m && typeof m === 'object' && !Array.isArray(m))
+    .slice(0, 6)
+    .map((m) => ({
+      id: String(m.id || '').trim().slice(0, 60),
+      date: String(m.date || '').trim().slice(0, 24),
+      icon: String(m.icon || '').trim().slice(0, 12),
+      title: String(m.title || '').trim().slice(0, 100),
+      detail: String(m.detail || '').trim().slice(0, 180),
+      tone: String(m.tone || 'gold').trim().slice(0, 20)
+    }))
+    .filter((m) => m.title);
+
+  const safeNum = (v, min = 0, max = 10000000, fallback = 0) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  };
+
+  return {
+    tag: normTag,
+    fetchedAt,
+    highlights: {
+      playerTag: normTag,
+      totalAttacks: Math.floor(safeNum(highlights.totalAttacks, 0, 100000, 0)),
+      totalTriples: Math.floor(safeNum(highlights.totalTriples, 0, 100000, 0)),
+      tripleRate: Math.round(safeNum(highlights.tripleRate, 0, 100, 0) * 10) / 10,
+      maxTripleStreak: Math.floor(safeNum(highlights.maxTripleStreak, 0, 10000, 0)),
+      fastestTripleSec:
+        highlights.fastestTripleSec === null || highlights.fastestTripleSec === undefined
+          ? null
+          : Math.floor(safeNum(highlights.fastestTripleSec, 1, 300, 0)) || null,
+      fastestTripleTarget: String(highlights.fastestTripleTarget || '').trim().slice(0, 80),
+      currentClanTag: normalizeTagFilter(highlights.currentClanTag || ''),
+      currentClanName: String(highlights.currentClanName || '').trim().slice(0, 80),
+      currentClanJoinDate: String(highlights.currentClanJoinDate || '').trim().slice(0, 24),
+      currentClanDays: Math.floor(safeNum(highlights.currentClanDays, 0, 100000, 0)),
+      bestLegendTrophies: Math.floor(safeNum(highlights.bestLegendTrophies, 0, 20000, 0)),
+      bestLegendRank:
+        highlights.bestLegendRank === null || highlights.bestLegendRank === undefined
+          ? null
+          : Math.floor(safeNum(highlights.bestLegendRank, 1, 10000000, 0)) || null,
+      warStars: Math.floor(safeNum(highlights.warStars, 0, 1000000, 0)),
+      autoMilestones
+    }
+  };
+}
+
+function mergeHonorsCacheByTag(localCache, cloudCache, limit = MERGE_LIMITS.honorsCacheByTag) {
+  const byTag = new Map();
+  const ingest = (rawMap, source) => {
+    if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return;
+    for (const [rawKey, val] of Object.entries(rawMap)) {
+      const clean = sanitizeHonorsCacheEntry(rawKey, val);
+      if (!clean) continue;
+      const existing = byTag.get(clean.tag);
+      if (
+        !existing ||
+        clean.fetchedAt > existing.fetchedAt ||
+        (clean.fetchedAt === existing.fetchedAt && source === 'local')
+      ) {
+        byTag.set(clean.tag, clean);
+      }
+    }
+  };
+  ingest(localCache, 'local');
+  ingest(cloudCache, 'cloud');
+
+  const out = {};
+  Array.from(byTag.values())
+    .sort((a, b) => b.fetchedAt - a.fetchedAt)
+    .slice(0, Math.max(1, limit))
+    .forEach((entry) => {
+      out[entry.tag] = {
+        fetchedAt: entry.fetchedAt,
+        highlights: entry.highlights
+      };
+    });
+  return out;
+}
+
 /**
  * 纯函数：Local-First 无损合并本地与云端用户状态
  * - profile: 按 updatedAt / importedAt / syncedAt 较新者胜出（云端为空保留本地）
  * - favoriteIds: 并集去重
  * - customLinks / blacklist / customMoments / growthSnapshots: 按稳定 id / 业务主键并集去重，冲突取较新时间，降序裁剪
+ * - honorsCacheByTag: 按标准化玩家 #标签 合并生涯高光缓存，同标签取 fetchedAt 较新者，上限保留最近 5 个标签
  */
 export function mergeLocalAndCloudState(localState = {}, cloudState = {}) {
   const local = localState && typeof localState === 'object' ? localState : {};
@@ -659,6 +752,12 @@ export function mergeLocalAndCloudState(localState = {}, cloudState = {}) {
     MERGE_LIMITS.growthSnapshots
   );
 
+  const honorsCacheByTag = mergeHonorsCacheByTag(
+    local.honorsCacheByTag,
+    cloud.honorsCacheByTag,
+    MERGE_LIMITS.honorsCacheByTag
+  );
+
   const clanTag = String(local.clanTag || cloud.clanTag || '').trim();
 
   return {
@@ -668,6 +767,7 @@ export function mergeLocalAndCloudState(localState = {}, cloudState = {}) {
     blacklist,
     customMoments,
     growthSnapshots,
+    honorsCacheByTag,
     ...(clanTag ? { clanTag } : {})
   };
 }

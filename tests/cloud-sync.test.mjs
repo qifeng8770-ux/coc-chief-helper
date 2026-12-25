@@ -1226,3 +1226,60 @@ test('Security & Edge Regressions: self-owner guard, official link filter, 0-row
     }
   );
 });
+
+test('mergeLocalAndCloudState: merges honorsCacheByTag by normalized tag, newer fetchedAt, sanitizes and caps at 5 tags', () => {
+  const makeEntry = (tag, fetchedAt, totalAttacks, totalTriples) => ({
+    fetchedAt,
+    highlights: {
+      playerTag: tag,
+      totalAttacks,
+      totalTriples,
+      tripleRate: totalAttacks ? Math.round((totalTriples / totalAttacks) * 1000) / 10 : 0,
+      maxTripleStreak: 4,
+      fastestTripleSec: 92,
+      fastestTripleTarget: 'Enemy',
+      currentClanTag: '#2U90Y9R29',
+      currentClanName: '云之巅',
+      currentClanJoinDate: '2025-01-01',
+      currentClanDays: 300,
+      bestLegendTrophies: 5700,
+      bestLegendRank: 18000,
+      warStars: 1800,
+      autoMilestones: [{ id: 'ms_1', title: '4连三', detail: '稳健输出', tone: 'gold' }]
+    }
+  });
+
+  const localState = {
+    honorsCacheByTag: {
+      qcljjru08: makeEntry('#QCLJJRU08', 1735000005000, 50, 38),
+      '#ALT1': makeEntry('#ALT1', 1735000002000, 10, 6),
+      '#ALT2': makeEntry('#ALT2', 1735000001000, 12, 8),
+      '#INVALID_EMPTY': { fetchedAt: 0, highlights: null }
+    }
+  };
+  const cloudState = {
+    honorsCacheByTag: {
+      '#QCLJJRU08': makeEntry('#QCLJJRU08', 1735000003000, 40, 28), // 旧于本地，本地胜出
+      '#ALT1': makeEntry('#ALT1', 1735000009000, 20, 15), // 新于本地，云端胜出
+      '#ALT3': makeEntry('#ALT3', 1735000008000, 15, 11),
+      '#ALT4': makeEntry('#ALT4', 1735000007000, 18, 12),
+      '#ALT5': makeEntry('#ALT5', 1735000006000, 22, 16)
+    }
+  };
+
+  const merged = mergeLocalAndCloudState(localState, cloudState);
+  const tags = Object.keys(merged.honorsCacheByTag);
+  // 合并后共 6 个有效标签，按 fetchedAt 降序裁剪为 5 个（最旧的 #ALT2 被淘汰）
+  assert.equal(tags.length, 5);
+  assert.equal(merged.honorsCacheByTag['#ALT2'], undefined);
+  assert.equal(merged.honorsCacheByTag['#INVALID_EMPTY'], undefined);
+  // #QCLJJRU08 本地较新胜出（50 刀）
+  assert.equal(merged.honorsCacheByTag['#QCLJJRU08'].highlights.totalAttacks, 50);
+  // #ALT1 云端较新胜出（20 刀）
+  assert.equal(merged.honorsCacheByTag['#ALT1'].highlights.totalAttacks, 20);
+  assert.equal(merged.honorsCacheByTag['#ALT1'].highlights.autoMilestones.length, 1);
+
+  // 空云端首次登录时 100% 保留本地生涯高光
+  const mergedEmpty = mergeLocalAndCloudState(localState, {});
+  assert.equal(mergedEmpty.honorsCacheByTag['#QCLJJRU08'].highlights.totalTriples, 38);
+});
