@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T10:56:57.106Z",
+  "updatedAt": "2026-12-25T13:05:25.328Z",
   "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2026-12-25",
@@ -15,22 +15,6 @@
     "updatedAt": "2026-12-25T07:24:46.252Z"
   },
   "warTips": {
-    "#2VGYV22V": {
-      "warStartTime": "20261224T112031.000Z",
-      "preparationStartTime": "20261223T122031.000Z",
-      "opponentName": "Fisio Orange",
-      "focusTag": "优势平推",
-      "tip": "我方高本基数占优，整体实力领先，首轮进攻务必全力追求三星高价值目标。高本主力优先压制敌方核心防线，中低本紧跟节奏清边，确保建立比分优势。",
-      "updatedAt": "2026-12-24T07:19:11.401Z"
-    },
-    "#2J9JYQG8L": {
-      "warStartTime": "20261224T121846.000Z",
-      "preparationStartTime": "20261223T131846.000Z",
-      "opponentName": "Spongebob",
-      "focusTag": "优势平推",
-      "tip": "我方高本战力与英雄等级占优，首轮进攻务必全力追求三星。高本全清对方主力，留出主力部队处理残局。",
-      "updatedAt": "2026-12-24T07:24:55.308Z"
-    },
     "#2JLULVYUR": {
       "warStartTime": "20261224T140626.000Z",
       "preparationStartTime": "20261223T150626.000Z",
@@ -45,22 +29,6 @@
       "opponentName": "Clash Of Kings",
       "focusTag": "优势平推",
       "tip": "双方本级均势但敌方十九本略多，我方史诗装备占优必须前排打出高星。首轮主攻敌方高防核心区，次轮精准补星确保容错空间。",
-      "updatedAt": "2026-12-24T09:03:38.561Z"
-    },
-    "#2QUJRPC0J": {
-      "warStartTime": "20261224T110617.000Z",
-      "preparationStartTime": "20261223T120617.000Z",
-      "opponentName": "COC战营",
-      "focusTag": "稳二争三",
-      "tip": "对手六王与史诗装备占优，我方必须严守稳二争三基调。首轮高本主攻敌方核心防守位，次轮全员精准清残控刀拿满星。",
-      "updatedAt": "2026-12-24T09:03:38.561Z"
-    },
-    "#2C8VY8Y8P": {
-      "warStartTime": "20261224T122816.000Z",
-      "preparationStartTime": "20261223T132816.000Z",
-      "opponentName": "The Pro Killerz",
-      "focusTag": "防反守星",
-      "tip": "对手六王与史诗装备占优，前排主力首轮务必稳扎稳打拿下敌方核心高本。后排切勿盲目冒进贪三星，优先稳拿两星并囤积次轮补刀清边资源。",
       "updatedAt": "2026-12-24T09:03:38.561Z"
     },
     "#2JYLU0Y2G": {
@@ -78,6 +46,30 @@
       "focusTag": "优势平推",
       "tip": "我方高本数量占优，首轮进攻务必由中上游主力直接平推敌方核心阵型。切勿盲目贪三星留刀，确保高摧毁率稳固总星数优势。",
       "updatedAt": "2026-12-25T03:00:54.400Z"
+    },
+    "#20JU2U998": {
+      "warStartTime": "20261226T110110.000Z",
+      "preparationStartTime": "20261225T120110.000Z",
+      "opponentName": "VN | DR.P",
+      "focusTag": "拼细节",
+      "tip": "本场实力旗鼓相当，务必全员稳拿前排二星并力争高百分比。高本主力优先锁定敌方核心防守位，严禁盲目冒进导致断刀。",
+      "updatedAt": "2026-12-25T13:05:25.328Z"
+    },
+    "#2VGYV22V": {
+      "warStartTime": "20261226T104527.000Z",
+      "preparationStartTime": "20261225T114527.000Z",
+      "opponentName": "CHINA丶中国",
+      "focusTag": "防反守星",
+      "tip": "面对敌方六王与史诗装备的纸面优势，首轮进攻务必求稳保证高摧毁率。前排主力优先锁定对方核心防空与投石炮，高本成员必须发挥本阵极限战力拿下三星。",
+      "updatedAt": "2026-12-25T13:05:25.328Z"
+    },
+    "#2RYPGJ90Y": {
+      "warStartTime": "20261226T110010.000Z",
+      "preparationStartTime": "20261225T120010.000Z",
+      "opponentName": "全力都",
+      "focusTag": "稳二争三",
+      "tip": "面对硬仗首轮务必求稳保证高摧毁率，主力留给敌方核心阵型力争搏命三星。全员严格执行双刀计划，严禁盲目冒进贪刀。",
+      "updatedAt": "2026-12-25T13:05:25.328Z"
     }
   }
 }
