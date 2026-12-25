@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-25",
   "source": "Supercell 官方博客 + Clash of Clans 官方频道",
   "translated": true,
   "count": 16,
@@ -303,7 +303,14 @@
       "tone": "gold",
       "publishDate": "2026-11-16",
       "thumbnail": "./assets/news/14Q8khorL85Syq9ZVmUwd7.jpg",
-      "url": "https://supercell.com/en/games/clashofclans/blog/release-notes/the-clash-of-titans-update-is-rolling-out"
+      "url": "https://supercell.com/en/games/clashofclans/blog/release-notes/the-clash-of-titans-update-is-rolling-out",
+      "aiTitleZh": "泰坦的冲突更新来袭",
+      "aiBullets": [
+        "19本大本营正式实装，泰坦铸造厂产出已上线",
+        "版本更新维护中，请留意后续服务器上线通知"
+      ],
+      "aiImpactTag": "版本前瞻",
+      "aiUpdatedAt": "2026-12-25T00:43:24.156Z"
     },
     {
       "id": "10qqAVW8Wii0UnJenJkeIk",
@@ -314,7 +321,14 @@
       "tone": "sapphire",
       "publishDate": "2026-11-10",
       "thumbnail": "./assets/news/10qqAVW8Wii0UnJenJkeIk.png",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/stars-snacks-and-showing-off"
+      "url": "https://supercell.com/en/games/clashofclans/blog/news/stars-snacks-and-showing-off",
+      "aiTitleZh": "星星奖励与大本营挂钩，新零食来袭",
+      "aiBullets": [
+        "每日星星奖励的额度现在根据你的X本大本营等级计算，不再与联赛段位挂钩。",
+        "全新魔法零食即将加入游戏，具体获取方式与效果等待后续揭晓。"
+      ],
+      "aiImpactTag": "版本前瞻",
+      "aiUpdatedAt": "2026-12-25T00:43:24.156Z"
     },
     {
       "id": "5kfp7hN37lA1yXgyVuIBfK",
@@ -325,7 +339,14 @@
       "tone": "sapphire",
       "publishDate": "2026-11-10",
       "thumbnail": "./assets/news/5kfp7hN37lA1yXgyVuIBfK.png",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/troop-spotlight-super-yeti"
+      "url": "https://supercell.com/en/games/clashofclans/blog/news/troop-spotlight-super-yeti",
+      "aiTitleZh": "超级雪人部队聚焦活动来袭",
+      "aiBullets": [
+        "超级雪人部队聚焦活动现已开启，快上线体验。",
+        "参与活动挑战敌方村庄，收集专属冰块奖励。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2026-12-25T00:43:24.156Z"
     }
   ]
 }

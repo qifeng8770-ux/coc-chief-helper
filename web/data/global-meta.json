@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T09:05:16.444Z",
+  "updatedAt": "2026-12-25T00:43:38.377Z",
   "equipmentMeta": {
     "source": "War Report",
     "date": "2026-12-22",
@@ -6428,15 +6428,15 @@
     "byTownHall": {
       "9": {
         "townHall": 9,
-        "attacks": 257049,
+        "attacks": 266961,
         "threeStarRate": 79.9,
         "avgStars": 2.69,
-        "avgDestruction": 94.8,
+        "avgDestruction": 94.9,
         "avgDurationSec": 102
       },
       "10": {
         "townHall": 10,
-        "attacks": 321746,
+        "attacks": 333664,
         "threeStarRate": 74.4,
         "avgStars": 2.62,
         "avgDestruction": 94.1,
@@ -6444,15 +6444,15 @@
       },
       "11": {
         "townHall": 11,
-        "attacks": 577815,
-        "threeStarRate": 74,
+        "attacks": 599285,
+        "threeStarRate": 74.1,
         "avgStars": 2.63,
         "avgDestruction": 94.3,
         "avgDurationSec": 111
       },
       "12": {
         "townHall": 12,
-        "attacks": 692783,
+        "attacks": 718388,
         "threeStarRate": 66,
         "avgStars": 2.52,
         "avgDestruction": 93.1,
@@ -6460,7 +6460,7 @@
       },
       "13": {
         "townHall": 13,
-        "attacks": 1156235,
+        "attacks": 1199386,
         "threeStarRate": 64.6,
         "avgStars": 2.52,
         "avgDestruction": 92.9,
@@ -6468,48 +6468,48 @@
       },
       "14": {
         "townHall": 14,
-        "attacks": 1099194,
-        "threeStarRate": 58.1,
+        "attacks": 1140452,
+        "threeStarRate": 58.2,
         "avgStars": 2.46,
         "avgDestruction": 91.8,
         "avgDurationSec": 126
       },
       "15": {
         "townHall": 15,
-        "attacks": 1655478,
-        "threeStarRate": 62.1,
+        "attacks": 1719829,
+        "threeStarRate": 62.2,
         "avgStars": 2.51,
         "avgDestruction": 92.5,
         "avgDurationSec": 125
       },
       "16": {
         "townHall": 16,
-        "attacks": 1653884,
-        "threeStarRate": 67.4,
+        "attacks": 1718787,
+        "threeStarRate": 67.5,
         "avgStars": 2.59,
         "avgDestruction": 93.6,
         "avgDurationSec": 124
       },
       "17": {
         "townHall": 17,
-        "attacks": 1950199,
-        "threeStarRate": 66.8,
+        "attacks": 2026502,
+        "threeStarRate": 66.9,
         "avgStars": 2.59,
         "avgDestruction": 93.4,
         "avgDurationSec": 125
       },
       "18": {
         "townHall": 18,
-        "attacks": 2846041,
-        "threeStarRate": 60.8,
+        "attacks": 2953363,
+        "threeStarRate": 60.9,
         "avgStars": 2.5,
         "avgDestruction": 91.5,
         "avgDurationSec": 127
       },
       "19": {
         "townHall": 19,
-        "attacks": 9396560,
-        "threeStarRate": 58.9,
+        "attacks": 9764328,
+        "threeStarRate": 59,
         "avgStars": 2.46,
         "avgDestruction": 88.5,
         "avgDurationSec": 126
