@@ -5454,6 +5454,77 @@ a {
   margin-left: 4px;
 }
 
+/* 13 盟总览表：固定槽位竖向对齐 */
+.alliance-overview-table th.col-ao-cap,
+.alliance-overview-table td.col-ao-cap {
+  text-align: center;
+}
+
+.alliance-overview-table .ao-cap-cell {
+  display: inline-grid;
+  grid-template-columns: 40px 38px;
+  align-items: center;
+  gap: 4px;
+}
+
+.alliance-overview-table .ao-cap-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.alliance-overview-table .ao-cap-vac {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 38px;
+}
+
+.alliance-overview-table .ao-cap-vac .overview-vacancy-badge {
+  margin-left: 0;
+}
+
+.alliance-overview-table .ao-streak-pill,
+.alliance-overview-table .ao-streak-zero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.alliance-overview-table th.col-ao-war,
+.alliance-overview-table td.col-ao-war {
+  text-align: left;
+  padding-left: 14px;
+}
+
+.alliance-overview-table .ao-war-cell {
+  display: inline-grid;
+  grid-template-columns: 64px 76px;
+  align-items: center;
+  gap: 8px;
+}
+
+.alliance-overview-table .ao-war-pill {
+  width: 64px;
+  justify-content: center;
+  padding-left: 4px;
+  padding-right: 4px;
+  box-sizing: border-box;
+}
+
+.alliance-overview-table .ao-war-score {
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.alliance-overview-table .ao-war-score.val-muted {
+  font-weight: 600;
+}
+
 /* 赛前敌我实力透视对比条 */
 .strength-compare-box {
   padding: 11px 12px;

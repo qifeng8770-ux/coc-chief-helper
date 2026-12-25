@@ -6081,16 +6081,16 @@ function renderClanOverviewSubtab() {
             ${
               rows.length > 0
                 ? `<div class="pro-table-wrap">
-                     <table class="pro-data-table" aria-label="13盟联盟总览与招人空位榜">
+                     <table class="pro-data-table alliance-overview-table" aria-label="13盟联盟总览与招人空位榜">
                        <thead>
                          <tr>
                            <th class="col-sticky" title="兄弟部落">部落</th>
-                           <th title="在部人数 / 招人空位">人数/空位</th>
+                           <th class="col-ao-cap" title="在部人数 / 招人空位">人数/空位</th>
                            <th title="本季总捐兵">总捐兵</th>
-                           <th title="当前连胜">连胜</th>
-                           <th title="实时部落战况">实时战况</th>
+                           <th class="col-center" title="当前连胜">连胜</th>
+                           <th class="col-ao-war" title="实时部落战况">实时战况</th>
                            <th title="周末都城预估奖章">都城奖章</th>
-                           <th title="7天低活跃/疑似死鱼">低活跃</th>
+                           <th class="col-center" title="7天低活跃/疑似死鱼">低活跃</th>
                          </tr>
                        </thead>
                        <tbody>
@@ -6106,6 +6106,8 @@ function renderClanOverviewSubtab() {
                                  : r.warState === 'preparation'
                                    ? 'pill-gold'
                                    : 'pill-muted';
+                             const scoreText = isSynced && r.warScoreText ? String(r.warScoreText) : '-';
+                             const isMutedScore = !isSynced || !r.warScoreText || scoreText === '-' || scoreText === '未公开';
                              return `
                                <tr class="overview-clan-row ${isSel ? 'is-selected' : ''}" data-select-overview-clan="${escapeHtml(r.tag)}" data-row-war-state="${escapeHtml(isSynced ? r.warState || '' : '')}">
                                  <td class="col-sticky">
@@ -6114,21 +6116,23 @@ function renderClanOverviewSubtab() {
                                      <span class="tbl-player-name" title="${escapeHtml(r.name)} (${escapeHtml(r.tag)})">${escapeHtml(r.name || r.tag)}</span>
                                    </div>
                                  </td>
-                                 <td>
+                                 <td class="col-ao-cap">
                                    ${
                                      isSynced
-                                       ? `<strong>${Number(r.memberCount || 0)}/50</strong>${vac > 0 ? `<span class="overview-vacancy-badge">+${vac}</span>` : ''}`
+                                       ? `<span class="ao-cap-cell"><strong class="ao-cap-num">${Number(r.memberCount || 0)}/50</strong><span class="ao-cap-vac">${vac > 0 ? `<span class="overview-vacancy-badge">+${vac}</span>` : ''}</span></span>`
                                        : '<span class="pill pill-muted">暂无数据</span>'
                                    }
                                  </td>
                                  <td>${isSynced ? `<strong style="color:var(--emerald)">${Number(r.totalDonations || 0).toLocaleString()}</strong>` : '<span class="val-muted">-</span>'}</td>
-                                 <td>${isSynced ? (Number(r.warWinStreak || 0) > 0 ? `<span class="pill pill-gold">${r.warWinStreak}</span>` : '<span class="val-muted">0</span>') : '<span class="val-muted">-</span>'}</td>
-                                 <td>
-                                   <span class="pill ${warCls}">${escapeHtml(isSynced ? r.warStatusLabel || '休' : '暂无数据')}</span>
-                                   ${isSynced && r.warScoreText ? `<span style="font-size:11.5px;margin-left:3px;font-weight:700">${escapeHtml(r.warScoreText)}</span>` : ''}
+                                 <td class="col-center">${isSynced ? (Number(r.warWinStreak || 0) > 0 ? `<span class="pill pill-gold ao-streak-pill">${r.warWinStreak}</span>` : '<span class="val-muted ao-streak-zero">0</span>') : '<span class="val-muted">-</span>'}</td>
+                                 <td class="col-ao-war">
+                                   <span class="ao-war-cell">
+                                     <span class="pill ${warCls} ao-war-pill">${escapeHtml(isSynced ? r.warStatusLabel || '休' : '暂无数据')}</span>
+                                     <span class="ao-war-score ${isMutedScore ? 'val-muted' : ''}">${escapeHtml(scoreText)}</span>
+                                   </span>
                                  </td>
                                  <td>${isSynced && Number(r.raidMedals || 0) > 0 ? `<strong>${Number(r.raidMedals).toLocaleString()}</strong>` : '<span class="val-muted">-</span>'}</td>
-                                 <td>${isSynced ? (Number(r.suspectCount || 0) > 0 ? `<span class="pill pill-crimson">${r.suspectCount}</span>` : '<span class="val-muted">0</span>') : '<span class="val-muted">-</span>'}</td>
+                                 <td class="col-center">${isSynced ? (Number(r.suspectCount || 0) > 0 ? `<span class="pill pill-crimson ao-streak-pill">${r.suspectCount}</span>` : '<span class="val-muted ao-streak-zero">0</span>') : '<span class="val-muted">-</span>'}</td>
                                </tr>
                              `;
                            })

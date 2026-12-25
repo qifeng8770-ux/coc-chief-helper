@@ -181,20 +181,30 @@ function buildDailyBriefPrompt(clans, allianceLive, todayBj) {
     return `- ${c.name} vs ${w.opponent?.name || '对手'} [${w.state}] ${score}${cmp}`;
   });
 
-  const raidActive = clans.filter((c) => c.raidWeekend && c.raidWeekend.state === 'ongoing').length;
-  const totalUnfinishedRaid = clans.reduce((sum, c) => sum + (Number(c.raidWeekend?.unfinishedCount) || 0), 0);
+  const ongoingRaidClans = clans.filter((c) => c.raidWeekend && c.raidWeekend.state === 'ongoing');
+  const raidActive = ongoingRaidClans.length;
+  const ongoingUnfinishedRaid = ongoingRaidClans.reduce(
+    (sum, c) => sum + (Number(c.raidWeekend?.unfinishedCount) || 0),
+    0
+  );
   const totalSuspect = clans.reduce((sum, c) => sum + (Number(c.inactiveRadar?.suspectCount) || 0), 0);
 
   const systemPrompt = [
     '你是《部落冲突》13盟大管家的日常战报播报员，面向微信群/QQ群里的兄弟首领写简评。',
     '语气自然有活人味儿，像副首领在群里随口点评，禁止 AI 腔、官话套话和夸张营销词（严禁使用：狂喜、炸裂、王炸、重磅、划重点、综上所述、值得注意的是、赋能、闭环）。',
     '所有数字必须严格来自给定数据，不得编造。',
+    '仅当都城突袭状态为“进行中”时，才可提醒都城未满刀；若都城处于休赛期/尚未开启，严禁催促都城出刀，也不要把上周已结束的未满刀人次当成本轮提醒。',
     '严格只输出 JSON 对象，包含字段：',
     '- title: 字符串，<=24字，带日期感或今日主题的简报标题',
     '- content: 字符串，160~280字，一段或两段紧凑活人战报，点出捐兵亮点、开战/备战焦点与都城/活跃提醒',
     '- copyText: 字符串，可直接一键复制到微信/QQ群的排版文本（含简短标题与正文）',
     '- highlights: 严格 3 条短标签数组，每条 <=16字（如 "梦回大唐捐兵领跑"）'
   ].join('\n');
+
+  const raidLine =
+    raidActive > 0
+      ? `都城突袭：进行中 ${raidActive} 盟，本轮当前未满刀共 ${ongoingUnfinishedRaid} 人次；低活跃疑似脱坑共 ${totalSuspect} 人`
+      : `都城突袭：当前休赛期（本轮尚未开启，严禁催促都城未满刀）；低活跃疑似脱坑共 ${totalSuspect} 人`;
 
   const userPrompt = [
     `北京时间日期：${todayBj}`,
@@ -203,7 +213,7 @@ function buildDailyBriefPrompt(clans, allianceLive, todayBj) {
     `个人捐兵前三：${topDonors || '暂无'}`,
     `部落战实况：开战中 ${inWarClans.length} 盟，备战中 ${prepClans.length} 盟`,
     warLines.length ? `重点战局：\n${warLines.join('\n')}` : '当前暂无公开开战/备战战局',
-    `都城突袭：进行中 ${raidActive} 盟，上轮/本轮未满刀人次合计 ${totalUnfinishedRaid}；低活跃疑似脱坑共 ${totalSuspect} 人`
+    raidLine
   ].join('\n');
 
   return { systemPrompt, userPrompt };

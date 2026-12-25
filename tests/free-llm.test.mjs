@@ -688,6 +688,33 @@ test('generate-alliance-ai-brief: Beijing date cache, strengthCompare usage, sam
   });
   assert.equal(prompts.length, 0);
   assert.equal(thirdOut.updatedAt, secondOut.updatedAt);
+
+  // 回归：都城休赛期（全部 state=ended）严禁把上周 unfinishedCount 喂给 AI 催刀；仅统计 state=ongoing
+  const raidEndedLive = {
+    clans: {
+      '#C1': { tag: '#C1', name: '梦回大唐', memberCount: 50, totalDonations: 10000, raidWeekend: { state: 'ended', unfinishedCount: 20 } }
+    }
+  };
+  prompts.length = 0;
+  await generateAllianceAiBrief(raidEndedLive, { dailyBrief: null, warTips: {} }, mockLlm, {
+    nowIso: '2026-12-25T01:00:00.000Z'
+  });
+  assert.equal(prompts.length, 1);
+  assert.ok(prompts[0].userPrompt.includes('当前休赛期'));
+  assert.equal(prompts[0].userPrompt.includes('20 人次'), false);
+
+  const raidOngoingLive = {
+    clans: {
+      '#C1': { tag: '#C1', name: '梦回大唐', memberCount: 50, totalDonations: 10000, raidWeekend: { state: 'ended', unfinishedCount: 20 } },
+      '#C2': { tag: '#C2', name: '云之巅', memberCount: 50, totalDonations: 8000, raidWeekend: { state: 'ongoing', unfinishedCount: 7 } }
+    }
+  };
+  prompts.length = 0;
+  await generateAllianceAiBrief(raidOngoingLive, { dailyBrief: null, warTips: {} }, mockLlm, {
+    nowIso: '2026-12-26T01:00:00.000Z'
+  });
+  assert.equal(prompts.length, 1);
+  assert.ok(prompts[0].userPrompt.includes('进行中 1 盟，本轮当前未满刀共 7 人次'));
 });
 
 // ============================================================================
