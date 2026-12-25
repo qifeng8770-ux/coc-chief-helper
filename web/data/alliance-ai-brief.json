@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T13:05:25.328Z",
+  "updatedAt": "2026-12-25T14:56:12.892Z",
   "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2026-12-25",
@@ -15,14 +15,6 @@
     "updatedAt": "2026-12-25T07:24:46.252Z"
   },
   "warTips": {
-    "#2JLULVYUR": {
-      "warStartTime": "20261224T140626.000Z",
-      "preparationStartTime": "20261223T150626.000Z",
-      "opponentName": "Rai king",
-      "focusTag": "拼细节",
-      "tip": "本场均本与装备劣势，首轮必须追求极致的高破与全清。主力高本优先收割对位三星，中低本严禁盲目探路，确保容错率。",
-      "updatedAt": "2026-12-24T07:24:55.308Z"
-    },
     "#9P9LRVY0": {
       "warStartTime": "20261224T223734.000Z",
       "preparationStartTime": "20261223T233734.000Z",
@@ -30,22 +22,6 @@
       "focusTag": "优势平推",
       "tip": "双方本级均势但敌方十九本略多，我方史诗装备占优必须前排打出高星。首轮主攻敌方高防核心区，次轮精准补星确保容错空间。",
       "updatedAt": "2026-12-24T09:03:38.561Z"
-    },
-    "#2JYLU0Y2G": {
-      "warStartTime": "20261224T140136.000Z",
-      "preparationStartTime": "20261223T150136.000Z",
-      "opponentName": "Ria12345",
-      "focusTag": "优势平推",
-      "tip": "我方纸面战力全面领先，首轮进攻需高星压制奠定胜局。主力直接平推敌方高本，次梯队稳抓对位三星，严禁盲目探路浪费出刀次数。",
-      "updatedAt": "2026-12-24T11:03:31.497Z"
-    },
-    "#2U90Y9R29": {
-      "warStartTime": "20261225T230352.000Z",
-      "preparationStartTime": "20261225T000352.000Z",
-      "opponentName": "[xprox]türkish",
-      "focusTag": "优势平推",
-      "tip": "我方高本数量占优，首轮进攻务必由中上游主力直接平推敌方核心阵型。切勿盲目贪三星留刀，确保高摧毁率稳固总星数优势。",
-      "updatedAt": "2026-12-25T03:00:54.400Z"
     },
     "#20JU2U998": {
       "warStartTime": "20261226T110110.000Z",
@@ -70,6 +46,38 @@
       "focusTag": "稳二争三",
       "tip": "面对硬仗首轮务必求稳保证高摧毁率，主力留给敌方核心阵型力争搏命三星。全员严格执行双刀计划，严禁盲目冒进贪刀。",
       "updatedAt": "2026-12-25T13:05:25.328Z"
+    },
+    "#2U90Y9R29": {
+      "warStartTime": "20261225T230352.000Z",
+      "preparationStartTime": "20261225T000352.000Z",
+      "opponentName": "[xprox]türkish",
+      "focusTag": "优势平推",
+      "tip": "我方高本数量占优，首轮进攻务必由中上游主力直接平推敌方核心阵型。切勿盲目贪三星留刀，确保高摧毁率稳固总星数优势。",
+      "updatedAt": "2026-12-25T03:00:54.400Z"
+    },
+    "#2J9JYQG8L": {
+      "warStartTime": "20261226T133351.000Z",
+      "preparationStartTime": "20261225T143351.000Z",
+      "opponentName": "the OnePlus",
+      "focusTag": "稳二争三",
+      "tip": "对手均本与英雄等级占优，首轮进攻务必避开高防核心区稳拿双星。主力高本优先收割对位二星，留足兵力给后续补星创造机会。",
+      "updatedAt": "2026-12-25T14:56:12.892Z"
+    },
+    "#2QUJRPC0J": {
+      "warStartTime": "20261226T110620.000Z",
+      "preparationStartTime": "20261225T120620.000Z",
+      "opponentName": "Tiền Giang",
+      "focusTag": "稳二争三",
+      "tip": "面对硬仗需严控容错率，前排主攻手务必确保高本稳三星。低本及残阵拉满双刀，优先清边补星建立优势。",
+      "updatedAt": "2026-12-25T14:56:12.892Z"
+    },
+    "#2C8VY8Y8P": {
+      "warStartTime": "20261226T121920.000Z",
+      "preparationStartTime": "20261225T131920.000Z",
+      "opponentName": "tingob pwersa",
+      "focusTag": "稳二争三",
+      "tip": "敌方英雄与史诗装备占优，首轮进攻务必确保高星稳进。前排主力优先锁定对方中坚阵型，为后段清残留出容错空间。",
+      "updatedAt": "2026-12-25T14:56:12.892Z"
     }
   }
 }
