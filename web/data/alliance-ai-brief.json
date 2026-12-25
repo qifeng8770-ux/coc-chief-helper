@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T07:24:46.252Z",
+  "updatedAt": "2026-12-25T10:56:57.106Z",
   "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2026-12-25",
@@ -15,14 +15,6 @@
     "updatedAt": "2026-12-25T07:24:46.252Z"
   },
   "warTips": {
-    "#20JU2U998": {
-      "warStartTime": "20261224T094201.000Z",
-      "preparationStartTime": "20261223T104201.000Z",
-      "opponentName": "TEAM_DEADLY",
-      "focusTag": "优势平推",
-      "tip": "我方六王与史诗装备占优，全员需贯彻暴力平推主思路。前排主力优先锁定敌方高防核心，杜绝无谓失误确保满星率。",
-      "updatedAt": "2026-12-24T07:19:11.401Z"
-    },
     "#2VGYV22V": {
       "warStartTime": "20261224T112031.000Z",
       "preparationStartTime": "20261223T122031.000Z",
@@ -37,14 +29,6 @@
       "opponentName": "Spongebob",
       "focusTag": "优势平推",
       "tip": "我方高本战力与英雄等级占优，首轮进攻务必全力追求三星。高本全清对方主力，留出主力部队处理残局。",
-      "updatedAt": "2026-12-24T07:24:55.308Z"
-    },
-    "#2RYPGJ90Y": {
-      "warStartTime": "20261224T100657.000Z",
-      "preparationStartTime": "20261223T110657.000Z",
-      "opponentName": "3 con cu",
-      "focusTag": "优势平推",
-      "tip": "本局整体本位压制，一号位主力直接硬解敌方高本阵型。高本成员务必稳拿三星，次轮全员清边防漏星。",
       "updatedAt": "2026-12-24T07:24:55.308Z"
     },
     "#2JLULVYUR": {
