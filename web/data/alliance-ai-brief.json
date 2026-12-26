@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T22:49:58.574Z",
+  "updatedAt": "2026-12-26T01:17:41.607Z",
   "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2026-12-26",
@@ -15,6 +15,14 @@
     "updatedAt": "2026-12-25T16:54:28.685Z"
   },
   "warTips": {
+    "#2U90Y9R29": {
+      "warStartTime": "20261225T230352.000Z",
+      "preparationStartTime": "20261225T000352.000Z",
+      "opponentName": "[xprox]türkish",
+      "focusTag": "优势平推",
+      "tip": "我方高本数量占优，首轮进攻务必由中上游主力直接平推敌方核心阵型。切勿盲目贪三星留刀，确保高摧毁率稳固总星数优势。",
+      "updatedAt": "2026-12-25T03:00:54.400Z"
+    },
     "#20JU2U998": {
       "warStartTime": "20261226T110110.000Z",
       "preparationStartTime": "20261225T120110.000Z",
@@ -71,14 +79,6 @@
       "tip": "敌方英雄与史诗装备占优，首轮进攻务必确保高星稳进。前排主力优先锁定对方中坚阵型，为后段清残留出容错空间。",
       "updatedAt": "2026-12-25T14:56:12.892Z"
     },
-    "#2U90Y9R29": {
-      "warStartTime": "20261225T230352.000Z",
-      "preparationStartTime": "20261225T000352.000Z",
-      "opponentName": "[xprox]türkish",
-      "focusTag": "优势平推",
-      "tip": "我方高本数量占优，首轮进攻务必由中上游主力直接平推敌方核心阵型。切勿盲目贪三星留刀，确保高摧毁率稳固总星数优势。",
-      "updatedAt": "2026-12-25T03:00:54.400Z"
-    },
     "#2JYLU0Y2G": {
       "warStartTime": "20261226T132341.000Z",
       "preparationStartTime": "20261225T142341.000Z",
@@ -86,6 +86,14 @@
       "focusTag": "稳二争三",
       "tip": "面对对手19本数量优势，首轮必须确保高本两星率并压缩容错空间。高本主力优先锁定敌方主力稳拿两星，中低本则需清掉所有边缘残敌以保障全歼对手。",
       "updatedAt": "2026-12-25T18:58:50.025Z"
+    },
+    "#9P9LRVY0": {
+      "warStartTime": "20261226T215333.000Z",
+      "preparationStartTime": "20261225T225333.000Z",
+      "opponentName": "KURDSTANكورد",
+      "focusTag": "优势平推",
+      "tip": "我方英雄与史诗装备占优，需贯彻常规主力稳扎稳打。前两轮全员务必主攻敌方前55%高本，力求以绝对火力建立三星优势。",
+      "updatedAt": "2026-12-26T01:17:41.607Z"
     }
   }
 }
