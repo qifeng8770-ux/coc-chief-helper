@@ -1,9 +1,18 @@
 {
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-26",
   "source": "Supercell 官方博客 + Clash of Clans 官方频道",
   "translated": true,
   "count": 16,
   "activeEvents": [
+    {
+      "id": "ev_yt_vns4HNJWeNE",
+      "title": "官方发布圣诞主题趣味短视频",
+      "summary": "官方油管频道更新节日主题短视频，展示独特的阵型布局。",
+      "tag": "限时活动",
+      "tone": "elixir",
+      "publishDate": "2026-12-25",
+      "url": "https://www.youtube.com/shorts/vns4HNJWeNE"
+    },
     {
       "id": "ev_yt_TI4zruD-tjI",
       "title": "英雄手动操控挑战活动上线",
@@ -39,27 +48,27 @@
       "tone": "elixir",
       "publishDate": "2026-12-10",
       "url": "https://www.youtube.com/shorts/jFNgXoW4ul4"
-    },
-    {
-      "id": "ev_yt_lUkN5dXWOuo",
-      "title": "全新锻造活动上线：打造你的专属英雄装备",
-      "summary": "全新锻造活动现已开启，收集材料打造传奇英雄装备。",
-      "tag": "限时福利",
-      "tone": "emerald",
-      "publishDate": "2026-12-10",
-      "url": "https://www.youtube.com/shorts/lUkN5dXWOuo"
-    },
-    {
-      "id": "ev_5adz7nRLbdtVgBku5Bqjo",
-      "title": "全新锻造厂限时活动开启",
-      "summary": "锻造厂限时活动已上线，快去收集材料打造传奇物品。",
-      "tag": "限时活动",
-      "tone": "elixir",
-      "publishDate": "2026-12-09",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/fire-up-the-forge-its-time-for-the-craft-event"
     }
   ],
   "items": [
+    {
+      "id": "yt_vns4HNJWeNE",
+      "titleEn": "Ho ho hold my walls! What’s your village looking like this Clashmas?",
+      "titleZh": "Ho ho hold my walls! What’s your village looking like this Clashmas?",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方视频",
+      "tone": "sapphire",
+      "publishDate": "2026-12-25",
+      "thumbnail": "./assets/news/yt_vns4HNJWeNE.jpg",
+      "url": "https://www.youtube.com/shorts/vns4HNJWeNE",
+      "aiTitleZh": "官方发布圣诞主题趣味短视频",
+      "aiBullets": [
+        "官方油管频道更新节日主题短视频，展示独特的阵型布局。",
+        "无实质版本更新与福利发放，仅供玩家娱乐欣赏。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2026-12-26T00:43:59.796Z"
+    },
     {
       "id": "yt_TI4zruD-tjI",
       "titleEn": "Take direct control of your Heroes in a special challenge campaign across multiple levels!",
@@ -184,24 +193,6 @@
         "参与活动即可动手锻造暴风雪战斧。"
       ],
       "aiImpactTag": "官方动态",
-      "aiUpdatedAt": "2026-12-24T08:16:23.658Z"
-    },
-    {
-      "id": "yt_lUkN5dXWOuo",
-      "titleEn": "The new Craft Event is here! Gather your materials and forge your own Legendary Equipment.",
-      "titleZh": "The new Craft Event is here! Gather your materials and forge your own Legendary Equipment.",
-      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
-      "tag": "官方活动",
-      "tone": "elixir",
-      "publishDate": "2026-12-10",
-      "thumbnail": "./assets/news/yt_lUkN5dXWOuo.jpg",
-      "url": "https://www.youtube.com/shorts/lUkN5dXWOuo",
-      "aiTitleZh": "全新锻造活动上线：打造你的专属英雄装备",
-      "aiBullets": [
-        "全新锻造活动现已开启，收集材料打造传奇英雄装备。",
-        "参与活动获取专属打造奖励，提升战力。"
-      ],
-      "aiImpactTag": "白嫖福利",
       "aiUpdatedAt": "2026-12-24T08:16:23.658Z"
     },
     {
