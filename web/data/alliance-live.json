@@ -1,6 +1,6 @@
 {
   "configured": true,
-  "updatedAt": "2026-12-26T01:17:28.891Z",
+  "updatedAt": "2026-12-26T02:57:44.941Z",
   "clanCount": 13,
   "syncedCount": 13,
   "note": "已从官方 API 自动同步 13/13 个兄弟部落的实时捐兵、部落战与周末都城突袭数据。",
@@ -11,7 +11,7 @@
       "clanName": "梦回大唐",
       "th": 19,
       "roleLabel": "首领",
-      "donations": 121221
+      "donations": 121719
     },
     "#QUV9UCGGL": {
       "name": "不敗Q",
@@ -85,6 +85,14 @@
       "roleLabel": "成员",
       "donations": 1131
     },
+    "#GUL9VVUVQ": {
+      "name": "16684545",
+      "clanTag": "#2RUUUJ8JJ",
+      "clanName": "梦回大唐",
+      "th": 19,
+      "roleLabel": "长老",
+      "donations": 1114
+    },
     "#GVG0VQQRU": {
       "name": "回忆浅念时光",
       "clanTag": "#2RUUUJ8JJ",
@@ -92,14 +100,6 @@
       "th": 19,
       "roleLabel": "成员",
       "donations": 1110
-    },
-    "#GUL9VVUVQ": {
-      "name": "16684545",
-      "clanTag": "#2RUUUJ8JJ",
-      "clanName": "梦回大唐",
-      "th": 19,
-      "roleLabel": "长老",
-      "donations": 1054
     },
     "#PYQRJJ2GQ": {
       "name": "小厨",
@@ -421,6 +421,14 @@
       "roleLabel": "副首领",
       "donations": 5768
     },
+    "#GVUV228P": {
+      "name": "天蝎",
+      "clanTag": "#20JU2U998",
+      "clanName": "China - 大唐天子",
+      "th": 19,
+      "roleLabel": "长老",
+      "donations": 5510
+    },
     "#G8U0CP9YU": {
       "name": "独身寻梦旅",
       "clanTag": "#20JU2U998",
@@ -436,14 +444,6 @@
       "th": 19,
       "roleLabel": "成员",
       "donations": 5019
-    },
-    "#GVUV228P": {
-      "name": "天蝎",
-      "clanTag": "#20JU2U998",
-      "clanName": "China - 大唐天子",
-      "th": 19,
-      "roleLabel": "长老",
-      "donations": 4784
     },
     "#GU88QGGRQ": {
       "name": "赤道以北",
@@ -475,7 +475,15 @@
       "clanName": "China - 大唐天子",
       "th": 19,
       "roleLabel": "长老",
-      "donations": 3686
+      "donations": 3691
+    },
+    "#GPLLQL2VR": {
+      "name": "duzy",
+      "clanTag": "#20JU2U998",
+      "clanName": "China - 大唐天子",
+      "th": 19,
+      "roleLabel": "长老",
+      "donations": 3533
     },
     "#QYRGGVGCC": {
       "name": "风痕",
@@ -484,14 +492,6 @@
       "th": 19,
       "roleLabel": "副首领",
       "donations": 3482
-    },
-    "#GPLLQL2VR": {
-      "name": "duzy",
-      "clanTag": "#20JU2U998",
-      "clanName": "China - 大唐天子",
-      "th": 19,
-      "roleLabel": "长老",
-      "donations": 3439
     },
     "#QVY8VULRC": {
       "name": "凉冰·耶格尔",
@@ -541,6 +541,14 @@
       "roleLabel": "副首领",
       "donations": 2979
     },
+    "#G9QRRJG0Q": {
+      "name": "✨铁血✨小尾巴11",
+      "clanTag": "#20JU2U998",
+      "clanName": "China - 大唐天子",
+      "th": 19,
+      "roleLabel": "成员",
+      "donations": 2841
+    },
     "#V9CGY9VR": {
       "name": "CainKVentrue",
       "clanTag": "#20JU2U998",
@@ -557,13 +565,13 @@
       "roleLabel": "成员",
       "donations": 2782
     },
-    "#G9QRRJG0Q": {
-      "name": "✨铁血✨小尾巴11",
+    "#GLYURG8J8": {
+      "name": "皮皮岛189",
       "clanTag": "#20JU2U998",
       "clanName": "China - 大唐天子",
       "th": 19,
       "roleLabel": "成员",
-      "donations": 2747
+      "donations": 2317
     },
     "#Q00Q8UYJ8": {
       "name": "天空之城天使与魔鬼",
@@ -572,14 +580,6 @@
       "th": 18,
       "roleLabel": "成员",
       "donations": 2269
-    },
-    "#GLYURG8J8": {
-      "name": "皮皮岛189",
-      "clanTag": "#20JU2U998",
-      "clanName": "China - 大唐天子",
-      "th": 19,
-      "roleLabel": "成员",
-      "donations": 2254
     },
     "#QJY8LUP22": {
       "name": "喵村橘长",
@@ -611,7 +611,7 @@
       "clanName": "China - 大唐天子",
       "th": 18,
       "roleLabel": "长老",
-      "donations": 1494
+      "donations": 1580
     },
     "#GQVCVC0PP": {
       "name": "重拾快乐",
@@ -795,7 +795,7 @@
       "clanName": "AWPT WARRIOR",
       "th": 19,
       "roleLabel": "成员",
-      "donations": 258886
+      "donations": 259217
     },
     "#LUJVP8UC8": {
       "name": "乙宗梢",
@@ -803,7 +803,7 @@
       "clanName": "AWPT WARRIOR",
       "th": 19,
       "roleLabel": "副首领",
-      "donations": 3203
+      "donations": 3208
     },
     "#GJYPG80GV": {
       "name": "诗情画意",
@@ -1077,6 +1077,14 @@
       "roleLabel": "成员",
       "donations": 197
     },
+    "#GJRQPYLL2": {
+      "name": "emll",
+      "clanTag": "#2VGYV22V",
+      "clanName": "AWPT WARRIOR",
+      "th": 19,
+      "roleLabel": "成员",
+      "donations": 181
+    },
     "#8L0VUCRYG": {
       "name": "Another",
       "clanTag": "#2VGYV22V",
@@ -1100,14 +1108,6 @@
       "th": 19,
       "roleLabel": "副首领",
       "donations": 159
-    },
-    "#GJRQPYLL2": {
-      "name": "emll",
-      "clanTag": "#2VGYV22V",
-      "clanName": "AWPT WARRIOR",
-      "th": 19,
-      "roleLabel": "成员",
-      "donations": 147
     },
     "#GPPVP8JLV": {
       "name": "狱血魔神",
@@ -1195,15 +1195,7 @@
       "clanName": "圣翼",
       "th": 19,
       "roleLabel": "长老",
-      "donations": 4995
-    },
-    "#GUCJ0JVR9": {
-      "name": "洋洋",
-      "clanTag": "#2J9JYQG8L",
-      "clanName": "圣翼",
-      "th": 18,
-      "roleLabel": "成员",
-      "donations": 4105
+      "donations": 5113
     },
     "#GJ89U299G": {
       "name": "China",
@@ -1211,7 +1203,15 @@
       "clanName": "圣翼",
       "th": 18,
       "roleLabel": "长老",
-      "donations": 4074
+      "donations": 4192
+    },
+    "#GUCJ0JVR9": {
+      "name": "洋洋",
+      "clanTag": "#2J9JYQG8L",
+      "clanName": "圣翼",
+      "th": 18,
+      "roleLabel": "成员",
+      "donations": 4153
     },
     "#GRLP9R9U0": {
       "name": "小鱼",
@@ -1229,6 +1229,14 @@
       "roleLabel": "副首领",
       "donations": 3425
     },
+    "#LQQ9LLL": {
+      "name": "jun",
+      "clanTag": "#2J9JYQG8L",
+      "clanName": "圣翼",
+      "th": 19,
+      "roleLabel": "副首领",
+      "donations": 3076
+    },
     "#R8VCRQPVU": {
       "name": "Xplace",
       "clanTag": "#2J9JYQG8L",
@@ -1236,14 +1244,6 @@
       "th": 18,
       "roleLabel": "长老",
       "donations": 3030
-    },
-    "#LQQ9LLL": {
-      "name": "jun",
-      "clanTag": "#2J9JYQG8L",
-      "clanName": "圣翼",
-      "th": 19,
-      "roleLabel": "副首领",
-      "donations": 2956
     },
     "#GGC9VJ88C": {
       "name": "清风缥缈",
@@ -1299,7 +1299,7 @@
       "clanName": "圣翼",
       "th": 15,
       "roleLabel": "长老",
-      "donations": 1260
+      "donations": 1378
     },
     "#QYV0YU2JJ": {
       "name": "小龙",
@@ -1453,6 +1453,14 @@
       "roleLabel": "长老",
       "donations": 235
     },
+    "#GVGUYQQGP": {
+      "name": "阎罗王",
+      "clanTag": "#2J9JYQG8L",
+      "clanName": "圣翼",
+      "th": 19,
+      "roleLabel": "副首领",
+      "donations": 232
+    },
     "#GP92R02P9": {
       "name": "二郎神",
       "clanTag": "#2J9JYQG8L",
@@ -1492,14 +1500,6 @@
       "th": 11,
       "roleLabel": "长老",
       "donations": 125
-    },
-    "#GVGUYQQGP": {
-      "name": "阎罗王",
-      "clanTag": "#2J9JYQG8L",
-      "clanName": "圣翼",
-      "th": 19,
-      "roleLabel": "副首领",
-      "donations": 114
     },
     "#GLC2GG2LU": {
       "name": "truedamage",
@@ -1563,7 +1563,7 @@
       "clanName": "龙炎",
       "th": 18,
       "roleLabel": "成员",
-      "donations": 78678
+      "donations": 79947
     },
     "#GG8L0GPRG": {
       "name": "龍王子阳宝",
@@ -1675,7 +1675,7 @@
       "clanName": "龙炎",
       "th": 18,
       "roleLabel": "副首领",
-      "donations": 1551
+      "donations": 1557
     },
     "#Y92YUVQG9": {
       "name": "炼狱",
@@ -1699,7 +1699,7 @@
       "clanName": "龙炎",
       "th": 19,
       "roleLabel": "成员",
-      "donations": 1216
+      "donations": 1276
     },
     "#GC2PC89CY": {
       "name": "SAM",
@@ -1981,6 +1981,14 @@
       "roleLabel": "长老",
       "donations": 2167
     },
+    "#R922JR2VC": {
+      "name": "twy",
+      "clanTag": "#2JLULVYUR",
+      "clanName": "圣域",
+      "th": 19,
+      "roleLabel": "长老",
+      "donations": 2142
+    },
     "#GGUPGPRQL": {
       "name": "风正一帆悬",
       "clanTag": "#2JLULVYUR",
@@ -1988,14 +1996,6 @@
       "th": 18,
       "roleLabel": "成员",
       "donations": 2033
-    },
-    "#R922JR2VC": {
-      "name": "twy",
-      "clanTag": "#2JLULVYUR",
-      "clanName": "圣域",
-      "th": 19,
-      "roleLabel": "长老",
-      "donations": 2017
     },
     "#9VP28PLPC": {
       "name": "户部尚书",
@@ -2053,6 +2053,14 @@
       "roleLabel": "长老",
       "donations": 773
     },
+    "#RPPQ9U0Y8": {
+      "name": "BuBu Bear",
+      "clanTag": "#2JLULVYUR",
+      "clanName": "圣域",
+      "th": 12,
+      "roleLabel": "长老",
+      "donations": 689
+    },
     "#QL2099PUG": {
       "name": "看✨是小鱼呦✨",
       "clanTag": "#2JLULVYUR",
@@ -2060,14 +2068,6 @@
       "th": 19,
       "roleLabel": "副首领",
       "donations": 677
-    },
-    "#RPPQ9U0Y8": {
-      "name": "BuBu Bear",
-      "clanTag": "#2JLULVYUR",
-      "clanName": "圣域",
-      "th": 12,
-      "roleLabel": "长老",
-      "donations": 649
     },
     "#G2RQUVRLR": {
       "name": "边边",
@@ -2237,6 +2237,14 @@
       "roleLabel": "长老",
       "donations": 20
     },
+    "#GQJCYCPQQ": {
+      "name": "一语梦世",
+      "clanTag": "#2JLULVYUR",
+      "clanName": "圣域",
+      "th": 18,
+      "roleLabel": "成员",
+      "donations": 18
+    },
     "#GCCVP9P0J": {
       "name": "llw",
       "clanTag": "#2JLULVYUR",
@@ -2250,14 +2258,6 @@
       "clanTag": "#2JLULVYUR",
       "clanName": "圣域",
       "th": 19,
-      "roleLabel": "成员",
-      "donations": 1
-    },
-    "#GQJCYCPQQ": {
-      "name": "一语梦世",
-      "clanTag": "#2JLULVYUR",
-      "clanName": "圣域",
-      "th": 18,
       "roleLabel": "成员",
       "donations": 1
     },
@@ -2339,7 +2339,7 @@
       "clanName": ".I.N.D.I.A.",
       "th": 18,
       "roleLabel": "成员",
-      "donations": 26643
+      "donations": 26860
     },
     "#9R0Y002UG": {
       "name": "茶峒",
@@ -2371,7 +2371,7 @@
       "clanName": ".I.N.D.I.A.",
       "th": 19,
       "roleLabel": "长老",
-      "donations": 5288
+      "donations": 5362
     },
     "#928LL28R": {
       "name": "醉里挑灯看剑",
@@ -2395,7 +2395,7 @@
       "clanName": ".I.N.D.I.A.",
       "th": 19,
       "roleLabel": "长老",
-      "donations": 3443
+      "donations": 3483
     },
     "#G0VU989J2": {
       "name": "『卜卦の』",
@@ -2411,7 +2411,7 @@
       "clanName": ".I.N.D.I.A.",
       "th": 19,
       "roleLabel": "长老",
-      "donations": 2693
+      "donations": 2744
     },
     "#22YPR98CR": {
       "name": "Hellfire",
@@ -2427,7 +2427,7 @@
       "clanName": ".I.N.D.I.A.",
       "th": 19,
       "roleLabel": "长老",
-      "donations": 2352
+      "donations": 2403
     },
     "#89UR890UG": {
       "name": "TheWitherSteve",
@@ -2435,7 +2435,7 @@
       "clanName": ".I.N.D.I.A.",
       "th": 19,
       "roleLabel": "成员",
-      "donations": 2142
+      "donations": 2381
     },
     "#Y0GPUQGC": {
       "name": "Apache",
@@ -2475,7 +2475,7 @@
       "clanName": ".I.N.D.I.A.",
       "th": 19,
       "roleLabel": "长老",
-      "donations": 1298
+      "donations": 1338
     },
     "#RLRLL0GV": {
       "name": "cyh",
@@ -2675,7 +2675,7 @@
       "clanName": ".I.N.D.I.A.",
       "th": 19,
       "roleLabel": "副首领",
-      "donations": 20
+      "donations": 22
     },
     "#GR2C2ULY": {
       "name": "沫无情",
@@ -2763,7 +2763,7 @@
       "clanName": "晓｀",
       "th": 19,
       "roleLabel": "成员",
-      "donations": 3738
+      "donations": 3825
     },
     "#QURJ0000P": {
       "name": "米洛",
@@ -2787,7 +2787,7 @@
       "clanName": "晓｀",
       "th": 19,
       "roleLabel": "成员",
-      "donations": 3143
+      "donations": 3150
     },
     "#8Q2CR902V": {
       "name": "枫雨",
@@ -2963,7 +2963,7 @@
       "clanName": "晓｀",
       "th": 19,
       "roleLabel": "成员",
-      "donations": 888
+      "donations": 950
     },
     "#GJ2CRYLUG": {
       "name": "I'm李大叶",
@@ -3147,7 +3147,7 @@
       "clanName": "烟雨江南",
       "th": 19,
       "roleLabel": "副首领",
-      "donations": 5070
+      "donations": 5190
     },
     "#2GUY288CR": {
       "name": "部落冲突",
@@ -3155,15 +3155,7 @@
       "clanName": "烟雨江南",
       "th": 19,
       "roleLabel": "副首领",
-      "donations": 3895
-    },
-    "#QC9C9L88V": {
-      "name": "小林",
-      "clanTag": "#2C8VY8Y8P",
-      "clanName": "烟雨江南",
-      "th": 19,
-      "roleLabel": "成员",
-      "donations": 3214
+      "donations": 4015
     },
     "#QV92J20JJ": {
       "name": "蝶恋花",
@@ -3187,7 +3179,7 @@
       "clanName": "烟雨江南",
       "th": 18,
       "roleLabel": "成员",
-      "donations": 343
+      "donations": 399
     },
     "#GL98YR298": {
       "name": "永燃的瞳术师",
@@ -3253,6 +3245,14 @@
       "roleLabel": "成员",
       "donations": 39
     },
+    "#QC9C9L88V": {
+      "name": "小林",
+      "clanTag": "#2C8VY8Y8P",
+      "clanName": "烟雨江南",
+      "th": 19,
+      "roleLabel": "成员",
+      "donations": 37
+    },
     "#GCQVQ820G": {
       "name": "小鱼在此",
       "clanTag": "#2C8VY8Y8P",
@@ -3269,6 +3269,14 @@
       "roleLabel": "成员",
       "donations": 20
     },
+    "#GCCCLGJGJ": {
+      "name": "总有刁民想害朕",
+      "clanTag": "#2C8VY8Y8P",
+      "clanName": "烟雨江南",
+      "th": 18,
+      "roleLabel": "成员",
+      "donations": 2
+    },
     "#QCJC8CGQL": {
       "name": "东小与子",
       "clanTag": "#2C8VY8Y8P",
@@ -3276,6 +3284,14 @@
       "th": 18,
       "roleLabel": "成员",
       "donations": 2
+    },
+    "#Q00LGC92P": {
+      "name": "Helsingen",
+      "clanTag": "#2C8VY8Y8P",
+      "clanName": "烟雨江南",
+      "th": 19,
+      "roleLabel": "成员",
+      "donations": 0
     },
     "#QRVRUCJPR": {
       "name": "阳光照进猪圈",
@@ -3351,14 +3367,6 @@
     },
     "#LVC8VCJUV": {
       "name": "BÆ$DMÆS-H",
-      "clanTag": "#2C8VY8Y8P",
-      "clanName": "烟雨江南",
-      "th": 18,
-      "roleLabel": "成员",
-      "donations": 0
-    },
-    "#GCCCLGJGJ": {
-      "name": "总有刁民想害朕",
       "clanTag": "#2C8VY8Y8P",
       "clanName": "烟雨江南",
       "th": 18,
@@ -3893,6 +3901,14 @@
       "roleLabel": "长老",
       "donations": 299
     },
+    "#R8PUJ0G2Y": {
+      "name": "Jimmy",
+      "clanTag": "#2U90Y9R29",
+      "clanName": "☁️云之巅☁️",
+      "th": 10,
+      "roleLabel": "长老",
+      "donations": 294
+    },
     "#R9UU8290P": {
       "name": "画多多",
       "clanTag": "#2U90Y9R29",
@@ -3924,14 +3940,6 @@
       "th": 10,
       "roleLabel": "长老",
       "donations": 242
-    },
-    "#R8PUJ0G2Y": {
-      "name": "Jimmy",
-      "clanTag": "#2U90Y9R29",
-      "clanName": "☁️云之巅☁️",
-      "th": 10,
-      "roleLabel": "长老",
-      "donations": 231
     },
     "#R90LJYP0V": {
       "name": "牢丁的家",
@@ -3971,7 +3979,7 @@
       "clanName": "☁️云之巅☁️",
       "th": 11,
       "roleLabel": "长老",
-      "donations": 180
+      "donations": 181
     },
     "#QVJYY9GY9": {
       "name": "Yiiz Blog",
@@ -4011,7 +4019,7 @@
       "clanName": "☁️云之巅☁️",
       "th": 10,
       "roleLabel": "长老",
-      "donations": 91
+      "donations": 92
     },
     "#GUC90RGPV": {
       "name": "蔽月❄️回雪",
@@ -4044,6 +4052,14 @@
       "th": 7,
       "roleLabel": "长老",
       "donations": 53
+    },
+    "#R2JU0G20U": {
+      "name": "unicorn",
+      "clanTag": "#2U90Y9R29",
+      "clanName": "☁️云之巅☁️",
+      "th": 9,
+      "roleLabel": "长老",
+      "donations": 52
     },
     "#R9V0L9QRP": {
       "name": "暗夜",
@@ -4173,14 +4189,6 @@
       "roleLabel": "成员",
       "donations": 0
     },
-    "#R2JU0G20U": {
-      "name": "unicorn",
-      "clanTag": "#2U90Y9R29",
-      "clanName": "☁️云之巅☁️",
-      "th": 9,
-      "roleLabel": "长老",
-      "donations": 0
-    },
     "#R8C0RRGY2": {
       "name": "Yvehen",
       "clanTag": "#2U90Y9R29",
@@ -4235,7 +4243,7 @@
       "clanName": "绵雨不落长安",
       "th": 17,
       "roleLabel": "副首领",
-      "donations": 10266
+      "donations": 10316
     },
     "#GPV2V9QUR": {
       "name": "大力一点",
@@ -4251,7 +4259,7 @@
       "clanName": "绵雨不落长安",
       "th": 18,
       "roleLabel": "成员",
-      "donations": 6775
+      "donations": 6825
     },
     "#GRJQQGVVC": {
       "name": "哥布林巢穴",
@@ -4267,7 +4275,7 @@
       "clanName": "绵雨不落长安",
       "th": 18,
       "roleLabel": "长老",
-      "donations": 3498
+      "donations": 3528
     },
     "#P98RG2LG0": {
       "name": "B1RD 009",
@@ -4634,8 +4642,8 @@
       "isWarLogPublic": false,
       "warLeague": "Master League II",
       "badgeUrl": "https://api-assets.clashofclans.com/badges/70/T36LWqJ8qaJ8RZeOqtiVSTTZykrZ-pOZ4TiVh6v2nIM.png",
-      "totalDonations": 150646,
-      "totalReceived": 131786,
+      "totalDonations": 151204,
+      "totalReceived": 132344,
       "members": [
         {
           "tag": "#GQYCGG9PY",
@@ -4645,10 +4653,10 @@
           "townHallLevel": 19,
           "trophies": 0,
           "clanRank": 43,
-          "donations": 121221,
+          "donations": 121719,
           "donationsReceived": 119,
-          "ratio": 1018.66,
-          "ratioLabel": "1018.66"
+          "ratio": 1022.85,
+          "ratioLabel": "1022.85"
         },
         {
           "tag": "#QUV9UCGGL",
@@ -4760,12 +4768,25 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 19,
-          "trophies": 354,
-          "clanRank": 4,
+          "trophies": 424,
+          "clanRank": 3,
           "donations": 1131,
-          "donationsReceived": 3041,
-          "ratio": 0.37,
-          "ratioLabel": "0.37"
+          "donationsReceived": 3291,
+          "ratio": 0.34,
+          "ratioLabel": "0.34"
+        },
+        {
+          "tag": "#GUL9VVUVQ",
+          "name": "16684545",
+          "role": "admin",
+          "roleLabel": "长老",
+          "townHallLevel": 19,
+          "trophies": 130,
+          "clanRank": 5,
+          "donations": 1114,
+          "donationsReceived": 2313,
+          "ratio": 0.48,
+          "ratioLabel": "0.48"
         },
         {
           "tag": "#GVG0VQQRU",
@@ -4779,19 +4800,6 @@
           "donationsReceived": 4827,
           "ratio": 0.23,
           "ratioLabel": "0.23"
-        },
-        {
-          "tag": "#GUL9VVUVQ",
-          "name": "16684545",
-          "role": "admin",
-          "roleLabel": "长老",
-          "townHallLevel": 19,
-          "trophies": 130,
-          "clanRank": 5,
-          "donations": 1054,
-          "donationsReceived": 2313,
-          "ratio": 0.46,
-          "ratioLabel": "0.46"
         },
         {
           "tag": "#PYQRJJ2GQ",
@@ -4841,9 +4849,9 @@
           "trophies": 591,
           "clanRank": 25,
           "donations": 781,
-          "donationsReceived": 2165,
-          "ratio": 0.36,
-          "ratioLabel": "0.36"
+          "donationsReceived": 2225,
+          "ratio": 0.35,
+          "ratioLabel": "0.35"
         },
         {
           "tag": "#U0RG0GCV",
@@ -4852,7 +4860,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 407,
-          "clanRank": 3,
+          "clanRank": 4,
           "donations": 711,
           "donationsReceived": 2820,
           "ratio": 0.25,
@@ -4893,7 +4901,7 @@
           "trophies": 792,
           "clanRank": 7,
           "donations": 602,
-          "donationsReceived": 8249,
+          "donationsReceived": 8497,
           "ratio": 0.07,
           "ratioLabel": "0.07"
         },
@@ -5033,7 +5041,7 @@
           "role": "coLeader",
           "roleLabel": "副首领",
           "townHallLevel": 19,
-          "trophies": 613,
+          "trophies": 628,
           "clanRank": 2,
           "donations": 107,
           "donationsReceived": 978,
@@ -5293,15 +5301,15 @@
         "state": "ongoing",
         "startTime": "20261225T070000.000Z",
         "endTime": "20261228T070000.000Z",
-        "capitalTotalLoot": 458541,
-        "raidsCompleted": 4,
-        "totalAttacks": 107,
-        "enemyDistrictsDestroyed": 42,
+        "capitalTotalLoot": 513703,
+        "raidsCompleted": 5,
+        "totalAttacks": 120,
+        "enemyDistrictsDestroyed": 48,
         "offensiveReward": 0,
         "defensiveReward": 0,
         "estimatedMedals": 0,
-        "participantCount": 22,
-        "unfinishedCount": 7,
+        "participantCount": 25,
+        "unfinishedCount": 8,
         "members": [
           {
             "tag": "#QRRPVCQVY",
@@ -5332,6 +5340,16 @@
             "totalAttackLimit": 6,
             "remainingAttacks": 0,
             "capitalResourcesLooted": 30126
+          },
+          {
+            "tag": "#GUL9VVUVQ",
+            "name": "16684545",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 29231
           },
           {
             "tag": "#GU2J2JLQY",
@@ -5412,6 +5430,16 @@
             "totalAttackLimit": 6,
             "remainingAttacks": 0,
             "capitalResourcesLooted": 23206
+          },
+          {
+            "tag": "#GQYCGG9PY",
+            "name": "如来佛祖",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 23091
           },
           {
             "tag": "#GUJPPG0P0",
@@ -5522,6 +5550,16 @@
             "totalAttackLimit": 5,
             "remainingAttacks": 4,
             "capitalResourcesLooted": 3010
+          },
+          {
+            "tag": "#QCLJJRU08",
+            "name": "小白龙只会守雪山门",
+            "attacks": 1,
+            "attackLimit": 5,
+            "bonusAttackLimit": 0,
+            "totalAttackLimit": 5,
+            "remainingAttacks": 4,
+            "capitalResourcesLooted": 2840
           }
         ],
         "stale": false
@@ -5531,7 +5569,7 @@
         "compareDate": "2026-12-24",
         "hasRaidData": true,
         "suspectCount": 0,
-        "watchCount": 11,
+        "watchCount": 10,
         "rows": [
           {
             "tag": "#G0UPUV2UJ",
@@ -5668,22 +5706,6 @@
             "townHallLevel": 18,
             "donations": 445,
             "donationsReceived": 1639,
-            "raidAttacks": 0,
-            "deltaDonations": 0,
-            "deltaReceived": 0,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "watch",
-            "statusLabel": "待观察",
-            "reason": "基线不足3天，暂观察"
-          },
-          {
-            "tag": "#QCLJJRU08",
-            "name": "小白龙只会守雪山门",
-            "roleLabel": "成员",
-            "townHallLevel": 19,
-            "donations": 521,
-            "donationsReceived": 5786,
             "raidAttacks": 0,
             "deltaDonations": 0,
             "deltaReceived": 0,
@@ -5895,7 +5917,7 @@
             "raidAttacks": 0,
             "deltaDonations": 0,
             "deltaReceived": 0,
-            "deltaTrophies": 495,
+            "deltaTrophies": 510,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -5998,6 +6020,22 @@
             "reason": "本季捐兵 375"
           },
           {
+            "tag": "#QCLJJRU08",
+            "name": "小白龙只会守雪山门",
+            "roleLabel": "成员",
+            "townHallLevel": 19,
+            "donations": 521,
+            "donationsReceived": 5786,
+            "raidAttacks": 1,
+            "deltaDonations": 0,
+            "deltaReceived": 0,
+            "deltaTrophies": 0,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "都城突袭已出 1 刀"
+          },
+          {
             "tag": "#8U0PGVPY",
             "name": "☆☆☆☆",
             "roleLabel": "成员",
@@ -6019,15 +6057,15 @@
             "roleLabel": "成员",
             "townHallLevel": 19,
             "donations": 602,
-            "donationsReceived": 8249,
+            "donationsReceived": 8497,
             "raidAttacks": 0,
             "deltaDonations": 0,
-            "deltaReceived": 496,
+            "deltaReceived": 744,
             "deltaTrophies": 42,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天收兵 +496"
+            "reason": "近2天收兵 +744"
           },
           {
             "tag": "#PG2QRGQ2R",
@@ -6083,10 +6121,10 @@
             "roleLabel": "成员",
             "townHallLevel": 19,
             "donations": 781,
-            "donationsReceived": 2165,
+            "donationsReceived": 2225,
             "raidAttacks": 6,
             "deltaDonations": 131,
-            "deltaReceived": 402,
+            "deltaReceived": 462,
             "deltaTrophies": 248,
             "compareDays": 2,
             "status": "active",
@@ -6126,22 +6164,6 @@
             "reason": "都城突袭已出 1 刀"
           },
           {
-            "tag": "#GUL9VVUVQ",
-            "name": "16684545",
-            "roleLabel": "长老",
-            "townHallLevel": 19,
-            "donations": 1054,
-            "donationsReceived": 2313,
-            "raidAttacks": 0,
-            "deltaDonations": 124,
-            "deltaReceived": 62,
-            "deltaTrophies": 40,
-            "compareDays": 2,
-            "status": "active",
-            "statusLabel": "活跃",
-            "reason": "近2天捐兵 +124"
-          },
-          {
             "tag": "#GVG0VQQRU",
             "name": "回忆浅念时光",
             "roleLabel": "成员",
@@ -6158,20 +6180,36 @@
             "reason": "都城突袭已出 6 刀"
           },
           {
+            "tag": "#GUL9VVUVQ",
+            "name": "16684545",
+            "roleLabel": "长老",
+            "townHallLevel": 19,
+            "donations": 1114,
+            "donationsReceived": 2313,
+            "raidAttacks": 6,
+            "deltaDonations": 184,
+            "deltaReceived": 62,
+            "deltaTrophies": 40,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "都城突袭已出 6 刀"
+          },
+          {
             "tag": "#QV0VYCCJ0",
             "name": "城乡规划局",
             "roleLabel": "成员",
             "townHallLevel": 19,
             "donations": 1131,
-            "donationsReceived": 3041,
+            "donationsReceived": 3291,
             "raidAttacks": 0,
             "deltaDonations": 0,
-            "deltaReceived": 162,
-            "deltaTrophies": 73,
+            "deltaReceived": 412,
+            "deltaTrophies": 143,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天收兵 +162"
+            "reason": "近2天收兵 +412"
           },
           {
             "tag": "#GUCQCYLYV",
@@ -6306,16 +6344,16 @@
             "name": "如来佛祖",
             "roleLabel": "首领",
             "townHallLevel": 19,
-            "donations": 121221,
+            "donations": 121719,
             "donationsReceived": 119,
-            "raidAttacks": 0,
-            "deltaDonations": 4023,
+            "raidAttacks": 6,
+            "deltaDonations": 4521,
             "deltaReceived": 0,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +4023"
+            "reason": "都城突袭已出 6 刀"
           }
         ]
       },
@@ -6333,8 +6371,8 @@
       "isWarLogPublic": true,
       "warLeague": "Master League I",
       "badgeUrl": "https://api-assets.clashofclans.com/badges/70/753ni1Usz7rUF92kSEdsODFj7H22VVARYMUD6BxkZkc.png",
-      "totalDonations": 119613,
-      "totalReceived": 124353,
+      "totalDonations": 120681,
+      "totalReceived": 125421,
       "members": [
         {
           "tag": "#29RGLU99G",
@@ -6355,7 +6393,7 @@
           "role": "admin",
           "roleLabel": "长老",
           "townHallLevel": 19,
-          "trophies": 189,
+          "trophies": 204,
           "clanRank": 8,
           "donations": 6402,
           "donationsReceived": 4415,
@@ -6374,6 +6412,19 @@
           "donationsReceived": 1320,
           "ratio": 4.37,
           "ratioLabel": "4.37"
+        },
+        {
+          "tag": "#GVUV228P",
+          "name": "天蝎",
+          "role": "admin",
+          "roleLabel": "长老",
+          "townHallLevel": 19,
+          "trophies": 904,
+          "clanRank": 3,
+          "donations": 5510,
+          "donationsReceived": 4946,
+          "ratio": 1.11,
+          "ratioLabel": "1.11"
         },
         {
           "tag": "#G8U0CP9YU",
@@ -6400,19 +6451,6 @@
           "donationsReceived": 3193,
           "ratio": 1.57,
           "ratioLabel": "1.57"
-        },
-        {
-          "tag": "#GVUV228P",
-          "name": "天蝎",
-          "role": "admin",
-          "roleLabel": "长老",
-          "townHallLevel": 19,
-          "trophies": 904,
-          "clanRank": 3,
-          "donations": 4784,
-          "donationsReceived": 4946,
-          "ratio": 0.97,
-          "ratioLabel": "0.97"
         },
         {
           "tag": "#GU88QGGRQ",
@@ -6461,10 +6499,23 @@
           "townHallLevel": 19,
           "trophies": 0,
           "clanRank": 9,
-          "donations": 3686,
+          "donations": 3691,
           "donationsReceived": 186,
-          "ratio": 19.82,
-          "ratioLabel": "19.82"
+          "ratio": 19.84,
+          "ratioLabel": "19.84"
+        },
+        {
+          "tag": "#GPLLQL2VR",
+          "name": "duzy",
+          "role": "admin",
+          "roleLabel": "长老",
+          "townHallLevel": 19,
+          "trophies": 889,
+          "clanRank": 1,
+          "donations": 3533,
+          "donationsReceived": 9238,
+          "ratio": 0.38,
+          "ratioLabel": "0.38"
         },
         {
           "tag": "#QYRGGVGCC",
@@ -6478,19 +6529,6 @@
           "donationsReceived": 1273,
           "ratio": 2.74,
           "ratioLabel": "2.74"
-        },
-        {
-          "tag": "#GPLLQL2VR",
-          "name": "duzy",
-          "role": "admin",
-          "roleLabel": "长老",
-          "townHallLevel": 19,
-          "trophies": 860,
-          "clanRank": 1,
-          "donations": 3439,
-          "donationsReceived": 9144,
-          "ratio": 0.38,
-          "ratioLabel": "0.38"
         },
         {
           "tag": "#QVY8VULRC",
@@ -6514,9 +6552,9 @@
           "trophies": 275,
           "clanRank": 19,
           "donations": 3302,
-          "donationsReceived": 2020,
-          "ratio": 1.63,
-          "ratioLabel": "1.63"
+          "donationsReceived": 2084,
+          "ratio": 1.58,
+          "ratioLabel": "1.58"
         },
         {
           "tag": "#GPGJVV8C9",
@@ -6571,6 +6609,19 @@
           "ratioLabel": "2.91"
         },
         {
+          "tag": "#G9QRRJG0Q",
+          "name": "✨铁血✨小尾巴11",
+          "role": "member",
+          "roleLabel": "成员",
+          "townHallLevel": 19,
+          "trophies": 799,
+          "clanRank": 25,
+          "donations": 2841,
+          "donationsReceived": 4675,
+          "ratio": 0.61,
+          "ratioLabel": "0.61"
+        },
+        {
           "tag": "#V9CGY9VR",
           "name": "CainKVentrue",
           "role": "admin",
@@ -6597,17 +6648,17 @@
           "ratioLabel": "2.78"
         },
         {
-          "tag": "#G9QRRJG0Q",
-          "name": "✨铁血✨小尾巴11",
+          "tag": "#GLYURG8J8",
+          "name": "皮皮岛189",
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 19,
-          "trophies": 479,
-          "clanRank": 29,
-          "donations": 2747,
-          "donationsReceived": 4046,
-          "ratio": 0.68,
-          "ratioLabel": "0.68"
+          "trophies": 566,
+          "clanRank": 32,
+          "donations": 2317,
+          "donationsReceived": 5023,
+          "ratio": 0.46,
+          "ratioLabel": "0.46"
         },
         {
           "tag": "#Q00Q8UYJ8",
@@ -6616,24 +6667,11 @@
           "roleLabel": "成员",
           "townHallLevel": 18,
           "trophies": 627,
-          "clanRank": 27,
+          "clanRank": 28,
           "donations": 2269,
           "donationsReceived": 0,
           "ratio": 2269,
           "ratioLabel": "纯捐无收"
-        },
-        {
-          "tag": "#GLYURG8J8",
-          "name": "皮皮岛189",
-          "role": "member",
-          "roleLabel": "成员",
-          "townHallLevel": 19,
-          "trophies": 454,
-          "clanRank": 32,
-          "donations": 2254,
-          "donationsReceived": 4742,
-          "ratio": 0.48,
-          "ratioLabel": "0.48"
         },
         {
           "tag": "#QJY8LUP22",
@@ -6682,10 +6720,10 @@
           "townHallLevel": 18,
           "trophies": 595,
           "clanRank": 42,
-          "donations": 1494,
+          "donations": 1580,
           "donationsReceived": 7488,
-          "ratio": 0.2,
-          "ratioLabel": "0.20"
+          "ratio": 0.21,
+          "ratioLabel": "0.21"
         },
         {
           "tag": "#GQVCVC0PP",
@@ -6720,7 +6758,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 524,
-          "clanRank": 28,
+          "clanRank": 29,
           "donations": 1179,
           "donationsReceived": 764,
           "ratio": 1.54,
@@ -6837,7 +6875,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 786,
-          "clanRank": 25,
+          "clanRank": 26,
           "donations": 572,
           "donationsReceived": 4515,
           "ratio": 0.13,
@@ -6850,7 +6888,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 748,
-          "clanRank": 26,
+          "clanRank": 27,
           "donations": 561,
           "donationsReceived": 4848,
           "ratio": 0.12,
@@ -7370,7 +7408,7 @@
             "th19Count": 35,
             "th18Count": 5,
             "avgTh": 18.9,
-            "avgHeroSum": 467.3,
+            "avgHeroSum": 467.4,
             "avgMaxedEpics": 8.3
           },
           "opponent": {
@@ -7387,7 +7425,7 @@
           "diff": {
             "th19": 1,
             "avgTh": 0.2,
-            "avgHeroSum": -6,
+            "avgHeroSum": -5,
             "avgMaxedEpics": -1.6
           },
           "sampleIncomplete": false,
@@ -7399,15 +7437,15 @@
         "state": "ongoing",
         "startTime": "20261225T070000.000Z",
         "endTime": "20261228T070000.000Z",
-        "capitalTotalLoot": 452148,
-        "raidsCompleted": 4,
-        "totalAttacks": 109,
-        "enemyDistrictsDestroyed": 44,
+        "capitalTotalLoot": 505572,
+        "raidsCompleted": 5,
+        "totalAttacks": 123,
+        "enemyDistrictsDestroyed": 49,
         "offensiveReward": 0,
         "defensiveReward": 0,
         "estimatedMedals": 0,
-        "participantCount": 21,
-        "unfinishedCount": 6,
+        "participantCount": 24,
+        "unfinishedCount": 7,
         "members": [
           {
             "tag": "#G88QVP9UR",
@@ -7508,6 +7546,26 @@
             "totalAttackLimit": 6,
             "remainingAttacks": 0,
             "capitalResourcesLooted": 24459
+          },
+          {
+            "tag": "#GPLLQL2VR",
+            "name": "duzy",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 23708
+          },
+          {
+            "tag": "#G9QRRJG0Q",
+            "name": "✨铁血✨小尾巴11",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 23630
           },
           {
             "tag": "#G8C28R2YU",
@@ -7618,6 +7676,16 @@
             "totalAttackLimit": 6,
             "remainingAttacks": 4,
             "capitalResourcesLooted": 6270
+          },
+          {
+            "tag": "#GLYURG8J8",
+            "name": "皮皮岛189",
+            "attacks": 2,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 4,
+            "capitalResourcesLooted": 6086
           }
         ],
         "stale": false
@@ -8018,10 +8086,10 @@
             "name": "京城暴徒",
             "roleLabel": "长老",
             "townHallLevel": 18,
-            "donations": 1494,
+            "donations": 1580,
             "donationsReceived": 7488,
             "raidAttacks": 5,
-            "deltaDonations": 136,
+            "deltaDonations": 222,
             "deltaReceived": 0,
             "deltaTrophies": 0,
             "compareDays": 2,
@@ -8078,22 +8146,6 @@
             "reason": "都城突袭已出 6 刀"
           },
           {
-            "tag": "#GLYURG8J8",
-            "name": "皮皮岛189",
-            "roleLabel": "成员",
-            "townHallLevel": 19,
-            "donations": 2254,
-            "donationsReceived": 4742,
-            "raidAttacks": 0,
-            "deltaDonations": 0,
-            "deltaReceived": 127,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "active",
-            "statusLabel": "活跃",
-            "reason": "近2天收兵 +127"
-          },
-          {
             "tag": "#Q00Q8UYJ8",
             "name": "天空之城天使与魔鬼",
             "roleLabel": "成员",
@@ -8110,20 +8162,20 @@
             "reason": "都城突袭已出 6 刀"
           },
           {
-            "tag": "#G9QRRJG0Q",
-            "name": "✨铁血✨小尾巴11",
+            "tag": "#GLYURG8J8",
+            "name": "皮皮岛189",
             "roleLabel": "成员",
             "townHallLevel": 19,
-            "donations": 2747,
-            "donationsReceived": 4046,
-            "raidAttacks": 0,
-            "deltaDonations": 41,
-            "deltaReceived": 61,
-            "deltaTrophies": 40,
+            "donations": 2317,
+            "donationsReceived": 5023,
+            "raidAttacks": 2,
+            "deltaDonations": 63,
+            "deltaReceived": 408,
+            "deltaTrophies": 112,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +41"
+            "reason": "都城突袭已出 2 刀"
           },
           {
             "tag": "#GRG8RYLYJ",
@@ -8156,6 +8208,22 @@
             "status": "active",
             "statusLabel": "活跃",
             "reason": "本季捐兵 2785"
+          },
+          {
+            "tag": "#G9QRRJG0Q",
+            "name": "✨铁血✨小尾巴11",
+            "roleLabel": "成员",
+            "townHallLevel": 19,
+            "donations": 2841,
+            "donationsReceived": 4675,
+            "raidAttacks": 6,
+            "deltaDonations": 135,
+            "deltaReceived": 690,
+            "deltaTrophies": 360,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "都城突袭已出 6 刀"
           },
           {
             "tag": "#QVRL88CPL",
@@ -8211,15 +8279,15 @@
             "roleLabel": "成员",
             "townHallLevel": 19,
             "donations": 3302,
-            "donationsReceived": 2020,
+            "donationsReceived": 2084,
             "raidAttacks": 0,
             "deltaDonations": 0,
-            "deltaReceived": 64,
+            "deltaReceived": 128,
             "deltaTrophies": 80,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天收兵 +64"
+            "reason": "近2天收兵 +128"
           },
           {
             "tag": "#QVY8VULRC",
@@ -8242,26 +8310,26 @@
             "name": "duzy",
             "roleLabel": "长老",
             "townHallLevel": 19,
-            "donations": 3439,
-            "donationsReceived": 9144,
-            "raidAttacks": 0,
-            "deltaDonations": 131,
-            "deltaReceived": 470,
-            "deltaTrophies": 280,
+            "donations": 3533,
+            "donationsReceived": 9238,
+            "raidAttacks": 6,
+            "deltaDonations": 225,
+            "deltaReceived": 564,
+            "deltaTrophies": 309,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +131"
+            "reason": "都城突袭已出 6 刀"
           },
           {
             "tag": "#G9RVPU8JU",
             "name": "冰宫场",
             "roleLabel": "长老",
             "townHallLevel": 19,
-            "donations": 3686,
+            "donations": 3691,
             "donationsReceived": 186,
             "raidAttacks": 6,
-            "deltaDonations": 142,
+            "deltaDonations": 147,
             "deltaReceived": 0,
             "deltaTrophies": 0,
             "compareDays": 2,
@@ -8318,22 +8386,6 @@
             "reason": "都城突袭已出 6 刀"
           },
           {
-            "tag": "#GVUV228P",
-            "name": "天蝎",
-            "roleLabel": "长老",
-            "townHallLevel": 19,
-            "donations": 4784,
-            "donationsReceived": 4946,
-            "raidAttacks": 6,
-            "deltaDonations": 409,
-            "deltaReceived": 60,
-            "deltaTrophies": 17,
-            "compareDays": 2,
-            "status": "active",
-            "statusLabel": "活跃",
-            "reason": "都城突袭已出 6 刀"
-          },
-          {
             "tag": "#GJVL0GCRY",
             "name": "战魂·Alpha",
             "roleLabel": "成员",
@@ -8366,6 +8418,22 @@
             "reason": "都城突袭已出 6 刀"
           },
           {
+            "tag": "#GVUV228P",
+            "name": "天蝎",
+            "roleLabel": "长老",
+            "townHallLevel": 19,
+            "donations": 5510,
+            "donationsReceived": 4946,
+            "raidAttacks": 6,
+            "deltaDonations": 1135,
+            "deltaReceived": 60,
+            "deltaTrophies": 17,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "都城突袭已出 6 刀"
+          },
+          {
             "tag": "#GGLC9JCQV",
             "name": "詩酒會春風",
             "roleLabel": "副首领",
@@ -8391,7 +8459,7 @@
             "raidAttacks": 0,
             "deltaDonations": 394,
             "deltaReceived": 191,
-            "deltaTrophies": 100,
+            "deltaTrophies": 115,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -8429,8 +8497,8 @@
       "isWarLogPublic": true,
       "warLeague": "Master League I",
       "badgeUrl": "https://api-assets.clashofclans.com/badges/70/AI2coKcTdSJKmbn533kq3UuMnzV9Q328y-byLkvamXY.png",
-      "totalDonations": 295527,
-      "totalReceived": 268232,
+      "totalDonations": 295897,
+      "totalReceived": 268602,
       "members": [
         {
           "tag": "#G9VRURVPQ",
@@ -8440,9 +8508,9 @@
           "townHallLevel": 19,
           "trophies": 175,
           "clanRank": 48,
-          "donations": 258886,
+          "donations": 259217,
           "donationsReceived": 0,
-          "ratio": 258886,
+          "ratio": 259217,
           "ratioLabel": "纯捐无收"
         },
         {
@@ -8451,9 +8519,9 @@
           "role": "coLeader",
           "roleLabel": "副首领",
           "townHallLevel": 19,
-          "trophies": 1238,
+          "trophies": 1253,
           "clanRank": 1,
-          "donations": 3203,
+          "donations": 3208,
           "donationsReceived": 15320,
           "ratio": 0.21,
           "ratioLabel": "0.21"
@@ -8519,7 +8587,7 @@
           "trophies": 231,
           "clanRank": 44,
           "donations": 1728,
-          "donationsReceived": 50112,
+          "donationsReceived": 50236,
           "ratio": 0.03,
           "ratioLabel": "0.03"
         },
@@ -8556,7 +8624,7 @@
           "roleLabel": "长老",
           "townHallLevel": 19,
           "trophies": 708,
-          "clanRank": 21,
+          "clanRank": 22,
           "donations": 1612,
           "donationsReceived": 24133,
           "ratio": 0.07,
@@ -8568,8 +8636,8 @@
           "role": "admin",
           "roleLabel": "长老",
           "townHallLevel": 19,
-          "trophies": 694,
-          "clanRank": 22,
+          "trophies": 710,
+          "clanRank": 21,
           "donations": 1434,
           "donationsReceived": 5235,
           "ratio": 0.27,
@@ -8701,7 +8769,7 @@
           "trophies": 868,
           "clanRank": 5,
           "donations": 605,
-          "donationsReceived": 12068,
+          "donationsReceived": 12130,
           "ratio": 0.05,
           "ratioLabel": "0.05"
         },
@@ -8724,10 +8792,10 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 19,
-          "trophies": 431,
+          "trophies": 471,
           "clanRank": 38,
           "donations": 564,
-          "donationsReceived": 2812,
+          "donationsReceived": 2876,
           "ratio": 0.2,
           "ratioLabel": "0.20"
         },
@@ -8818,7 +8886,7 @@
           "trophies": 636,
           "clanRank": 11,
           "donations": 409,
-          "donationsReceived": 12894,
+          "donationsReceived": 12954,
           "ratio": 0.03,
           "ratioLabel": "0.03"
         },
@@ -8901,6 +8969,19 @@
           "ratioLabel": "0.28"
         },
         {
+          "tag": "#GJRQPYLL2",
+          "name": "emll",
+          "role": "member",
+          "roleLabel": "成员",
+          "townHallLevel": 19,
+          "trophies": 0,
+          "clanRank": 30,
+          "donations": 181,
+          "donationsReceived": 2430,
+          "ratio": 0.07,
+          "ratioLabel": "0.07"
+        },
+        {
           "tag": "#8L0VUCRYG",
           "name": "Another",
           "role": "admin",
@@ -8938,19 +9019,6 @@
           "donationsReceived": 372,
           "ratio": 0.43,
           "ratioLabel": "0.43"
-        },
-        {
-          "tag": "#GJRQPYLL2",
-          "name": "emll",
-          "role": "member",
-          "roleLabel": "成员",
-          "townHallLevel": 19,
-          "trophies": 0,
-          "clanRank": 30,
-          "donations": 147,
-          "donationsReceived": 2370,
-          "ratio": 0.06,
-          "ratioLabel": "0.06"
         },
         {
           "tag": "#GPPVP8JLV",
@@ -9540,14 +9608,14 @@
         "state": "ongoing",
         "startTime": "20261225T070000.000Z",
         "endTime": "20261228T070000.000Z",
-        "capitalTotalLoot": 554322,
+        "capitalTotalLoot": 570593,
         "raidsCompleted": 5,
-        "totalAttacks": 127,
-        "enemyDistrictsDestroyed": 51,
+        "totalAttacks": 131,
+        "enemyDistrictsDestroyed": 53,
         "offensiveReward": 0,
         "defensiveReward": 0,
         "estimatedMedals": 0,
-        "participantCount": 26,
+        "participantCount": 27,
         "unfinishedCount": 7,
         "members": [
           {
@@ -9731,6 +9799,16 @@
             "capitalResourcesLooted": 20167
           },
           {
+            "tag": "#GVJPJUC2Y",
+            "name": "霖藣",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 17007
+          },
+          {
             "tag": "#8L0VUCRYG",
             "name": "Another",
             "attacks": 6,
@@ -9751,14 +9829,14 @@
             "capitalResourcesLooted": 11942
           },
           {
-            "tag": "#GVJPJUC2Y",
-            "name": "霖藣",
-            "attacks": 4,
+            "tag": "#G9G2JPCVU",
+            "name": "莎比勇士",
+            "attacks": 2,
             "attackLimit": 5,
             "bonusAttackLimit": 1,
             "totalAttackLimit": 6,
-            "remainingAttacks": 2,
-            "capitalResourcesLooted": 11567
+            "remainingAttacks": 4,
+            "capitalResourcesLooted": 10831
           },
           {
             "tag": "#LUJVP8UC8",
@@ -10029,36 +10107,20 @@
             "reason": "都城突袭已出 6 刀"
           },
           {
-            "tag": "#GJRQPYLL2",
-            "name": "emll",
-            "roleLabel": "成员",
-            "townHallLevel": 19,
-            "donations": 147,
-            "donationsReceived": 2370,
-            "raidAttacks": 0,
-            "deltaDonations": 0,
-            "deltaReceived": 150,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "active",
-            "statusLabel": "活跃",
-            "reason": "近2天收兵 +150"
-          },
-          {
             "tag": "#G9G2JPCVU",
             "name": "莎比勇士",
             "roleLabel": "成员",
             "townHallLevel": 19,
             "donations": 168,
             "donationsReceived": 4928,
-            "raidAttacks": 0,
+            "raidAttacks": 2,
             "deltaDonations": 0,
             "deltaReceived": 0,
             "deltaTrophies": 280,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "本季捐兵 168"
+            "reason": "都城突袭已出 2 刀"
           },
           {
             "tag": "#8L0VUCRYG",
@@ -10075,6 +10137,22 @@
             "status": "active",
             "statusLabel": "活跃",
             "reason": "都城突袭已出 6 刀"
+          },
+          {
+            "tag": "#GJRQPYLL2",
+            "name": "emll",
+            "roleLabel": "成员",
+            "townHallLevel": 19,
+            "donations": 181,
+            "donationsReceived": 2430,
+            "raidAttacks": 0,
+            "deltaDonations": 34,
+            "deltaReceived": 210,
+            "deltaTrophies": 0,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "近2天捐兵 +34"
           },
           {
             "tag": "#QJ08R0UCY",
@@ -10162,10 +10240,10 @@
             "roleLabel": "长老",
             "townHallLevel": 19,
             "donations": 409,
-            "donationsReceived": 12894,
+            "donationsReceived": 12954,
             "raidAttacks": 1,
             "deltaDonations": 0,
-            "deltaReceived": 684,
+            "deltaReceived": 744,
             "deltaTrophies": 155,
             "compareDays": 2,
             "status": "active",
@@ -10227,14 +10305,14 @@
             "townHallLevel": 19,
             "donations": 491,
             "donationsReceived": 3866,
-            "raidAttacks": 4,
+            "raidAttacks": 6,
             "deltaDonations": 0,
             "deltaReceived": 0,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "都城突袭已出 4 刀"
+            "reason": "都城突袭已出 6 刀"
           },
           {
             "tag": "#QPUJL2UYR",
@@ -10258,11 +10336,11 @@
             "roleLabel": "成员",
             "townHallLevel": 19,
             "donations": 564,
-            "donationsReceived": 2812,
+            "donationsReceived": 2876,
             "raidAttacks": 1,
             "deltaDonations": 0,
-            "deltaReceived": 125,
-            "deltaTrophies": 80,
+            "deltaReceived": 189,
+            "deltaTrophies": 120,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -10290,10 +10368,10 @@
             "roleLabel": "长老",
             "townHallLevel": 19,
             "donations": 605,
-            "donationsReceived": 12068,
+            "donationsReceived": 12130,
             "raidAttacks": 6,
             "deltaDonations": 0,
-            "deltaReceived": 622,
+            "deltaReceived": 684,
             "deltaTrophies": 19,
             "compareDays": 2,
             "status": "active",
@@ -10438,7 +10516,7 @@
             "raidAttacks": 0,
             "deltaDonations": 60,
             "deltaReceived": 218,
-            "deltaTrophies": 183,
+            "deltaTrophies": 199,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -10498,10 +10576,10 @@
             "roleLabel": "长老",
             "townHallLevel": 19,
             "donations": 1728,
-            "donationsReceived": 50112,
+            "donationsReceived": 50236,
             "raidAttacks": 0,
             "deltaDonations": 60,
-            "deltaReceived": 2910,
+            "deltaReceived": 3034,
             "deltaTrophies": 12,
             "compareDays": 2,
             "status": "active",
@@ -10577,12 +10655,12 @@
             "name": "乙宗梢",
             "roleLabel": "副首领",
             "townHallLevel": 19,
-            "donations": 3203,
+            "donations": 3208,
             "donationsReceived": 15320,
             "raidAttacks": 2,
-            "deltaDonations": 17,
+            "deltaDonations": 22,
             "deltaReceived": 724,
-            "deltaTrophies": 27,
+            "deltaTrophies": 42,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -10593,10 +10671,10 @@
             "name": "1+1=10",
             "roleLabel": "成员",
             "townHallLevel": 19,
-            "donations": 258886,
+            "donations": 259217,
             "donationsReceived": 0,
             "raidAttacks": 6,
-            "deltaDonations": 10825,
+            "deltaDonations": 11156,
             "deltaReceived": 0,
             "deltaTrophies": 0,
             "compareDays": 2,
@@ -10620,8 +10698,8 @@
       "isWarLogPublic": true,
       "warLeague": "Master League II",
       "badgeUrl": "https://api-assets.clashofclans.com/badges/70/pO5TQBRlXCw63FWOGbBbvCHjH89Tnh_E-pkzzALQHjQ.png",
-      "totalDonations": 58209,
-      "totalReceived": 58533,
+      "totalDonations": 58849,
+      "totalReceived": 59173,
       "members": [
         {
           "tag": "#GR290G8CP",
@@ -10632,7 +10710,7 @@
           "trophies": 569,
           "clanRank": 2,
           "donations": 5672,
-          "donationsReceived": 2630,
+          "donationsReceived": 2632,
           "ratio": 2.16,
           "ratioLabel": "2.16"
         },
@@ -10644,23 +10722,10 @@
           "townHallLevel": 19,
           "trophies": 417,
           "clanRank": 10,
-          "donations": 4995,
+          "donations": 5113,
           "donationsReceived": 1248,
-          "ratio": 4,
-          "ratioLabel": "4.00"
-        },
-        {
-          "tag": "#GUCJ0JVR9",
-          "name": "洋洋",
-          "role": "member",
-          "roleLabel": "成员",
-          "townHallLevel": 18,
-          "trophies": 0,
-          "clanRank": 46,
-          "donations": 4105,
-          "donationsReceived": 22270,
-          "ratio": 0.18,
-          "ratioLabel": "0.18"
+          "ratio": 4.1,
+          "ratioLabel": "4.10"
         },
         {
           "tag": "#GJ89U299G",
@@ -10670,10 +10735,23 @@
           "townHallLevel": 18,
           "trophies": 88,
           "clanRank": 20,
-          "donations": 4074,
+          "donations": 4192,
           "donationsReceived": 176,
-          "ratio": 23.15,
-          "ratioLabel": "23.15"
+          "ratio": 23.82,
+          "ratioLabel": "23.82"
+        },
+        {
+          "tag": "#GUCJ0JVR9",
+          "name": "洋洋",
+          "role": "member",
+          "roleLabel": "成员",
+          "townHallLevel": 18,
+          "trophies": 0,
+          "clanRank": 46,
+          "donations": 4153,
+          "donationsReceived": 22860,
+          "ratio": 0.18,
+          "ratioLabel": "0.18"
         },
         {
           "tag": "#GRLP9R9U0",
@@ -10702,6 +10780,19 @@
           "ratioLabel": "纯捐无收"
         },
         {
+          "tag": "#LQQ9LLL",
+          "name": "jun",
+          "role": "coLeader",
+          "roleLabel": "副首领",
+          "townHallLevel": 19,
+          "trophies": 0,
+          "clanRank": 3,
+          "donations": 3076,
+          "donationsReceived": 0,
+          "ratio": 3076,
+          "ratioLabel": "纯捐无收"
+        },
+        {
           "tag": "#R8VCRQPVU",
           "name": "Xplace",
           "role": "admin",
@@ -10713,19 +10804,6 @@
           "donationsReceived": 1119,
           "ratio": 2.71,
           "ratioLabel": "2.71"
-        },
-        {
-          "tag": "#LQQ9LLL",
-          "name": "jun",
-          "role": "coLeader",
-          "roleLabel": "副首领",
-          "townHallLevel": 19,
-          "trophies": 0,
-          "clanRank": 3,
-          "donations": 2956,
-          "donationsReceived": 0,
-          "ratio": 2956,
-          "ratioLabel": "纯捐无收"
         },
         {
           "tag": "#GGC9VJ88C",
@@ -10813,10 +10891,10 @@
           "townHallLevel": 15,
           "trophies": 0,
           "clanRank": 30,
-          "donations": 1260,
+          "donations": 1378,
           "donationsReceived": 1904,
-          "ratio": 0.66,
-          "ratioLabel": "0.66"
+          "ratio": 0.72,
+          "ratioLabel": "0.72"
         },
         {
           "tag": "#QYV0YU2JJ",
@@ -11066,6 +11144,19 @@
           "ratioLabel": "0.26"
         },
         {
+          "tag": "#GVGUYQQGP",
+          "name": "阎罗王",
+          "role": "coLeader",
+          "roleLabel": "副首领",
+          "townHallLevel": 19,
+          "trophies": 0,
+          "clanRank": 26,
+          "donations": 232,
+          "donationsReceived": 88,
+          "ratio": 2.64,
+          "ratioLabel": "2.64"
+        },
+        {
           "tag": "#GP92R02P9",
           "name": "二郎神",
           "role": "member",
@@ -11100,7 +11191,7 @@
           "trophies": 321,
           "clanRank": 34,
           "donations": 171,
-          "donationsReceived": 2911,
+          "donationsReceived": 2959,
           "ratio": 0.06,
           "ratioLabel": "0.06"
         },
@@ -11129,19 +11220,6 @@
           "donationsReceived": 772,
           "ratio": 0.16,
           "ratioLabel": "0.16"
-        },
-        {
-          "tag": "#GVGUYQQGP",
-          "name": "阎罗王",
-          "role": "coLeader",
-          "roleLabel": "副首领",
-          "townHallLevel": 19,
-          "trophies": 0,
-          "clanRank": 26,
-          "donations": 114,
-          "donationsReceived": 88,
-          "ratio": 1.3,
-          "ratioLabel": "1.30"
         },
         {
           "tag": "#GLC2GG2LU",
@@ -11615,14 +11693,14 @@
         "state": "ongoing",
         "startTime": "20261225T070000.000Z",
         "endTime": "20261228T070000.000Z",
-        "capitalTotalLoot": 512428,
+        "capitalTotalLoot": 540996,
         "raidsCompleted": 5,
-        "totalAttacks": 118,
-        "enemyDistrictsDestroyed": 46,
+        "totalAttacks": 124,
+        "enemyDistrictsDestroyed": 49,
         "offensiveReward": 0,
         "defensiveReward": 0,
         "estimatedMedals": 0,
-        "participantCount": 22,
+        "participantCount": 23,
         "unfinishedCount": 4,
         "members": [
           {
@@ -11684,6 +11762,16 @@
             "totalAttackLimit": 6,
             "remainingAttacks": 0,
             "capitalResourcesLooted": 29274
+          },
+          {
+            "tag": "#GVGUYQQGP",
+            "name": "阎罗王",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 28568
           },
           {
             "tag": "#G9L9V9PL",
@@ -11853,7 +11941,7 @@
         "compareDate": "2026-12-24",
         "hasRaidData": true,
         "suspectCount": 0,
-        "watchCount": 10,
+        "watchCount": 9,
         "rows": [
           {
             "tag": "#G9Y2R08LR",
@@ -11878,22 +11966,6 @@
             "townHallLevel": 15,
             "donations": 60,
             "donationsReceived": 1193,
-            "raidAttacks": 0,
-            "deltaDonations": 0,
-            "deltaReceived": 0,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "watch",
-            "statusLabel": "待观察",
-            "reason": "基线不足3天，暂观察"
-          },
-          {
-            "tag": "#GVGUYQQGP",
-            "name": "阎罗王",
-            "roleLabel": "副首领",
-            "townHallLevel": 19,
-            "donations": 114,
-            "donationsReceived": 88,
             "raidAttacks": 0,
             "deltaDonations": 0,
             "deltaReceived": 0,
@@ -12133,15 +12205,15 @@
             "roleLabel": "副首领",
             "townHallLevel": 15,
             "donations": 171,
-            "donationsReceived": 2911,
+            "donationsReceived": 2959,
             "raidAttacks": 0,
             "deltaDonations": 0,
-            "deltaReceived": 93,
+            "deltaReceived": 141,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天收兵 +93"
+            "reason": "近2天收兵 +141"
           },
           {
             "tag": "#QL9YYL2CC",
@@ -12166,6 +12238,22 @@
             "townHallLevel": 19,
             "donations": 220,
             "donationsReceived": 0,
+            "raidAttacks": 6,
+            "deltaDonations": 118,
+            "deltaReceived": 0,
+            "deltaTrophies": 0,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "都城突袭已出 6 刀"
+          },
+          {
+            "tag": "#GVGUYQQGP",
+            "name": "阎罗王",
+            "roleLabel": "副首领",
+            "townHallLevel": 19,
+            "donations": 232,
+            "donationsReceived": 88,
             "raidAttacks": 6,
             "deltaDonations": 118,
             "deltaReceived": 0,
@@ -12372,10 +12460,10 @@
             "name": "1111111",
             "roleLabel": "长老",
             "townHallLevel": 15,
-            "donations": 1260,
+            "donations": 1378,
             "donationsReceived": 1904,
             "raidAttacks": 2,
-            "deltaDonations": 270,
+            "deltaDonations": 388,
             "deltaReceived": 0,
             "deltaTrophies": 0,
             "compareDays": 2,
@@ -12480,22 +12568,6 @@
             "reason": "都城突袭已出 6 刀"
           },
           {
-            "tag": "#LQQ9LLL",
-            "name": "jun",
-            "roleLabel": "副首领",
-            "townHallLevel": 19,
-            "donations": 2956,
-            "donationsReceived": 0,
-            "raidAttacks": 0,
-            "deltaDonations": 108,
-            "deltaReceived": 0,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "active",
-            "statusLabel": "活跃",
-            "reason": "近2天捐兵 +108"
-          },
-          {
             "tag": "#R8VCRQPVU",
             "name": "Xplace",
             "roleLabel": "长老",
@@ -12510,6 +12582,22 @@
             "status": "active",
             "statusLabel": "活跃",
             "reason": "近2天捐兵 +397"
+          },
+          {
+            "tag": "#LQQ9LLL",
+            "name": "jun",
+            "roleLabel": "副首领",
+            "townHallLevel": 19,
+            "donations": 3076,
+            "donationsReceived": 0,
+            "raidAttacks": 0,
+            "deltaDonations": 228,
+            "deltaReceived": 0,
+            "deltaTrophies": 0,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "近2天捐兵 +228"
           },
           {
             "tag": "#2R2CQC0YC",
@@ -12544,32 +12632,32 @@
             "reason": "近2天捐兵 +327"
           },
           {
-            "tag": "#GJ89U299G",
-            "name": "China",
-            "roleLabel": "长老",
+            "tag": "#GUCJ0JVR9",
+            "name": "洋洋",
+            "roleLabel": "成员",
             "townHallLevel": 18,
-            "donations": 4074,
-            "donationsReceived": 176,
+            "donations": 4153,
+            "donationsReceived": 22860,
             "raidAttacks": 6,
-            "deltaDonations": 731,
-            "deltaReceived": 0,
-            "deltaTrophies": 29,
+            "deltaDonations": 683,
+            "deltaReceived": 4834,
+            "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
             "reason": "都城突袭已出 6 刀"
           },
           {
-            "tag": "#GUCJ0JVR9",
-            "name": "洋洋",
-            "roleLabel": "成员",
+            "tag": "#GJ89U299G",
+            "name": "China",
+            "roleLabel": "长老",
             "townHallLevel": 18,
-            "donations": 4105,
-            "donationsReceived": 22270,
+            "donations": 4192,
+            "donationsReceived": 176,
             "raidAttacks": 6,
-            "deltaDonations": 635,
-            "deltaReceived": 4244,
-            "deltaTrophies": 0,
+            "deltaDonations": 849,
+            "deltaReceived": 0,
+            "deltaTrophies": 29,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -12580,10 +12668,10 @@
             "name": "焰皇",
             "roleLabel": "长老",
             "townHallLevel": 19,
-            "donations": 4995,
+            "donations": 5113,
             "donationsReceived": 1248,
             "raidAttacks": 6,
-            "deltaDonations": 685,
+            "deltaDonations": 803,
             "deltaReceived": 470,
             "deltaTrophies": 115,
             "compareDays": 2,
@@ -12597,10 +12685,10 @@
             "roleLabel": "长老",
             "townHallLevel": 18,
             "donations": 5672,
-            "donationsReceived": 2630,
+            "donationsReceived": 2632,
             "raidAttacks": 6,
             "deltaDonations": 442,
-            "deltaReceived": 116,
+            "deltaReceived": 118,
             "deltaTrophies": 184,
             "compareDays": 2,
             "status": "active",
@@ -12623,8 +12711,8 @@
       "isWarLogPublic": true,
       "warLeague": "Master League I",
       "badgeUrl": "https://api-assets.clashofclans.com/badges/70/Agjk49wQV-L9UzK9KutU0FLJXRZRz9t5YM6x8G8J5wM.png",
-      "totalDonations": 143673,
-      "totalReceived": 138293,
+      "totalDonations": 145008,
+      "totalReceived": 139628,
       "members": [
         {
           "tag": "#GGPCRGPYC",
@@ -12634,10 +12722,10 @@
           "townHallLevel": 18,
           "trophies": 0,
           "clanRank": 47,
-          "donations": 78678,
+          "donations": 79947,
           "donationsReceived": 83,
-          "ratio": 947.93,
-          "ratioLabel": "947.93"
+          "ratio": 963.22,
+          "ratioLabel": "963.22"
         },
         {
           "tag": "#GG8L0GPRG",
@@ -12684,12 +12772,12 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 19,
-          "trophies": 385,
-          "clanRank": 7,
+          "trophies": 616,
+          "clanRank": 6,
           "donations": 4722,
-          "donationsReceived": 6955,
-          "ratio": 0.68,
-          "ratioLabel": "0.68"
+          "donationsReceived": 7211,
+          "ratio": 0.65,
+          "ratioLabel": "0.65"
         },
         {
           "tag": "#QVQJ2V0VQ",
@@ -12697,12 +12785,12 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 19,
-          "trophies": 243,
+          "trophies": 403,
           "clanRank": 11,
           "donations": 3457,
-          "donationsReceived": 2293,
-          "ratio": 1.51,
-          "ratioLabel": "1.51"
+          "donationsReceived": 2417,
+          "ratio": 1.43,
+          "ratioLabel": "1.43"
         },
         {
           "tag": "#GUCYQL2GR",
@@ -12713,7 +12801,7 @@
           "trophies": 390,
           "clanRank": 24,
           "donations": 3097,
-          "donationsReceived": 30652,
+          "donationsReceived": 31489,
           "ratio": 0.1,
           "ratioLabel": "0.10"
         },
@@ -12762,7 +12850,7 @@
           "role": "coLeader",
           "roleLabel": "副首领",
           "townHallLevel": 19,
-          "trophies": 504,
+          "trophies": 529,
           "clanRank": 2,
           "donations": 1946,
           "donationsReceived": 1704,
@@ -12776,7 +12864,7 @@
           "roleLabel": "长老",
           "townHallLevel": 19,
           "trophies": 579,
-          "clanRank": 6,
+          "clanRank": 7,
           "donations": 1853,
           "donationsReceived": 6065,
           "ratio": 0.31,
@@ -12816,10 +12904,10 @@
           "townHallLevel": 18,
           "trophies": 300,
           "clanRank": 29,
-          "donations": 1551,
+          "donations": 1557,
           "donationsReceived": 208,
-          "ratio": 7.46,
-          "ratioLabel": "7.46"
+          "ratio": 7.49,
+          "ratioLabel": "7.49"
         },
         {
           "tag": "#Y92YUVQG9",
@@ -12855,10 +12943,10 @@
           "townHallLevel": 19,
           "trophies": 0,
           "clanRank": 33,
-          "donations": 1216,
+          "donations": 1276,
           "donationsReceived": 3822,
-          "ratio": 0.32,
-          "ratioLabel": "0.32"
+          "ratio": 0.33,
+          "ratioLabel": "0.33"
         },
         {
           "tag": "#GC2PC89CY",
@@ -12869,9 +12957,9 @@
           "trophies": 0,
           "clanRank": 26,
           "donations": 1198,
-          "donationsReceived": 4651,
-          "ratio": 0.26,
-          "ratioLabel": "0.26"
+          "donationsReceived": 4711,
+          "ratio": 0.25,
+          "ratioLabel": "0.25"
         },
         {
           "tag": "#RYGL2RGP",
@@ -12919,7 +13007,7 @@
           "roleLabel": "成员",
           "townHallLevel": 18,
           "trophies": 345,
-          "clanRank": 19,
+          "clanRank": 20,
           "donations": 1119,
           "donationsReceived": 0,
           "ratio": 1119,
@@ -13009,8 +13097,8 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 19,
-          "trophies": 332,
-          "clanRank": 20,
+          "trophies": 372,
+          "clanRank": 19,
           "donations": 311,
           "donationsReceived": 0,
           "ratio": 311,
@@ -13100,12 +13188,12 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 17,
-          "trophies": 329,
+          "trophies": 449,
           "clanRank": 34,
           "donations": 152,
-          "donationsReceived": 1118,
-          "ratio": 0.14,
-          "ratioLabel": "0.14"
+          "donationsReceived": 1176,
+          "ratio": 0.13,
+          "ratioLabel": "0.13"
         },
         {
           "tag": "#289G99RP8",
@@ -13139,7 +13227,7 @@
           "role": "admin",
           "roleLabel": "长老",
           "townHallLevel": 18,
-          "trophies": 368,
+          "trophies": 376,
           "clanRank": 27,
           "donations": 55,
           "donationsReceived": 111,
@@ -13676,15 +13764,15 @@
         "state": "ongoing",
         "startTime": "20261225T070000.000Z",
         "endTime": "20261228T070000.000Z",
-        "capitalTotalLoot": 207328,
-        "raidsCompleted": 2,
-        "totalAttacks": 53,
-        "enemyDistrictsDestroyed": 17,
+        "capitalTotalLoot": 325756,
+        "raidsCompleted": 4,
+        "totalAttacks": 79,
+        "enemyDistrictsDestroyed": 29,
         "offensiveReward": 0,
         "defensiveReward": 0,
         "estimatedMedals": 0,
-        "participantCount": 11,
-        "unfinishedCount": 3,
+        "participantCount": 16,
+        "unfinishedCount": 4,
         "members": [
           {
             "tag": "#R8JQVVYRG",
@@ -13695,6 +13783,36 @@
             "totalAttackLimit": 6,
             "remainingAttacks": 0,
             "capitalResourcesLooted": 32498
+          },
+          {
+            "tag": "#R2GUL8YC0",
+            "name": "Sauron",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 32142
+          },
+          {
+            "tag": "#GC2PC89CY",
+            "name": "SAM",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 30162
+          },
+          {
+            "tag": "#GU8Q90JU2",
+            "name": "彭于晏",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 27424
           },
           {
             "tag": "#GUCVL09Q2",
@@ -13737,6 +13855,16 @@
             "capitalResourcesLooted": 21844
           },
           {
+            "tag": "#GUCYQL2GR",
+            "name": "Coco",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 21836
+          },
+          {
             "tag": "#GCG28JC99",
             "name": "瑶贝儿公主",
             "attacks": 6,
@@ -13757,6 +13885,16 @@
             "capitalResourcesLooted": 17550
           },
           {
+            "tag": "#GPVVR92U",
+            "name": "躺平与崛起",
+            "attacks": 3,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 3,
+            "capitalResourcesLooted": 16296
+          },
+          {
             "tag": "#GG8L0GPRG",
             "name": "龍王子阳宝",
             "attacks": 6,
@@ -13765,16 +13903,6 @@
             "totalAttackLimit": 6,
             "remainingAttacks": 0,
             "capitalResourcesLooted": 15725
-          },
-          {
-            "tag": "#GPVVR92U",
-            "name": "躺平与崛起",
-            "attacks": 2,
-            "attackLimit": 5,
-            "bonusAttackLimit": 1,
-            "totalAttackLimit": 6,
-            "remainingAttacks": 4,
-            "capitalResourcesLooted": 11080
           },
           {
             "tag": "#GGVVR2RLQ",
@@ -13795,6 +13923,16 @@
             "totalAttackLimit": 6,
             "remainingAttacks": 5,
             "capitalResourcesLooted": 2495
+          },
+          {
+            "tag": "#GJ2GVCP0V",
+            "name": "漫天风语",
+            "attacks": 1,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 5,
+            "capitalResourcesLooted": 1648
           }
         ],
         "stale": false
@@ -13804,7 +13942,7 @@
         "compareDate": "2026-12-24",
         "hasRaidData": true,
         "suspectCount": 0,
-        "watchCount": 15,
+        "watchCount": 14,
         "rows": [
           {
             "tag": "#8J2U0LGU",
@@ -13877,22 +14015,6 @@
             "townHallLevel": 18,
             "donations": 35,
             "donationsReceived": 0,
-            "raidAttacks": 0,
-            "deltaDonations": 0,
-            "deltaReceived": 0,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "watch",
-            "statusLabel": "待观察",
-            "reason": "基线不足3天，暂观察"
-          },
-          {
-            "tag": "#Q9YVP8YG",
-            "name": "魂村",
-            "roleLabel": "长老",
-            "townHallLevel": 18,
-            "donations": 55,
-            "donationsReceived": 111,
             "raidAttacks": 0,
             "deltaDonations": 0,
             "deltaReceived": 0,
@@ -14053,14 +14175,14 @@
             "townHallLevel": 18,
             "donations": 0,
             "donationsReceived": 534,
-            "raidAttacks": 0,
+            "raidAttacks": 6,
             "deltaDonations": 0,
             "deltaReceived": 0,
             "deltaTrophies": 78,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "本季收兵 534"
+            "reason": "都城突袭已出 6 刀"
           },
           {
             "tag": "#G9G2CQ9CU",
@@ -14095,6 +14217,22 @@
             "reason": "都城突袭已出 6 刀"
           },
           {
+            "tag": "#Q9YVP8YG",
+            "name": "魂村",
+            "roleLabel": "长老",
+            "townHallLevel": 18,
+            "donations": 55,
+            "donationsReceived": 111,
+            "raidAttacks": 0,
+            "deltaDonations": 0,
+            "deltaReceived": 0,
+            "deltaTrophies": 8,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "本季捐兵 55"
+          },
+          {
             "tag": "#289G99RP8",
             "name": "张若馨",
             "roleLabel": "成员",
@@ -14116,15 +14254,15 @@
             "roleLabel": "成员",
             "townHallLevel": 17,
             "donations": 152,
-            "donationsReceived": 1118,
-            "raidAttacks": 0,
+            "donationsReceived": 1176,
+            "raidAttacks": 1,
             "deltaDonations": 0,
-            "deltaReceived": 86,
-            "deltaTrophies": 80,
+            "deltaReceived": 144,
+            "deltaTrophies": 200,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天收兵 +86"
+            "reason": "都城突袭已出 1 刀"
           },
           {
             "tag": "#GU2UUQUGV",
@@ -14168,7 +14306,7 @@
             "raidAttacks": 0,
             "deltaDonations": 0,
             "deltaReceived": 0,
-            "deltaTrophies": 80,
+            "deltaTrophies": 120,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -14308,31 +14446,31 @@
             "roleLabel": "长老",
             "townHallLevel": 19,
             "donations": 1198,
-            "donationsReceived": 4651,
-            "raidAttacks": 0,
+            "donationsReceived": 4711,
+            "raidAttacks": 6,
             "deltaDonations": 120,
-            "deltaReceived": 60,
+            "deltaReceived": 120,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +120"
+            "reason": "都城突袭已出 6 刀"
           },
           {
             "tag": "#R2GUL8YC0",
             "name": "Sauron",
             "roleLabel": "成员",
             "townHallLevel": 19,
-            "donations": 1216,
+            "donations": 1276,
             "donationsReceived": 3822,
-            "raidAttacks": 0,
-            "deltaDonations": 0,
+            "raidAttacks": 6,
+            "deltaDonations": 60,
             "deltaReceived": 180,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天收兵 +180"
+            "reason": "都城突袭已出 6 刀"
           },
           {
             "tag": "#Y92YUVQG9",
@@ -14355,10 +14493,10 @@
             "name": "windfall",
             "roleLabel": "副首领",
             "townHallLevel": 18,
-            "donations": 1551,
+            "donations": 1557,
             "donationsReceived": 208,
             "raidAttacks": 6,
-            "deltaDonations": 422,
+            "deltaDonations": 428,
             "deltaReceived": 0,
             "deltaTrophies": 0,
             "compareDays": 2,
@@ -14408,7 +14546,7 @@
             "raidAttacks": 1,
             "deltaDonations": 1,
             "deltaReceived": 320,
-            "deltaTrophies": 315,
+            "deltaTrophies": 340,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -14468,15 +14606,15 @@
             "roleLabel": "成员",
             "townHallLevel": 19,
             "donations": 3097,
-            "donationsReceived": 30652,
-            "raidAttacks": 0,
+            "donationsReceived": 31489,
+            "raidAttacks": 6,
             "deltaDonations": 0,
-            "deltaReceived": 1201,
+            "deltaReceived": 2038,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天收兵 +1201"
+            "reason": "都城突袭已出 6 刀"
           },
           {
             "tag": "#QVQJ2V0VQ",
@@ -14484,11 +14622,11 @@
             "roleLabel": "成员",
             "townHallLevel": 19,
             "donations": 3457,
-            "donationsReceived": 2293,
+            "donationsReceived": 2417,
             "raidAttacks": 0,
             "deltaDonations": 177,
-            "deltaReceived": 0,
-            "deltaTrophies": 28,
+            "deltaReceived": 124,
+            "deltaTrophies": 188,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -14500,15 +14638,15 @@
             "roleLabel": "成员",
             "townHallLevel": 19,
             "donations": 4722,
-            "donationsReceived": 6955,
-            "raidAttacks": 2,
+            "donationsReceived": 7211,
+            "raidAttacks": 3,
             "deltaDonations": 20,
-            "deltaReceived": 328,
-            "deltaTrophies": 80,
+            "deltaReceived": 584,
+            "deltaTrophies": 311,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "都城突袭已出 2 刀"
+            "reason": "都城突袭已出 3 刀"
           },
           {
             "tag": "#GJGV28U2R",
@@ -14563,16 +14701,16 @@
             "name": "南秋",
             "roleLabel": "成员",
             "townHallLevel": 18,
-            "donations": 78678,
+            "donations": 79947,
             "donationsReceived": 83,
             "raidAttacks": 0,
-            "deltaDonations": 4234,
+            "deltaDonations": 5503,
             "deltaReceived": 83,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +4234"
+            "reason": "近2天捐兵 +5503"
           }
         ]
       },
@@ -14590,8 +14728,8 @@
       "isWarLogPublic": true,
       "warLeague": "Master League II",
       "badgeUrl": "https://api-assets.clashofclans.com/badges/70/UPbI01KPIz9QK6J_98WXeUiwCEXDi2qFcVwaHKH-mJM.png",
-      "totalDonations": 35366,
-      "totalReceived": 43151,
+      "totalDonations": 35548,
+      "totalReceived": 43333,
       "members": [
         {
           "tag": "#QU0GP9VVU",
@@ -14638,10 +14776,10 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 19,
-          "trophies": 277,
-          "clanRank": 17,
+          "trophies": 304,
+          "clanRank": 16,
           "donations": 2827,
-          "donationsReceived": 7830,
+          "donationsReceived": 7887,
           "ratio": 0.36,
           "ratioLabel": "0.36"
         },
@@ -14659,6 +14797,19 @@
           "ratioLabel": "4.67"
         },
         {
+          "tag": "#R922JR2VC",
+          "name": "twy",
+          "role": "admin",
+          "roleLabel": "长老",
+          "townHallLevel": 19,
+          "trophies": 0,
+          "clanRank": 7,
+          "donations": 2142,
+          "donationsReceived": 0,
+          "ratio": 2142,
+          "ratioLabel": "纯捐无收"
+        },
+        {
           "tag": "#GGUPGPRQL",
           "name": "风正一帆悬",
           "role": "member",
@@ -14670,19 +14821,6 @@
           "donationsReceived": 1405,
           "ratio": 1.45,
           "ratioLabel": "1.45"
-        },
-        {
-          "tag": "#R922JR2VC",
-          "name": "twy",
-          "role": "admin",
-          "roleLabel": "长老",
-          "townHallLevel": 19,
-          "trophies": 0,
-          "clanRank": 7,
-          "donations": 2017,
-          "donationsReceived": 0,
-          "ratio": 2017,
-          "ratioLabel": "纯捐无收"
         },
         {
           "tag": "#9VP28PLPC",
@@ -14776,6 +14914,19 @@
           "ratioLabel": "4.18"
         },
         {
+          "tag": "#RPPQ9U0Y8",
+          "name": "BuBu Bear",
+          "role": "admin",
+          "roleLabel": "长老",
+          "townHallLevel": 12,
+          "trophies": 392,
+          "clanRank": 37,
+          "donations": 689,
+          "donationsReceived": 2338,
+          "ratio": 0.29,
+          "ratioLabel": "0.29"
+        },
+        {
           "tag": "#QL2099PUG",
           "name": "看✨是小鱼呦✨",
           "role": "coLeader",
@@ -14789,19 +14940,6 @@
           "ratioLabel": "677.00"
         },
         {
-          "tag": "#RPPQ9U0Y8",
-          "name": "BuBu Bear",
-          "role": "admin",
-          "roleLabel": "长老",
-          "townHallLevel": 12,
-          "trophies": 392,
-          "clanRank": 37,
-          "donations": 649,
-          "donationsReceived": 2338,
-          "ratio": 0.28,
-          "ratioLabel": "0.28"
-        },
-        {
           "tag": "#G2RQUVRLR",
           "name": "边边",
           "role": "member",
@@ -14810,9 +14948,9 @@
           "trophies": 78,
           "clanRank": 21,
           "donations": 604,
-          "donationsReceived": 2806,
-          "ratio": 0.22,
-          "ratioLabel": "0.22"
+          "donationsReceived": 2861,
+          "ratio": 0.21,
+          "ratioLabel": "0.21"
         },
         {
           "tag": "#Y0YQ20PJ8",
@@ -14836,7 +14974,7 @@
           "trophies": 0,
           "clanRank": 22,
           "donations": 497,
-          "donationsReceived": 2724,
+          "donationsReceived": 2794,
           "ratio": 0.18,
           "ratioLabel": "0.18"
         },
@@ -15075,6 +15213,19 @@
           "ratioLabel": "纯捐无收"
         },
         {
+          "tag": "#GQJCYCPQQ",
+          "name": "一语梦世",
+          "role": "member",
+          "roleLabel": "成员",
+          "townHallLevel": 18,
+          "trophies": 0,
+          "clanRank": 49,
+          "donations": 18,
+          "donationsReceived": 528,
+          "ratio": 0.03,
+          "ratioLabel": "0.03"
+        },
+        {
           "tag": "#GCCVP9P0J",
           "name": "llw",
           "role": "admin",
@@ -15094,24 +15245,11 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 299,
-          "clanRank": 16,
+          "clanRank": 17,
           "donations": 1,
           "donationsReceived": 0,
           "ratio": 1,
           "ratioLabel": "纯捐无收"
-        },
-        {
-          "tag": "#GQJCYCPQQ",
-          "name": "一语梦世",
-          "role": "member",
-          "roleLabel": "成员",
-          "townHallLevel": 18,
-          "trophies": 0,
-          "clanRank": 49,
-          "donations": 1,
-          "donationsReceived": 528,
-          "ratio": 0,
-          "ratioLabel": "0.00"
         },
         {
           "tag": "#GCCCLULVP",
@@ -15119,7 +15257,7 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 19,
-          "trophies": 538,
+          "trophies": 547,
           "clanRank": 11,
           "donations": 0,
           "donationsReceived": 0,
@@ -15593,7 +15731,7 @@
             "th19Count": 20,
             "th18Count": 5,
             "avgTh": 17.9,
-            "avgHeroSum": 409.9,
+            "avgHeroSum": 410,
             "avgMaxedEpics": 8.3
           },
           "diff": {
@@ -15611,15 +15749,15 @@
         "state": "ongoing",
         "startTime": "20261225T070000.000Z",
         "endTime": "20261228T070000.000Z",
-        "capitalTotalLoot": 365044,
+        "capitalTotalLoot": 367239,
         "raidsCompleted": 4,
-        "totalAttacks": 95,
+        "totalAttacks": 96,
         "enemyDistrictsDestroyed": 32,
         "offensiveReward": 0,
         "defensiveReward": 0,
         "estimatedMedals": 0,
         "participantCount": 16,
-        "unfinishedCount": 1,
+        "unfinishedCount": 0,
         "members": [
           {
             "tag": "#R922JR2VC",
@@ -15742,6 +15880,16 @@
             "capitalResourcesLooted": 19681
           },
           {
+            "tag": "#R8RCQY8U2",
+            "name": "qmzf233",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 19295
+          },
+          {
             "tag": "#LUGGJUQR2",
             "name": "？？？？",
             "attacks": 6,
@@ -15750,16 +15898,6 @@
             "totalAttackLimit": 6,
             "remainingAttacks": 0,
             "capitalResourcesLooted": 18800
-          },
-          {
-            "tag": "#R8RCQY8U2",
-            "name": "qmzf233",
-            "attacks": 5,
-            "attackLimit": 5,
-            "bonusAttackLimit": 1,
-            "totalAttackLimit": 6,
-            "remainingAttacks": 1,
-            "capitalResourcesLooted": 17100
           },
           {
             "tag": "#QJL0QLY2",
@@ -16096,22 +16234,6 @@
             "reason": "基线不足3天，暂观察"
           },
           {
-            "tag": "#R8RCQY8U2",
-            "name": "qmzf233",
-            "roleLabel": "长老",
-            "townHallLevel": 11,
-            "donations": 0,
-            "donationsReceived": 199,
-            "raidAttacks": 5,
-            "deltaDonations": 0,
-            "deltaReceived": 0,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "active",
-            "statusLabel": "活跃",
-            "reason": "都城突袭已出 5 刀"
-          },
-          {
             "tag": "#GQP0QJCUP",
             "name": "蚩尤",
             "roleLabel": "成员",
@@ -16128,20 +16250,20 @@
             "reason": "都城突袭已出 6 刀"
           },
           {
-            "tag": "#GQJCYCPQQ",
-            "name": "一语梦世",
-            "roleLabel": "成员",
-            "townHallLevel": 18,
-            "donations": 1,
-            "donationsReceived": 528,
-            "raidAttacks": 0,
-            "deltaDonations": 1,
-            "deltaReceived": 148,
+            "tag": "#R8RCQY8U2",
+            "name": "qmzf233",
+            "roleLabel": "长老",
+            "townHallLevel": 11,
+            "donations": 0,
+            "donationsReceived": 199,
+            "raidAttacks": 6,
+            "deltaDonations": 0,
+            "deltaReceived": 0,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +1"
+            "reason": "都城突袭已出 6 刀"
           },
           {
             "tag": "#GPCL8JLPP",
@@ -16174,6 +16296,22 @@
             "status": "active",
             "statusLabel": "活跃",
             "reason": "都城突袭已出 6 刀"
+          },
+          {
+            "tag": "#GQJCYCPQQ",
+            "name": "一语梦世",
+            "roleLabel": "成员",
+            "townHallLevel": 18,
+            "donations": 18,
+            "donationsReceived": 528,
+            "raidAttacks": 0,
+            "deltaDonations": 18,
+            "deltaReceived": 148,
+            "deltaTrophies": 0,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "近2天捐兵 +18"
           },
           {
             "tag": "#GLU88YUP",
@@ -16341,10 +16479,10 @@
             "roleLabel": "长老",
             "townHallLevel": 19,
             "donations": 497,
-            "donationsReceived": 2724,
+            "donationsReceived": 2794,
             "raidAttacks": 6,
             "deltaDonations": 55,
-            "deltaReceived": 252,
+            "deltaReceived": 322,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
@@ -16357,31 +16495,15 @@
             "roleLabel": "成员",
             "townHallLevel": 19,
             "donations": 604,
-            "donationsReceived": 2806,
+            "donationsReceived": 2861,
             "raidAttacks": 0,
             "deltaDonations": 40,
-            "deltaReceived": 169,
+            "deltaReceived": 224,
             "deltaTrophies": 39,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
             "reason": "近2天捐兵 +40"
-          },
-          {
-            "tag": "#RPPQ9U0Y8",
-            "name": "BuBu Bear",
-            "roleLabel": "长老",
-            "townHallLevel": 12,
-            "donations": 649,
-            "donationsReceived": 2338,
-            "raidAttacks": 6,
-            "deltaDonations": 1,
-            "deltaReceived": 0,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "active",
-            "statusLabel": "活跃",
-            "reason": "都城突袭已出 6 刀"
           },
           {
             "tag": "#QL2099PUG",
@@ -16398,6 +16520,22 @@
             "status": "active",
             "statusLabel": "活跃",
             "reason": "近2天捐兵 +158"
+          },
+          {
+            "tag": "#RPPQ9U0Y8",
+            "name": "BuBu Bear",
+            "roleLabel": "长老",
+            "townHallLevel": 12,
+            "donations": 689,
+            "donationsReceived": 2338,
+            "raidAttacks": 6,
+            "deltaDonations": 41,
+            "deltaReceived": 0,
+            "deltaTrophies": 0,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "都城突袭已出 6 刀"
           },
           {
             "tag": "#QV2L289PU",
@@ -16480,22 +16618,6 @@
             "reason": "都城突袭已出 6 刀"
           },
           {
-            "tag": "#R922JR2VC",
-            "name": "twy",
-            "roleLabel": "长老",
-            "townHallLevel": 19,
-            "donations": 2017,
-            "donationsReceived": 0,
-            "raidAttacks": 6,
-            "deltaDonations": 432,
-            "deltaReceived": 0,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "active",
-            "statusLabel": "活跃",
-            "reason": "都城突袭已出 6 刀"
-          },
-          {
             "tag": "#GGUPGPRQL",
             "name": "风正一帆悬",
             "roleLabel": "成员",
@@ -16506,6 +16628,22 @@
             "deltaDonations": 256,
             "deltaReceived": 473,
             "deltaTrophies": 280,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "都城突袭已出 6 刀"
+          },
+          {
+            "tag": "#R922JR2VC",
+            "name": "twy",
+            "roleLabel": "长老",
+            "townHallLevel": 19,
+            "donations": 2142,
+            "donationsReceived": 0,
+            "raidAttacks": 6,
+            "deltaDonations": 557,
+            "deltaReceived": 0,
+            "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -16533,11 +16671,11 @@
             "roleLabel": "成员",
             "townHallLevel": 19,
             "donations": 2827,
-            "donationsReceived": 7830,
+            "donationsReceived": 7887,
             "raidAttacks": 6,
             "deltaDonations": 105,
-            "deltaReceived": 118,
-            "deltaTrophies": 40,
+            "deltaReceived": 175,
+            "deltaTrophies": 67,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -16591,8 +16729,8 @@
       "isWarLogPublic": true,
       "warLeague": "Champion League III",
       "badgeUrl": "https://api-assets.clashofclans.com/badges/70/FFNL_MDyH7Ui7M_RouplncH9Gi2L5ZfZymAhoNzuk78.png",
-      "totalDonations": 104033,
-      "totalReceived": 100282,
+      "totalDonations": 104747,
+      "totalReceived": 100996,
       "members": [
         {
           "tag": "#GQUQU0QYL",
@@ -16602,10 +16740,10 @@
           "townHallLevel": 18,
           "trophies": 568,
           "clanRank": 43,
-          "donations": 26643,
+          "donations": 26860,
           "donationsReceived": 6744,
-          "ratio": 3.95,
-          "ratioLabel": "3.95"
+          "ratio": 3.98,
+          "ratioLabel": "3.98"
         },
         {
           "tag": "#9R0Y002UG",
@@ -16616,9 +16754,9 @@
           "trophies": 684,
           "clanRank": 11,
           "donations": 9286,
-          "donationsReceived": 10204,
-          "ratio": 0.91,
-          "ratioLabel": "0.91"
+          "donationsReceived": 10298,
+          "ratio": 0.9,
+          "ratioLabel": "0.90"
         },
         {
           "tag": "#G92UC2GQL",
@@ -16639,7 +16777,7 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 19,
-          "trophies": 125,
+          "trophies": 150,
           "clanRank": 15,
           "donations": 6688,
           "donationsReceived": 2357,
@@ -16654,10 +16792,10 @@
           "townHallLevel": 19,
           "trophies": 445,
           "clanRank": 44,
-          "donations": 5288,
-          "donationsReceived": 9988,
-          "ratio": 0.53,
-          "ratioLabel": "0.53"
+          "donations": 5362,
+          "donationsReceived": 10454,
+          "ratio": 0.51,
+          "ratioLabel": "0.51"
         },
         {
           "tag": "#928LL28R",
@@ -16679,7 +16817,7 @@
           "roleLabel": "长老",
           "townHallLevel": 19,
           "trophies": 492,
-          "clanRank": 25,
+          "clanRank": 26,
           "donations": 4549,
           "donationsReceived": 4183,
           "ratio": 1.09,
@@ -16691,12 +16829,12 @@
           "role": "admin",
           "roleLabel": "长老",
           "townHallLevel": 19,
-          "trophies": 324,
+          "trophies": 484,
           "clanRank": 27,
-          "donations": 3443,
+          "donations": 3483,
           "donationsReceived": 3571,
-          "ratio": 0.96,
-          "ratioLabel": "0.96"
+          "ratio": 0.98,
+          "ratioLabel": "0.98"
         },
         {
           "tag": "#G0VU989J2",
@@ -16717,12 +16855,12 @@
           "role": "admin",
           "roleLabel": "长老",
           "townHallLevel": 19,
-          "trophies": 455,
-          "clanRank": 26,
-          "donations": 2693,
-          "donationsReceived": 3254,
-          "ratio": 0.83,
-          "ratioLabel": "0.83"
+          "trophies": 495,
+          "clanRank": 25,
+          "donations": 2744,
+          "donationsReceived": 3348,
+          "ratio": 0.82,
+          "ratioLabel": "0.82"
         },
         {
           "tag": "#22YPR98CR",
@@ -16745,10 +16883,10 @@
           "townHallLevel": 19,
           "trophies": 65,
           "clanRank": 17,
-          "donations": 2352,
-          "donationsReceived": 4596,
-          "ratio": 0.51,
-          "ratioLabel": "0.51"
+          "donations": 2403,
+          "donationsReceived": 4656,
+          "ratio": 0.52,
+          "ratioLabel": "0.52"
         },
         {
           "tag": "#89UR890UG",
@@ -16758,10 +16896,10 @@
           "townHallLevel": 19,
           "trophies": 809,
           "clanRank": 20,
-          "donations": 2142,
+          "donations": 2381,
           "donationsReceived": 1978,
-          "ratio": 1.08,
-          "ratioLabel": "1.08"
+          "ratio": 1.2,
+          "ratioLabel": "1.20"
         },
         {
           "tag": "#Y0GPUQGC",
@@ -16823,10 +16961,10 @@
           "townHallLevel": 19,
           "trophies": 0,
           "clanRank": 45,
-          "donations": 1298,
+          "donations": 1338,
           "donationsReceived": 888,
-          "ratio": 1.46,
-          "ratioLabel": "1.46"
+          "ratio": 1.51,
+          "ratioLabel": "1.51"
         },
         {
           "tag": "#RLRLL0GV",
@@ -16899,7 +17037,7 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 19,
-          "trophies": 795,
+          "trophies": 848,
           "clanRank": 32,
           "donations": 859,
           "donationsReceived": 1407,
@@ -16925,7 +17063,7 @@
           "role": "admin",
           "roleLabel": "长老",
           "townHallLevel": 19,
-          "trophies": 1136,
+          "trophies": 1148,
           "clanRank": 7,
           "donations": 757,
           "donationsReceived": 1356,
@@ -17148,10 +17286,10 @@
           "townHallLevel": 19,
           "trophies": 623,
           "clanRank": 13,
-          "donations": 20,
+          "donations": 22,
           "donationsReceived": 64,
-          "ratio": 0.31,
-          "ratioLabel": "0.31"
+          "ratio": 0.34,
+          "ratioLabel": "0.34"
         },
         {
           "tag": "#GR2C2ULY",
@@ -17641,7 +17779,7 @@
             "th19Count": 37,
             "th18Count": 3,
             "avgTh": 18.9,
-            "avgHeroSum": 480.4,
+            "avgHeroSum": 480.5,
             "avgMaxedEpics": 11.4
           },
           "opponent": {
@@ -17670,15 +17808,15 @@
         "state": "ongoing",
         "startTime": "20261225T070000.000Z",
         "endTime": "20261228T070000.000Z",
-        "capitalTotalLoot": 852001,
+        "capitalTotalLoot": 883908,
         "raidsCompleted": 8,
-        "totalAttacks": 194,
-        "enemyDistrictsDestroyed": 76,
+        "totalAttacks": 201,
+        "enemyDistrictsDestroyed": 78,
         "offensiveReward": 0,
         "defensiveReward": 0,
         "estimatedMedals": 0,
-        "participantCount": 39,
-        "unfinishedCount": 11,
+        "participantCount": 41,
+        "unfinishedCount": 12,
         "members": [
           {
             "tag": "#GV8Q29GVV",
@@ -17871,6 +18009,26 @@
             "capitalResourcesLooted": 25699
           },
           {
+            "tag": "#J0VJ9JYG",
+            "name": "悠哉悠哉睡大觉",
+            "attacks": 5,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 1,
+            "capitalResourcesLooted": 25450
+          },
+          {
+            "tag": "#828RC8V8Q",
+            "name": "BLASSREITER",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 24225
+          },
+          {
             "tag": "#GJ28CYY9U",
             "name": "悦得",
             "attacks": 6,
@@ -17951,16 +18109,6 @@
             "capitalResourcesLooted": 18924
           },
           {
-            "tag": "#J0VJ9JYG",
-            "name": "悠哉悠哉睡大觉",
-            "attacks": 4,
-            "attackLimit": 5,
-            "bonusAttackLimit": 1,
-            "totalAttackLimit": 6,
-            "remainingAttacks": 2,
-            "capitalResourcesLooted": 18905
-          },
-          {
             "tag": "#G92UC2GQL",
             "name": "super man",
             "attacks": 3,
@@ -18011,14 +18159,14 @@
             "capitalResourcesLooted": 11460
           },
           {
-            "tag": "#828RC8V8Q",
-            "name": "BLASSREITER",
-            "attacks": 2,
+            "tag": "#QVLYPJU0Q",
+            "name": "擎天",
+            "attacks": 1,
             "attackLimit": 5,
-            "bonusAttackLimit": 0,
-            "totalAttackLimit": 5,
-            "remainingAttacks": 3,
-            "capitalResourcesLooted": 9850
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 5,
+            "capitalResourcesLooted": 6597
           },
           {
             "tag": "#Q8JRL8CVC",
@@ -18029,6 +18177,16 @@
             "totalAttackLimit": 6,
             "remainingAttacks": 4,
             "capitalResourcesLooted": 4873
+          },
+          {
+            "tag": "#GQYRL2GQ9",
+            "name": "晴天",
+            "attacks": 1,
+            "attackLimit": 5,
+            "bonusAttackLimit": 0,
+            "totalAttackLimit": 5,
+            "remainingAttacks": 4,
+            "capitalResourcesLooted": 4390
           },
           {
             "tag": "#UP09UP98",
@@ -18213,10 +18371,10 @@
             "name": "晴天",
             "roleLabel": "副首领",
             "townHallLevel": 19,
-            "donations": 20,
+            "donations": 22,
             "donationsReceived": 64,
-            "raidAttacks": 0,
-            "deltaDonations": -3018,
+            "raidAttacks": 1,
+            "deltaDonations": -3016,
             "deltaReceived": -2725,
             "deltaTrophies": 131,
             "compareDays": 2,
@@ -18311,14 +18469,14 @@
             "townHallLevel": 19,
             "donations": 170,
             "donationsReceived": 1905,
-            "raidAttacks": 2,
+            "raidAttacks": 6,
             "deltaDonations": 0,
             "deltaReceived": 126,
             "deltaTrophies": 10,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "都城突袭已出 2 刀"
+            "reason": "都城突袭已出 6 刀"
           },
           {
             "tag": "#GURU9J8JL",
@@ -18439,14 +18597,14 @@
             "townHallLevel": 19,
             "donations": 673,
             "donationsReceived": 874,
-            "raidAttacks": 0,
+            "raidAttacks": 1,
             "deltaDonations": 108,
             "deltaReceived": 380,
             "deltaTrophies": 136,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +108"
+            "reason": "都城突袭已出 1 刀"
           },
           {
             "tag": "#QV0PL2LJC",
@@ -18474,7 +18632,7 @@
             "raidAttacks": 0,
             "deltaDonations": 119,
             "deltaReceived": 190,
-            "deltaTrophies": 35,
+            "deltaTrophies": 47,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -18506,7 +18664,7 @@
             "raidAttacks": 2,
             "deltaDonations": 84,
             "deltaReceived": 120,
-            "deltaTrophies": 21,
+            "deltaTrophies": 74,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -18597,10 +18755,10 @@
             "name": "你好清欢",
             "roleLabel": "长老",
             "townHallLevel": 19,
-            "donations": 1298,
+            "donations": 1338,
             "donationsReceived": 888,
             "raidAttacks": 6,
-            "deltaDonations": 119,
+            "deltaDonations": 159,
             "deltaReceived": 0,
             "deltaTrophies": 0,
             "compareDays": 2,
@@ -18677,10 +18835,10 @@
             "name": "TheWitherSteve",
             "roleLabel": "成员",
             "townHallLevel": 19,
-            "donations": 2142,
+            "donations": 2381,
             "donationsReceived": 1978,
             "raidAttacks": 6,
-            "deltaDonations": 235,
+            "deltaDonations": 474,
             "deltaReceived": 550,
             "deltaTrophies": 347,
             "compareDays": 2,
@@ -18693,16 +18851,16 @@
             "name": "想你了宝~~~",
             "roleLabel": "长老",
             "townHallLevel": 19,
-            "donations": 2352,
-            "donationsReceived": 4596,
+            "donations": 2403,
+            "donationsReceived": 4656,
             "raidAttacks": 0,
-            "deltaDonations": 212,
-            "deltaReceived": 90,
+            "deltaDonations": 263,
+            "deltaReceived": 150,
             "deltaTrophies": 11,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +212"
+            "reason": "近2天捐兵 +263"
           },
           {
             "tag": "#22YPR98CR",
@@ -18725,16 +18883,16 @@
             "name": "悠哉悠哉睡大觉",
             "roleLabel": "长老",
             "townHallLevel": 19,
-            "donations": 2693,
-            "donationsReceived": 3254,
-            "raidAttacks": 4,
-            "deltaDonations": 0,
-            "deltaReceived": 154,
-            "deltaTrophies": 0,
+            "donations": 2744,
+            "donationsReceived": 3348,
+            "raidAttacks": 5,
+            "deltaDonations": 51,
+            "deltaReceived": 248,
+            "deltaTrophies": 40,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "都城突袭已出 4 刀"
+            "reason": "都城突袭已出 5 刀"
           },
           {
             "tag": "#G0VU989J2",
@@ -18757,12 +18915,12 @@
             "name": "遇到困难睡大觉",
             "roleLabel": "长老",
             "townHallLevel": 19,
-            "donations": 3443,
+            "donations": 3483,
             "donationsReceived": 3571,
             "raidAttacks": 4,
-            "deltaDonations": 15,
+            "deltaDonations": 55,
             "deltaReceived": 139,
-            "deltaTrophies": 0,
+            "deltaTrophies": 160,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -18805,11 +18963,11 @@
             "name": "abandon",
             "roleLabel": "长老",
             "townHallLevel": 19,
-            "donations": 5288,
-            "donationsReceived": 9988,
+            "donations": 5362,
+            "donationsReceived": 10454,
             "raidAttacks": 6,
-            "deltaDonations": 142,
-            "deltaReceived": 152,
+            "deltaDonations": 216,
+            "deltaReceived": 618,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
@@ -18826,7 +18984,7 @@
             "raidAttacks": 1,
             "deltaDonations": 0,
             "deltaReceived": 60,
-            "deltaTrophies": 44,
+            "deltaTrophies": 69,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -18854,10 +19012,10 @@
             "roleLabel": "成员",
             "townHallLevel": 19,
             "donations": 9286,
-            "donationsReceived": 10204,
+            "donationsReceived": 10298,
             "raidAttacks": 3,
             "deltaDonations": 560,
-            "deltaReceived": 730,
+            "deltaReceived": 824,
             "deltaTrophies": 123,
             "compareDays": 2,
             "status": "active",
@@ -18869,10 +19027,10 @@
             "name": "青海長雪暗雪山 孤城遙望玉門關",
             "roleLabel": "成员",
             "townHallLevel": 18,
-            "donations": 26643,
+            "donations": 26860,
             "donationsReceived": 6744,
             "raidAttacks": 6,
-            "deltaDonations": 1062,
+            "deltaDonations": 1279,
             "deltaReceived": 0,
             "deltaTrophies": 23,
             "compareDays": 2,
@@ -18896,8 +19054,8 @@
       "isWarLogPublic": true,
       "warLeague": "Master League I",
       "badgeUrl": "https://api-assets.clashofclans.com/badges/70/3SIB-OubFispq-7jH4iySL4uMxhMb_V-6Awqwyg1Yjo.png",
-      "totalDonations": 75911,
-      "totalReceived": 74742,
+      "totalDonations": 76067,
+      "totalReceived": 74898,
       "members": [
         {
           "tag": "#QJ2J2VY2J",
@@ -18931,7 +19089,7 @@
           "role": "admin",
           "roleLabel": "长老",
           "townHallLevel": 19,
-          "trophies": 470,
+          "trophies": 480,
           "clanRank": 18,
           "donations": 4029,
           "donationsReceived": 2651,
@@ -18946,10 +19104,10 @@
           "townHallLevel": 19,
           "trophies": 0,
           "clanRank": 5,
-          "donations": 3738,
+          "donations": 3825,
           "donationsReceived": 720,
-          "ratio": 5.19,
-          "ratioLabel": "5.19"
+          "ratio": 5.31,
+          "ratioLabel": "5.31"
         },
         {
           "tag": "#QURJ0000P",
@@ -18983,12 +19141,12 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 19,
-          "trophies": 120,
-          "clanRank": 26,
-          "donations": 3143,
-          "donationsReceived": 2537,
-          "ratio": 1.24,
-          "ratioLabel": "1.24"
+          "trophies": 160,
+          "clanRank": 25,
+          "donations": 3150,
+          "donationsReceived": 2629,
+          "ratio": 1.2,
+          "ratioLabel": "1.20"
         },
         {
           "tag": "#8Q2CR902V",
@@ -19051,9 +19209,9 @@
           "trophies": 179,
           "clanRank": 10,
           "donations": 2414,
-          "donationsReceived": 4182,
-          "ratio": 0.58,
-          "ratioLabel": "0.58"
+          "donationsReceived": 4246,
+          "ratio": 0.57,
+          "ratioLabel": "0.57"
         },
         {
           "tag": "#YUQLUUURP",
@@ -19139,7 +19297,7 @@
           "role": "admin",
           "roleLabel": "长老",
           "townHallLevel": 18,
-          "trophies": 300,
+          "trophies": 316,
           "clanRank": 24,
           "donations": 1801,
           "donationsReceived": 3505,
@@ -19271,10 +19429,10 @@
           "townHallLevel": 19,
           "trophies": 159,
           "clanRank": 11,
-          "donations": 888,
+          "donations": 950,
           "donationsReceived": 870,
-          "ratio": 1.02,
-          "ratioLabel": "1.02"
+          "ratio": 1.09,
+          "ratioLabel": "1.09"
         },
         {
           "tag": "#GJ2CRYLUG",
@@ -19282,7 +19440,7 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 19,
-          "trophies": 191,
+          "trophies": 391,
           "clanRank": 9,
           "donations": 857,
           "donationsReceived": 618,
@@ -19438,7 +19596,7 @@
           "role": "coLeader",
           "roleLabel": "副首领",
           "townHallLevel": 19,
-          "trophies": 276,
+          "trophies": 303,
           "clanRank": 20,
           "donations": 241,
           "donationsReceived": 1092,
@@ -19530,7 +19688,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 122,
-          "clanRank": 25,
+          "clanRank": 26,
           "donations": 0,
           "donationsReceived": 357,
           "ratio": 0,
@@ -19975,15 +20133,15 @@
         "state": "ongoing",
         "startTime": "20261225T070000.000Z",
         "endTime": "20261228T070000.000Z",
-        "capitalTotalLoot": 352774,
+        "capitalTotalLoot": 364792,
         "raidsCompleted": 4,
-        "totalAttacks": 82,
-        "enemyDistrictsDestroyed": 32,
+        "totalAttacks": 86,
+        "enemyDistrictsDestroyed": 33,
         "offensiveReward": 0,
         "defensiveReward": 0,
         "estimatedMedals": 0,
-        "participantCount": 16,
-        "unfinishedCount": 4,
+        "participantCount": 17,
+        "unfinishedCount": 5,
         "members": [
           {
             "tag": "#GRVPLRYQL",
@@ -20114,6 +20272,16 @@
             "totalAttackLimit": 6,
             "remainingAttacks": 1,
             "capitalResourcesLooted": 18746
+          },
+          {
+            "tag": "#R809J28U0",
+            "name": "xhuming",
+            "attacks": 4,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 2,
+            "capitalResourcesLooted": 12018
           },
           {
             "tag": "#GQLU99PYP",
@@ -20357,7 +20525,7 @@
             "raidAttacks": 0,
             "deltaDonations": 0,
             "deltaReceived": 0,
-            "deltaTrophies": 199,
+            "deltaTrophies": 226,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -20501,7 +20669,7 @@
             "raidAttacks": 6,
             "deltaDonations": 0,
             "deltaReceived": 0,
-            "deltaTrophies": 0,
+            "deltaTrophies": 200,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -20512,10 +20680,10 @@
             "name": "韭本韭",
             "roleLabel": "成员",
             "townHallLevel": 19,
-            "donations": 888,
+            "donations": 950,
             "donationsReceived": 870,
             "raidAttacks": 6,
-            "deltaDonations": 239,
+            "deltaDonations": 301,
             "deltaReceived": 0,
             "deltaTrophies": 0,
             "compareDays": 2,
@@ -20661,7 +20829,7 @@
             "raidAttacks": 0,
             "deltaDonations": 104,
             "deltaReceived": 89,
-            "deltaTrophies": 56,
+            "deltaTrophies": 72,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -20769,10 +20937,10 @@
             "roleLabel": "长老",
             "townHallLevel": 19,
             "donations": 2414,
-            "donationsReceived": 4182,
+            "donationsReceived": 4246,
             "raidAttacks": 0,
             "deltaDonations": 154,
-            "deltaReceived": 196,
+            "deltaReceived": 260,
             "deltaTrophies": 11,
             "compareDays": 2,
             "status": "active",
@@ -20848,16 +21016,16 @@
             "name": "xhuming",
             "roleLabel": "成员",
             "townHallLevel": 19,
-            "donations": 3143,
-            "donationsReceived": 2537,
-            "raidAttacks": 0,
-            "deltaDonations": 107,
-            "deltaReceived": 90,
-            "deltaTrophies": 0,
+            "donations": 3150,
+            "donationsReceived": 2629,
+            "raidAttacks": 4,
+            "deltaDonations": 114,
+            "deltaReceived": 182,
+            "deltaTrophies": 40,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +107"
+            "reason": "都城突袭已出 4 刀"
           },
           {
             "tag": "#VPC0QQV2",
@@ -20896,16 +21064,16 @@
             "name": "Breeze",
             "roleLabel": "成员",
             "townHallLevel": 19,
-            "donations": 3738,
+            "donations": 3825,
             "donationsReceived": 720,
             "raidAttacks": 0,
-            "deltaDonations": 124,
+            "deltaDonations": 211,
             "deltaReceived": 63,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +124"
+            "reason": "近2天捐兵 +211"
           },
           {
             "tag": "#GR0YY208J",
@@ -20917,7 +21085,7 @@
             "raidAttacks": 6,
             "deltaDonations": 182,
             "deltaReceived": 0,
-            "deltaTrophies": 120,
+            "deltaTrophies": 130,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -20964,15 +21132,15 @@
       "tag": "#2C8VY8Y8P",
       "name": "烟雨江南",
       "clanLevel": 9,
-      "memberCount": 38,
-      "clanPoints": 120350,
+      "memberCount": 39,
+      "clanPoints": 123250,
       "warWins": 18,
       "warWinStreak": 15,
       "isWarLogPublic": true,
       "warLeague": "Champion League II",
       "badgeUrl": "https://api-assets.clashofclans.com/badges/70/N3zO-8m3IRUB4EiKKkJBiXxaDXaqAlS621-oaWEej50.png",
-      "totalDonations": 20948,
-      "totalReceived": 23234,
+      "totalDonations": 18069,
+      "totalReceived": 21133,
       "members": [
         {
           "tag": "#GGP2R0QPY",
@@ -20994,9 +21162,9 @@
           "roleLabel": "副首领",
           "townHallLevel": 19,
           "trophies": 0,
-          "clanRank": 16,
-          "donations": 5070,
-          "donationsReceived": 5092,
+          "clanRank": 17,
+          "donations": 5190,
+          "donationsReceived": 5212,
           "ratio": 1,
           "ratioLabel": "1.00"
         },
@@ -21007,24 +21175,11 @@
           "roleLabel": "副首领",
           "townHallLevel": 19,
           "trophies": 0,
-          "clanRank": 13,
-          "donations": 3895,
-          "donationsReceived": 4978,
-          "ratio": 0.78,
-          "ratioLabel": "0.78"
-        },
-        {
-          "tag": "#QC9C9L88V",
-          "name": "小林",
-          "role": "member",
-          "roleLabel": "成员",
-          "townHallLevel": 19,
-          "trophies": 395,
-          "clanRank": 9,
-          "donations": 3214,
-          "donationsReceived": 2380,
-          "ratio": 1.35,
-          "ratioLabel": "1.35"
+          "clanRank": 14,
+          "donations": 4015,
+          "donationsReceived": 5098,
+          "ratio": 0.79,
+          "ratioLabel": "0.79"
         },
         {
           "tag": "#QV92J20JJ",
@@ -21033,7 +21188,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 0,
-          "clanRank": 24,
+          "clanRank": 25,
           "donations": 904,
           "donationsReceived": 355,
           "ratio": 2.55,
@@ -21046,7 +21201,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 0,
-          "clanRank": 10,
+          "clanRank": 11,
           "donations": 473,
           "donationsReceived": 827,
           "ratio": 0.57,
@@ -21059,11 +21214,11 @@
           "roleLabel": "成员",
           "townHallLevel": 18,
           "trophies": 290,
-          "clanRank": 12,
-          "donations": 343,
+          "clanRank": 13,
+          "donations": 399,
           "donationsReceived": 1338,
-          "ratio": 0.26,
-          "ratioLabel": "0.26"
+          "ratio": 0.3,
+          "ratioLabel": "0.30"
         },
         {
           "tag": "#GL98YR298",
@@ -21072,11 +21227,11 @@
           "roleLabel": "成员",
           "townHallLevel": 18,
           "trophies": 464,
-          "clanRank": 20,
+          "clanRank": 21,
           "donations": 257,
-          "donationsReceived": 745,
-          "ratio": 0.34,
-          "ratioLabel": "0.34"
+          "donationsReceived": 784,
+          "ratio": 0.33,
+          "ratioLabel": "0.33"
         },
         {
           "tag": "#GL20UPRJR",
@@ -21085,7 +21240,7 @@
           "roleLabel": "成员",
           "townHallLevel": 18,
           "trophies": 0,
-          "clanRank": 29,
+          "clanRank": 30,
           "donations": 205,
           "donationsReceived": 0,
           "ratio": 205,
@@ -21098,7 +21253,7 @@
           "roleLabel": "长老",
           "townHallLevel": 12,
           "trophies": 147,
-          "clanRank": 35,
+          "clanRank": 36,
           "donations": 191,
           "donationsReceived": 3309,
           "ratio": 0.06,
@@ -21111,7 +21266,7 @@
           "roleLabel": "成员",
           "townHallLevel": 15,
           "trophies": 32,
-          "clanRank": 32,
+          "clanRank": 33,
           "donations": 156,
           "donationsReceived": 1234,
           "ratio": 0.13,
@@ -21124,7 +21279,7 @@
           "roleLabel": "成员",
           "townHallLevel": 16,
           "trophies": 0,
-          "clanRank": 31,
+          "clanRank": 32,
           "donations": 116,
           "donationsReceived": 0,
           "ratio": 116,
@@ -21137,7 +21292,7 @@
           "roleLabel": "成员",
           "townHallLevel": 11,
           "trophies": 45,
-          "clanRank": 34,
+          "clanRank": 35,
           "donations": 70,
           "donationsReceived": 2471,
           "ratio": 0.03,
@@ -21149,8 +21304,8 @@
           "role": "member",
           "roleLabel": "成员",
           "townHallLevel": 18,
-          "trophies": 352,
-          "clanRank": 11,
+          "trophies": 364,
+          "clanRank": 12,
           "donations": 67,
           "donationsReceived": 0,
           "ratio": 67,
@@ -21163,10 +21318,23 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 1059,
-          "clanRank": 3,
+          "clanRank": 4,
           "donations": 39,
           "donationsReceived": 0,
           "ratio": 39,
+          "ratioLabel": "纯捐无收"
+        },
+        {
+          "tag": "#QC9C9L88V",
+          "name": "小林",
+          "role": "member",
+          "roleLabel": "成员",
+          "townHallLevel": 19,
+          "trophies": 395,
+          "clanRank": 10,
+          "donations": 37,
+          "donationsReceived": 0,
+          "ratio": 37,
           "ratioLabel": "纯捐无收"
         },
         {
@@ -21176,7 +21344,7 @@
           "roleLabel": "首领",
           "townHallLevel": 7,
           "trophies": 0,
-          "clanRank": 38,
+          "clanRank": 39,
           "donations": 35,
           "donationsReceived": 0,
           "ratio": 35,
@@ -21189,10 +21357,23 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 1026,
-          "clanRank": 5,
+          "clanRank": 6,
           "donations": 20,
           "donationsReceived": 0,
           "ratio": 20,
+          "ratioLabel": "纯捐无收"
+        },
+        {
+          "tag": "#GCCCLGJGJ",
+          "name": "总有刁民想害朕",
+          "role": "member",
+          "roleLabel": "成员",
+          "townHallLevel": 18,
+          "trophies": 423,
+          "clanRank": 22,
+          "donations": 2,
+          "donationsReceived": 0,
+          "ratio": 2,
           "ratioLabel": "纯捐无收"
         },
         {
@@ -21202,9 +21383,22 @@
           "roleLabel": "成员",
           "townHallLevel": 18,
           "trophies": 0,
-          "clanRank": 28,
+          "clanRank": 29,
           "donations": 2,
           "donationsReceived": 441,
+          "ratio": 0,
+          "ratioLabel": "0.00"
+        },
+        {
+          "tag": "#Q00LGC92P",
+          "name": "Helsingen",
+          "role": "member",
+          "roleLabel": "成员",
+          "townHallLevel": 19,
+          "trophies": 546,
+          "clanRank": 2,
+          "donations": 0,
+          "donationsReceived": 0,
           "ratio": 0,
           "ratioLabel": "0.00"
         },
@@ -21215,7 +21409,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 334,
-          "clanRank": 2,
+          "clanRank": 3,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21228,7 +21422,7 @@
           "roleLabel": "副首领",
           "townHallLevel": 19,
           "trophies": 1038,
-          "clanRank": 4,
+          "clanRank": 5,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21241,7 +21435,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 0,
-          "clanRank": 6,
+          "clanRank": 7,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21254,7 +21448,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 0,
-          "clanRank": 7,
+          "clanRank": 8,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21267,7 +21461,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 0,
-          "clanRank": 8,
+          "clanRank": 9,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21280,7 +21474,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 0,
-          "clanRank": 14,
+          "clanRank": 15,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21293,7 +21487,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 409,
-          "clanRank": 15,
+          "clanRank": 16,
           "donations": 0,
           "donationsReceived": 64,
           "ratio": 0,
@@ -21306,7 +21500,7 @@
           "roleLabel": "成员",
           "townHallLevel": 18,
           "trophies": 406,
-          "clanRank": 17,
+          "clanRank": 18,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21319,7 +21513,7 @@
           "roleLabel": "成员",
           "townHallLevel": 18,
           "trophies": 165,
-          "clanRank": 18,
+          "clanRank": 19,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21332,20 +21526,7 @@
           "roleLabel": "成员",
           "townHallLevel": 18,
           "trophies": 599,
-          "clanRank": 19,
-          "donations": 0,
-          "donationsReceived": 0,
-          "ratio": 0,
-          "ratioLabel": "0.00"
-        },
-        {
-          "tag": "#GCCCLGJGJ",
-          "name": "总有刁民想害朕",
-          "role": "member",
-          "roleLabel": "成员",
-          "townHallLevel": 18,
-          "trophies": 423,
-          "clanRank": 21,
+          "clanRank": 20,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21358,7 +21539,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 365,
-          "clanRank": 22,
+          "clanRank": 23,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21371,7 +21552,7 @@
           "roleLabel": "成员",
           "townHallLevel": 18,
           "trophies": 215,
-          "clanRank": 23,
+          "clanRank": 24,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21384,7 +21565,7 @@
           "roleLabel": "成员",
           "townHallLevel": 19,
           "trophies": 306,
-          "clanRank": 25,
+          "clanRank": 26,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21397,7 +21578,7 @@
           "roleLabel": "成员",
           "townHallLevel": 18,
           "trophies": 0,
-          "clanRank": 26,
+          "clanRank": 27,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21410,7 +21591,7 @@
           "roleLabel": "成员",
           "townHallLevel": 18,
           "trophies": 0,
-          "clanRank": 27,
+          "clanRank": 28,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21423,7 +21604,7 @@
           "roleLabel": "成员",
           "townHallLevel": 17,
           "trophies": 9,
-          "clanRank": 30,
+          "clanRank": 31,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21436,7 +21617,7 @@
           "roleLabel": "副首领",
           "townHallLevel": 15,
           "trophies": 0,
-          "clanRank": 33,
+          "clanRank": 34,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21449,7 +21630,7 @@
           "roleLabel": "成员",
           "townHallLevel": 12,
           "trophies": 0,
-          "clanRank": 36,
+          "clanRank": 37,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21462,7 +21643,7 @@
           "roleLabel": "副首领",
           "townHallLevel": 7,
           "trophies": 0,
-          "clanRank": 37,
+          "clanRank": 38,
           "donations": 0,
           "donationsReceived": 0,
           "ratio": 0,
@@ -21820,7 +22001,7 @@
             "th19Count": 21,
             "th18Count": 9,
             "avgTh": 17.9,
-            "avgHeroSum": 448.8,
+            "avgHeroSum": 448.9,
             "avgMaxedEpics": 8.6
           },
           "opponent": {
@@ -21917,7 +22098,7 @@
         "compareDate": "2026-12-24",
         "hasRaidData": true,
         "suspectCount": 0,
-        "watchCount": 18,
+        "watchCount": 16,
         "rows": [
           {
             "tag": "#Q2QLR22CU",
@@ -22014,22 +22195,6 @@
             "status": "watch",
             "statusLabel": "待观察",
             "reason": "基线不足3天，暂观察"
-          },
-          {
-            "tag": "#GCCCLGJGJ",
-            "name": "总有刁民想害朕",
-            "roleLabel": "成员",
-            "townHallLevel": 18,
-            "donations": 0,
-            "donationsReceived": 0,
-            "raidAttacks": 0,
-            "deltaDonations": -239,
-            "deltaReceived": -560,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "watch",
-            "statusLabel": "待观察",
-            "reason": "换季后暂无新动静"
           },
           {
             "tag": "#QV2R2LLQG",
@@ -22192,20 +22357,20 @@
             "reason": "基线不足3天，暂观察"
           },
           {
-            "tag": "#2GUY288CR",
-            "name": "部落冲突",
-            "roleLabel": "副首领",
+            "tag": "#Q00LGC92P",
+            "name": "Helsingen",
+            "roleLabel": "成员",
             "townHallLevel": 19,
-            "donations": 3895,
-            "donationsReceived": 4978,
+            "donations": 0,
+            "donationsReceived": 0,
             "raidAttacks": 0,
-            "deltaDonations": 0,
-            "deltaReceived": 0,
-            "deltaTrophies": 0,
+            "deltaDonations": -694,
+            "deltaReceived": -370,
+            "deltaTrophies": 321,
             "compareDays": 2,
-            "status": "watch",
-            "statusLabel": "待观察",
-            "reason": "基线不足3天，暂观察"
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "近2天杯数 +321"
           },
           {
             "tag": "#QRVRUCJPR",
@@ -22320,6 +22485,22 @@
             "reason": "都城突袭已出 6 刀"
           },
           {
+            "tag": "#GCCCLGJGJ",
+            "name": "总有刁民想害朕",
+            "roleLabel": "成员",
+            "townHallLevel": 18,
+            "donations": 2,
+            "donationsReceived": 0,
+            "raidAttacks": 0,
+            "deltaDonations": -237,
+            "deltaReceived": -560,
+            "deltaTrophies": 0,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "新赛季活跃"
+          },
+          {
             "tag": "#GL2PQ8YVJ",
             "name": "南诏雪落",
             "roleLabel": "成员",
@@ -22330,6 +22511,22 @@
             "deltaDonations": -438,
             "deltaReceived": -64,
             "deltaTrophies": 40,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "新赛季活跃"
+          },
+          {
+            "tag": "#QC9C9L88V",
+            "name": "小林",
+            "roleLabel": "成员",
+            "townHallLevel": 19,
+            "donations": 37,
+            "donationsReceived": 0,
+            "raidAttacks": 0,
+            "deltaDonations": -3017,
+            "deltaReceived": -2213,
+            "deltaTrophies": 10,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -22361,7 +22558,7 @@
             "raidAttacks": 0,
             "deltaDonations": 0,
             "deltaReceived": 0,
-            "deltaTrophies": 31,
+            "deltaTrophies": 43,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
@@ -22437,10 +22634,10 @@
             "roleLabel": "成员",
             "townHallLevel": 18,
             "donations": 257,
-            "donationsReceived": 745,
+            "donationsReceived": 784,
             "raidAttacks": 0,
             "deltaDonations": 145,
-            "deltaReceived": 355,
+            "deltaReceived": 394,
             "deltaTrophies": 417,
             "compareDays": 2,
             "status": "active",
@@ -22452,16 +22649,16 @@
             "name": "仔盐兔头",
             "roleLabel": "成员",
             "townHallLevel": 18,
-            "donations": 343,
+            "donations": 399,
             "donationsReceived": 1338,
             "raidAttacks": 0,
-            "deltaDonations": 3,
+            "deltaDonations": 59,
             "deltaReceived": 318,
             "deltaTrophies": 14,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +3"
+            "reason": "近2天捐兵 +59"
           },
           {
             "tag": "#QV92J20JJ",
@@ -22480,36 +22677,36 @@
             "reason": "近2天捐兵 +56"
           },
           {
-            "tag": "#QC9C9L88V",
-            "name": "小林",
-            "roleLabel": "成员",
+            "tag": "#2GUY288CR",
+            "name": "部落冲突",
+            "roleLabel": "副首领",
             "townHallLevel": 19,
-            "donations": 3214,
-            "donationsReceived": 2380,
+            "donations": 4015,
+            "donationsReceived": 5098,
             "raidAttacks": 0,
-            "deltaDonations": 160,
-            "deltaReceived": 167,
-            "deltaTrophies": 10,
+            "deltaDonations": 120,
+            "deltaReceived": 120,
+            "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +160"
+            "reason": "近2天捐兵 +120"
           },
           {
             "tag": "#YCVQRVGG9",
             "name": "DD dd DD",
             "roleLabel": "副首领",
             "townHallLevel": 19,
-            "donations": 5070,
-            "donationsReceived": 5092,
+            "donations": 5190,
+            "donationsReceived": 5212,
             "raidAttacks": 0,
-            "deltaDonations": 93,
-            "deltaReceived": 0,
+            "deltaDonations": 213,
+            "deltaReceived": 120,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +93"
+            "reason": "近2天捐兵 +213"
           },
           {
             "tag": "#GGP2R0QPY",
@@ -23202,15 +23399,15 @@
         "state": "ongoing",
         "startTime": "20261225T070000.000Z",
         "endTime": "20261228T070000.000Z",
-        "capitalTotalLoot": 357169,
+        "capitalTotalLoot": 366817,
         "raidsCompleted": 4,
-        "totalAttacks": 90,
-        "enemyDistrictsDestroyed": 34,
+        "totalAttacks": 92,
+        "enemyDistrictsDestroyed": 35,
         "offensiveReward": 0,
         "defensiveReward": 0,
         "estimatedMedals": 0,
-        "participantCount": 18,
-        "unfinishedCount": 5,
+        "participantCount": 19,
+        "unfinishedCount": 6,
         "members": [
           {
             "tag": "#Y0YU9902U",
@@ -23373,6 +23570,16 @@
             "capitalResourcesLooted": 10462
           },
           {
+            "tag": "#G28Y982RY",
+            "name": "蓝色妖姬",
+            "attacks": 2,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 4,
+            "capitalResourcesLooted": 9648
+          },
+          {
             "tag": "#GC088YYL2",
             "name": "沃德吉尔邦英",
             "attacks": 2,
@@ -23400,7 +23607,7 @@
         "compareDate": "2026-12-24",
         "hasRaidData": true,
         "suspectCount": 0,
-        "watchCount": 16,
+        "watchCount": 15,
         "rows": [
           {
             "tag": "#P98YJR80C",
@@ -23473,22 +23680,6 @@
             "townHallLevel": 15,
             "donations": 30,
             "donationsReceived": 68,
-            "raidAttacks": 0,
-            "deltaDonations": 0,
-            "deltaReceived": 0,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "watch",
-            "statusLabel": "待观察",
-            "reason": "基线不足3天，暂观察"
-          },
-          {
-            "tag": "#G28Y982RY",
-            "name": "蓝色妖姬",
-            "roleLabel": "成员",
-            "townHallLevel": 15,
-            "donations": 43,
-            "donationsReceived": 0,
             "raidAttacks": 0,
             "deltaDonations": 0,
             "deltaReceived": 0,
@@ -23753,6 +23944,22 @@
             "status": "active",
             "statusLabel": "活跃",
             "reason": "都城突袭已出 6 刀"
+          },
+          {
+            "tag": "#G28Y982RY",
+            "name": "蓝色妖姬",
+            "roleLabel": "成员",
+            "townHallLevel": 15,
+            "donations": 43,
+            "donationsReceived": 0,
+            "raidAttacks": 2,
+            "deltaDonations": 0,
+            "deltaReceived": 0,
+            "deltaTrophies": 0,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "都城突袭已出 2 刀"
           },
           {
             "tag": "#90QL0JQY",
@@ -24288,8 +24495,8 @@
       "isWarLogPublic": true,
       "warLeague": "Champion League III",
       "badgeUrl": "https://api-assets.clashofclans.com/badges/70/DkUWONmHlL9-w93mWGu128C_A0f2g6pn9hxzl5xZ-f0.png",
-      "totalDonations": 11539,
-      "totalReceived": 17486,
+      "totalDonations": 11656,
+      "totalReceived": 17603,
       "members": [
         {
           "tag": "#PLYLVUP9L",
@@ -24383,6 +24590,19 @@
           "ratioLabel": "1.90"
         },
         {
+          "tag": "#R8PUJ0G2Y",
+          "name": "Jimmy",
+          "role": "admin",
+          "roleLabel": "长老",
+          "townHallLevel": 10,
+          "trophies": 281,
+          "clanRank": 30,
+          "donations": 294,
+          "donationsReceived": 164,
+          "ratio": 1.79,
+          "ratioLabel": "1.79"
+        },
+        {
           "tag": "#R9UU8290P",
           "name": "画多多",
           "role": "admin",
@@ -24391,9 +24611,9 @@
           "trophies": 240,
           "clanRank": 40,
           "donations": 267,
-          "donationsReceived": 582,
-          "ratio": 0.46,
-          "ratioLabel": "0.46"
+          "donationsReceived": 634,
+          "ratio": 0.42,
+          "ratioLabel": "0.42"
         },
         {
           "tag": "#R0U9C8PRL",
@@ -24404,9 +24624,9 @@
           "trophies": 42,
           "clanRank": 8,
           "donations": 251,
-          "donationsReceived": 1282,
-          "ratio": 0.2,
-          "ratioLabel": "0.20"
+          "donationsReceived": 1309,
+          "ratio": 0.19,
+          "ratioLabel": "0.19"
         },
         {
           "tag": "#GUQLVLCGC",
@@ -24433,19 +24653,6 @@
           "donationsReceived": 194,
           "ratio": 1.25,
           "ratioLabel": "1.25"
-        },
-        {
-          "tag": "#R8PUJ0G2Y",
-          "name": "Jimmy",
-          "role": "admin",
-          "roleLabel": "长老",
-          "townHallLevel": 10,
-          "trophies": 281,
-          "clanRank": 30,
-          "donations": 231,
-          "donationsReceived": 162,
-          "ratio": 1.43,
-          "ratioLabel": "1.43"
         },
         {
           "tag": "#R90LJYP0V",
@@ -24507,7 +24714,7 @@
           "townHallLevel": 11,
           "trophies": 254,
           "clanRank": 20,
-          "donations": 180,
+          "donations": 181,
           "donationsReceived": 269,
           "ratio": 0.67,
           "ratioLabel": "0.67"
@@ -24544,7 +24751,7 @@
           "role": "admin",
           "roleLabel": "长老",
           "townHallLevel": 9,
-          "trophies": 77,
+          "trophies": 92,
           "clanRank": 25,
           "donations": 133,
           "donationsReceived": 51,
@@ -24572,10 +24779,10 @@
           "townHallLevel": 10,
           "trophies": 280,
           "clanRank": 31,
-          "donations": 91,
-          "donationsReceived": 498,
-          "ratio": 0.18,
-          "ratioLabel": "0.18"
+          "donations": 92,
+          "donationsReceived": 533,
+          "ratio": 0.17,
+          "ratioLabel": "0.17"
         },
         {
           "tag": "#GUC90RGPV",
@@ -24628,6 +24835,19 @@
           "donationsReceived": 60,
           "ratio": 0.88,
           "ratioLabel": "0.88"
+        },
+        {
+          "tag": "#R2JU0G20U",
+          "name": "unicorn",
+          "role": "admin",
+          "roleLabel": "长老",
+          "townHallLevel": 9,
+          "trophies": 205,
+          "clanRank": 11,
+          "donations": 52,
+          "donationsReceived": 0,
+          "ratio": 52,
+          "ratioLabel": "纯捐无收"
         },
         {
           "tag": "#R9V0L9QRP",
@@ -24716,7 +24936,7 @@
           "trophies": 340,
           "clanRank": 41,
           "donations": 26,
-          "donationsReceived": 56,
+          "donationsReceived": 57,
           "ratio": 0.46,
           "ratioLabel": "0.46"
         },
@@ -24838,19 +25058,6 @@
           "ratioLabel": "0.00"
         },
         {
-          "tag": "#R2JU0G20U",
-          "name": "unicorn",
-          "role": "admin",
-          "roleLabel": "长老",
-          "townHallLevel": 9,
-          "trophies": 205,
-          "clanRank": 11,
-          "donations": 0,
-          "donationsReceived": 0,
-          "ratio": 0,
-          "ratioLabel": "0.00"
-        },
-        {
           "tag": "#R8C0RRGY2",
           "name": "Yvehen",
           "role": "admin",
@@ -24941,10 +25148,10 @@
         "clan": {
           "tag": "#2U90Y9R29",
           "name": "☁️云之巅☁️",
-          "stars": 45,
-          "destructionPercentage": 35.38,
-          "attacks": 18,
-          "remainingAttacks": 72
+          "stars": 76,
+          "destructionPercentage": 57.98,
+          "attacks": 29,
+          "remainingAttacks": 61
         },
         "opponent": {
           "tag": "#2U9CQ0U9P",
@@ -25073,15 +25280,6 @@
             "starsEarned": 0
           },
           {
-            "tag": "#QJV20UQ9J",
-            "name": "Sinon",
-            "mapPosition": 15,
-            "townHallLevel": 10,
-            "attacksUsed": 0,
-            "attacksRemaining": 2,
-            "starsEarned": 0
-          },
-          {
             "tag": "#GCGGRVGGV",
             "name": "404",
             "mapPosition": 16,
@@ -25118,15 +25316,6 @@
             "starsEarned": 0
           },
           {
-            "tag": "#R8PUJ0G2Y",
-            "name": "Jimmy",
-            "mapPosition": 20,
-            "townHallLevel": 10,
-            "attacksUsed": 0,
-            "attacksRemaining": 2,
-            "starsEarned": 0
-          },
-          {
             "tag": "#R9LQRG82Y",
             "name": "小凡",
             "mapPosition": 21,
@@ -25149,24 +25338,6 @@
             "name": "king",
             "mapPosition": 24,
             "townHallLevel": 10,
-            "attacksUsed": 0,
-            "attacksRemaining": 2,
-            "starsEarned": 0
-          },
-          {
-            "tag": "#R00RY0LPJ",
-            "name": "卢本伟广场",
-            "mapPosition": 25,
-            "townHallLevel": 10,
-            "attacksUsed": 0,
-            "attacksRemaining": 2,
-            "starsEarned": 0
-          },
-          {
-            "tag": "#R2JU0G20U",
-            "name": "unicorn",
-            "mapPosition": 26,
-            "townHallLevel": 9,
             "attacksUsed": 0,
             "attacksRemaining": 2,
             "starsEarned": 0
@@ -25212,9 +25383,9 @@
             "name": "溯梦",
             "mapPosition": 32,
             "townHallLevel": 9,
-            "attacksUsed": 0,
-            "attacksRemaining": 2,
-            "starsEarned": 0
+            "attacksUsed": 1,
+            "attacksRemaining": 1,
+            "starsEarned": 2
           },
           {
             "tag": "#GGRCYQQVJ",
@@ -25247,15 +25418,6 @@
             "tag": "#R28RRRRRR",
             "name": "相见恨晚",
             "mapPosition": 37,
-            "townHallLevel": 9,
-            "attacksUsed": 0,
-            "attacksRemaining": 2,
-            "starsEarned": 0
-          },
-          {
-            "tag": "#R9UU8290P",
-            "name": "画多多",
-            "mapPosition": 39,
             "townHallLevel": 9,
             "attacksUsed": 0,
             "attacksRemaining": 2,
@@ -25327,16 +25489,26 @@
         "state": "ongoing",
         "startTime": "20261225T070000.000Z",
         "endTime": "20261228T070000.000Z",
-        "capitalTotalLoot": 67976,
-        "raidsCompleted": 2,
-        "totalAttacks": 43,
-        "enemyDistrictsDestroyed": 14,
+        "capitalTotalLoot": 88115,
+        "raidsCompleted": 3,
+        "totalAttacks": 53,
+        "enemyDistrictsDestroyed": 17,
         "offensiveReward": 0,
         "defensiveReward": 0,
         "estimatedMedals": 0,
-        "participantCount": 9,
-        "unfinishedCount": 2,
+        "participantCount": 11,
+        "unfinishedCount": 3,
         "members": [
+          {
+            "tag": "#R2JU0G20U",
+            "name": "unicorn",
+            "attacks": 6,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 0,
+            "capitalResourcesLooted": 12733
+          },
           {
             "tag": "#R9UU8290P",
             "name": "画多多",
@@ -25398,6 +25570,16 @@
             "capitalResourcesLooted": 8349
           },
           {
+            "tag": "#R8PUJ0G2Y",
+            "name": "Jimmy",
+            "attacks": 4,
+            "attackLimit": 5,
+            "bonusAttackLimit": 1,
+            "totalAttackLimit": 6,
+            "remainingAttacks": 2,
+            "capitalResourcesLooted": 7406
+          },
+          {
             "tag": "#LR9YUCR28",
             "name": "冷风",
             "attacks": 6,
@@ -25435,7 +25617,7 @@
         "compareDate": "2026-12-24",
         "hasRaidData": true,
         "suspectCount": 0,
-        "watchCount": 16,
+        "watchCount": 15,
         "rows": [
           {
             "tag": "#89C22JPR",
@@ -25630,22 +25812,6 @@
             "reason": "基线不足3天，暂观察"
           },
           {
-            "tag": "#R8JUYYJRG",
-            "name": "溯梦",
-            "roleLabel": "长老",
-            "townHallLevel": 9,
-            "donations": 133,
-            "donationsReceived": 51,
-            "raidAttacks": 0,
-            "deltaDonations": 0,
-            "deltaReceived": 0,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "watch",
-            "statusLabel": "待观察",
-            "reason": "基线不足3天，暂观察"
-          },
-          {
             "tag": "#Y80VLR08",
             "name": "mina",
             "roleLabel": "长老",
@@ -25724,22 +25890,6 @@
             "status": "active",
             "statusLabel": "活跃",
             "reason": "近2天收兵 +62"
-          },
-          {
-            "tag": "#R2JU0G20U",
-            "name": "unicorn",
-            "roleLabel": "长老",
-            "townHallLevel": 9,
-            "donations": 0,
-            "donationsReceived": 0,
-            "raidAttacks": 0,
-            "deltaDonations": 0,
-            "deltaReceived": 0,
-            "deltaTrophies": 40,
-            "compareDays": 2,
-            "status": "active",
-            "statusLabel": "活跃",
-            "reason": "近2天杯数 +40"
           },
           {
             "tag": "#RL820J88C",
@@ -25843,10 +25993,10 @@
             "roleLabel": "长老",
             "townHallLevel": 9,
             "donations": 26,
-            "donationsReceived": 56,
+            "donationsReceived": 57,
             "raidAttacks": 0,
             "deltaDonations": 25,
-            "deltaReceived": -79,
+            "deltaReceived": -78,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
@@ -25902,6 +26052,22 @@
             "reason": "近2天收兵 +36"
           },
           {
+            "tag": "#R2JU0G20U",
+            "name": "unicorn",
+            "roleLabel": "长老",
+            "townHallLevel": 9,
+            "donations": 52,
+            "donationsReceived": 0,
+            "raidAttacks": 6,
+            "deltaDonations": 52,
+            "deltaReceived": 0,
+            "deltaTrophies": 40,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "都城突袭已出 6 刀"
+          },
+          {
             "tag": "#GJLLYL0CC",
             "name": "挺蠔的",
             "roleLabel": "长老",
@@ -25938,16 +26104,16 @@
             "name": "卢本伟广场",
             "roleLabel": "长老",
             "townHallLevel": 10,
-            "donations": 91,
-            "donationsReceived": 498,
+            "donations": 92,
+            "donationsReceived": 533,
             "raidAttacks": 0,
-            "deltaDonations": 0,
-            "deltaReceived": 31,
+            "deltaDonations": 1,
+            "deltaReceived": 66,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天收兵 +31"
+            "reason": "近2天捐兵 +1"
           },
           {
             "tag": "#RYC8U8V8L",
@@ -25964,6 +26130,22 @@
             "status": "active",
             "statusLabel": "活跃",
             "reason": "近2天收兵 +17"
+          },
+          {
+            "tag": "#R8JUYYJRG",
+            "name": "溯梦",
+            "roleLabel": "长老",
+            "townHallLevel": 9,
+            "donations": 133,
+            "donationsReceived": 51,
+            "raidAttacks": 0,
+            "deltaDonations": 0,
+            "deltaReceived": 0,
+            "deltaTrophies": 15,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "本季捐兵 133"
           },
           {
             "tag": "#QCQVRQ8GC",
@@ -26002,16 +26184,16 @@
             "name": "摆烂king",
             "roleLabel": "长老",
             "townHallLevel": 11,
-            "donations": 180,
+            "donations": 181,
             "donationsReceived": 269,
             "raidAttacks": 0,
-            "deltaDonations": 47,
+            "deltaDonations": 48,
             "deltaReceived": 67,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +47"
+            "reason": "近2天捐兵 +48"
           },
           {
             "tag": "#R8PPLLJGU",
@@ -26062,22 +26244,6 @@
             "reason": "近2天收兵 +71"
           },
           {
-            "tag": "#R8PUJ0G2Y",
-            "name": "Jimmy",
-            "roleLabel": "长老",
-            "townHallLevel": 10,
-            "donations": 231,
-            "donationsReceived": 162,
-            "raidAttacks": 0,
-            "deltaDonations": 102,
-            "deltaReceived": 56,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "active",
-            "statusLabel": "活跃",
-            "reason": "近2天捐兵 +102"
-          },
-          {
             "tag": "#GUQLVLCGC",
             "name": "天愛",
             "roleLabel": "长老",
@@ -26099,15 +26265,15 @@
             "roleLabel": "长老",
             "townHallLevel": 12,
             "donations": 251,
-            "donationsReceived": 1282,
+            "donationsReceived": 1309,
             "raidAttacks": 0,
             "deltaDonations": 0,
-            "deltaReceived": 27,
+            "deltaReceived": 54,
             "deltaTrophies": 14,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天收兵 +27"
+            "reason": "近2天收兵 +54"
           },
           {
             "tag": "#R9UU8290P",
@@ -26115,15 +26281,31 @@
             "roleLabel": "长老",
             "townHallLevel": 9,
             "donations": 267,
-            "donationsReceived": 582,
+            "donationsReceived": 634,
             "raidAttacks": 6,
             "deltaDonations": 15,
-            "deltaReceived": 0,
+            "deltaReceived": 52,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
             "reason": "都城突袭已出 6 刀"
+          },
+          {
+            "tag": "#R8PUJ0G2Y",
+            "name": "Jimmy",
+            "roleLabel": "长老",
+            "townHallLevel": 10,
+            "donations": 294,
+            "donationsReceived": 164,
+            "raidAttacks": 4,
+            "deltaDonations": 165,
+            "deltaReceived": 58,
+            "deltaTrophies": 0,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "都城突袭已出 4 刀"
           },
           {
             "tag": "#R02CYYRLJ",
@@ -26237,8 +26419,8 @@
       "isWarLogPublic": true,
       "warLeague": "Crystal League II",
       "badgeUrl": "https://api-assets.clashofclans.com/badges/70/ZWfr63LBto_roYMy6uzt4Pk_nz7InOCi8ilH4uHEfvY.png",
-      "totalDonations": 57877,
-      "totalReceived": 57939,
+      "totalDonations": 58007,
+      "totalReceived": 58069,
       "members": [
         {
           "tag": "#8LJ98UGP0",
@@ -26248,10 +26430,10 @@
           "townHallLevel": 17,
           "trophies": 731,
           "clanRank": 2,
-          "donations": 10266,
+          "donations": 10316,
           "donationsReceived": 3389,
-          "ratio": 3.03,
-          "ratioLabel": "3.03"
+          "ratio": 3.04,
+          "ratioLabel": "3.04"
         },
         {
           "tag": "#GPV2V9QUR",
@@ -26274,10 +26456,10 @@
           "townHallLevel": 18,
           "trophies": 566,
           "clanRank": 8,
-          "donations": 6775,
+          "donations": 6825,
           "donationsReceived": 5601,
-          "ratio": 1.21,
-          "ratioLabel": "1.21"
+          "ratio": 1.22,
+          "ratioLabel": "1.22"
         },
         {
           "tag": "#GRJQQGVVC",
@@ -26300,10 +26482,10 @@
           "townHallLevel": 18,
           "trophies": 433,
           "clanRank": 9,
-          "donations": 3498,
+          "donations": 3528,
           "donationsReceived": 2505,
-          "ratio": 1.4,
-          "ratioLabel": "1.40"
+          "ratio": 1.41,
+          "ratioLabel": "1.41"
         },
         {
           "tag": "#P98RG2LG0",
@@ -26327,9 +26509,9 @@
           "trophies": 395,
           "clanRank": 5,
           "donations": 2593,
-          "donationsReceived": 5199,
-          "ratio": 0.5,
-          "ratioLabel": "0.50"
+          "donationsReceived": 5329,
+          "ratio": 0.49,
+          "ratioLabel": "0.49"
         },
         {
           "tag": "#GL2QCGPGJ",
@@ -26701,7 +26883,7 @@
           "role": "admin",
           "roleLabel": "长老",
           "townHallLevel": 12,
-          "trophies": 72,
+          "trophies": 80,
           "clanRank": 41,
           "donations": 69,
           "donationsReceived": 569,
@@ -27446,7 +27628,7 @@
         "compareDate": "2026-12-24",
         "hasRaidData": true,
         "suspectCount": 0,
-        "watchCount": 14,
+        "watchCount": 13,
         "rows": [
           {
             "tag": "#GGG9VYCCR",
@@ -27535,22 +27717,6 @@
             "townHallLevel": 14,
             "donations": 35,
             "donationsReceived": 368,
-            "raidAttacks": 0,
-            "deltaDonations": 0,
-            "deltaReceived": 0,
-            "deltaTrophies": 0,
-            "compareDays": 2,
-            "status": "watch",
-            "statusLabel": "待观察",
-            "reason": "基线不足3天，暂观察"
-          },
-          {
-            "tag": "#R28PPY8P0",
-            "name": "无名小卒",
-            "roleLabel": "长老",
-            "townHallLevel": 12,
-            "donations": 69,
-            "donationsReceived": 569,
             "raidAttacks": 0,
             "deltaDonations": 0,
             "deltaReceived": 0,
@@ -27783,6 +27949,22 @@
             "status": "active",
             "statusLabel": "活跃",
             "reason": "近2天收兵 +83"
+          },
+          {
+            "tag": "#R28PPY8P0",
+            "name": "无名小卒",
+            "roleLabel": "长老",
+            "townHallLevel": 12,
+            "donations": 69,
+            "donationsReceived": 569,
+            "raidAttacks": 0,
+            "deltaDonations": 0,
+            "deltaReceived": 0,
+            "deltaTrophies": 8,
+            "compareDays": 2,
+            "status": "active",
+            "statusLabel": "活跃",
+            "reason": "本季捐兵 69"
           },
           {
             "tag": "#PRUL9R9CP",
@@ -28126,10 +28308,10 @@
             "roleLabel": "长老",
             "townHallLevel": 15,
             "donations": 2593,
-            "donationsReceived": 5199,
+            "donationsReceived": 5329,
             "raidAttacks": 6,
             "deltaDonations": 183,
-            "deltaReceived": 199,
+            "deltaReceived": 329,
             "deltaTrophies": 96,
             "compareDays": 2,
             "status": "active",
@@ -28157,16 +28339,16 @@
             "name": "不知",
             "roleLabel": "长老",
             "townHallLevel": 18,
-            "donations": 3498,
+            "donations": 3528,
             "donationsReceived": 2505,
             "raidAttacks": 0,
-            "deltaDonations": 69,
+            "deltaDonations": 99,
             "deltaReceived": 57,
             "deltaTrophies": 0,
             "compareDays": 2,
             "status": "active",
             "statusLabel": "活跃",
-            "reason": "近2天捐兵 +69"
+            "reason": "近2天捐兵 +99"
           },
           {
             "tag": "#GRJQQGVVC",
@@ -28189,10 +28371,10 @@
             "name": "Sarun Ale Magar",
             "roleLabel": "成员",
             "townHallLevel": 18,
-            "donations": 6775,
+            "donations": 6825,
             "donationsReceived": 5601,
             "raidAttacks": 6,
-            "deltaDonations": 698,
+            "deltaDonations": 748,
             "deltaReceived": 55,
             "deltaTrophies": 19,
             "compareDays": 2,
@@ -28221,10 +28403,10 @@
             "name": "慎重与孤独",
             "roleLabel": "副首领",
             "townHallLevel": 17,
-            "donations": 10266,
+            "donations": 10316,
             "donationsReceived": 3389,
             "raidAttacks": 6,
-            "deltaDonations": 87,
+            "deltaDonations": 137,
             "deltaReceived": 253,
             "deltaTrophies": 34,
             "compareDays": 2,
