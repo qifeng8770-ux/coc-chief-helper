@@ -14,7 +14,7 @@ permissions:
 jobs:
   sync-alliance:
     concurrency:
-      group: 'sync-alliance-live'
+      group: 'sync-main-data'
       cancel-in-progress: false
     runs-on: ubuntu-latest
     outputs:
@@ -47,14 +47,30 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add web/data/alliance-live.json web/data/alliance-history.json web/data/alliance-ai-brief.json
+          SYNC_FILES="web/data/alliance-live.json web/data/alliance-history.json web/data/alliance-ai-brief.json"
+          COMMIT_MSG="chore: sync 13 alliance clans live donations, war, raids & history"
+          git add $SYNC_FILES
           if ! git diff --cached --quiet; then
-            git commit -m "chore: sync 13 alliance clans live donations, war, raids & history"
+            git commit -m "$COMMIT_MSG"
+            LOCAL_COMMIT=$(git rev-parse HEAD)
+            pushed=0
             for i in 1 2 3; do
-              git pull --rebase origin main && git push origin main && break
-              if [ "$i" -eq 3 ]; then exit 1; fi
+              if git pull --rebase origin main && git push origin main; then
+                pushed=1
+                break
+              fi
+              git rebase --abort 2>/dev/null || true
+              git fetch origin main
+              git reset --hard origin/main
+              git checkout "$LOCAL_COMMIT" -- $SYNC_FILES
+              if git diff --cached --quiet; then
+                pushed=1
+                break
+              fi
+              git commit -m "$COMMIT_MSG"
               sleep 3
             done
+            if [ "$pushed" -ne 1 ]; then exit 1; fi
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
