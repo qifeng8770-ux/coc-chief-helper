@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-29T13:14:57.543Z",
-  "model": "gemini-3.8-flash",
+  "updatedAt": "2026-12-29T15:01:05.894Z",
+  "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2026-12-29",
     "raidPhase": "off",
@@ -15,22 +15,6 @@
     "updatedAt": "2026-12-28T17:03:49.575Z"
   },
   "warTips": {
-    "#2J9JYQG8L": {
-      "warStartTime": "20261228T133948.000Z",
-      "preparationStartTime": "20261227T143948.000Z",
-      "opponentName": "CHAMPIONS",
-      "focusTag": "优势平推",
-      "tip": "我方高本战力与六王等级占优，全面进攻务必建立大比分优势。主力号优先锁定对方19本核心阵型，中下位稳扎稳打清边争三星。",
-      "updatedAt": "2026-12-27T14:48:25.828Z"
-    },
-    "#2JLULVYUR": {
-      "warStartTime": "20261228T142216.000Z",
-      "preparationStartTime": "20261227T152216.000Z",
-      "opponentName": "Bohol ||",
-      "focusTag": "优势平推",
-      "tip": "我方本级人数占优但英雄与装备略逊，必须发挥高本数量优势全员打出三星。前排主力优先锁定敌方高防19本，二线队员稳拿低本保底并严禁盲目探路。",
-      "updatedAt": "2026-12-27T16:49:58.181Z"
-    },
     "#9P9LRVY0": {
       "warStartTime": "20261228T220619.000Z",
       "preparationStartTime": "20261227T230619.000Z",
@@ -63,14 +47,6 @@
       "tip": "面对硬仗需稳扎稳打以抢二星为主，高本主力务必精准规划路线死磕敌方核心防空。全体成员严格按序号对位出刀，严禁盲目越级强开导致断刀。",
       "updatedAt": "2026-12-29T11:01:51.900Z"
     },
-    "#2U90Y9R29": {
-      "warStartTime": "20261230T005908.000Z",
-      "preparationStartTime": "20261229T015908.000Z",
-      "opponentName": "华夏觉醒先锋",
-      "focusTag": "优势平推",
-      "tip": "我方高本拥有19本压制优势，全员应力争首轮打满三星建立胜势。请主力提前锁定敌方核心高本，次梯队稳扎稳打确保摧毁率。",
-      "updatedAt": "2026-12-29T02:02:49.788Z"
-    },
     "#2RYPGJ90Y": {
       "warStartTime": "20261230T104022.000Z",
       "preparationStartTime": "20261229T114022.000Z",
@@ -86,6 +62,22 @@
       "focusTag": "精细化对位",
       "tip": "双方大本持平但我方英雄装备稍弱，胜负核心在于同本攻防细节与摧毁率。首刀严禁跨本盲打，优先对位稳保高百分比两星探路，次刀结合阵型破绽集中破阵补星。",
       "updatedAt": "2026-12-29T13:14:57.543Z"
+    },
+    "#2U90Y9R29": {
+      "warStartTime": "20261230T005908.000Z",
+      "preparationStartTime": "20261229T015908.000Z",
+      "opponentName": "华夏觉醒先锋",
+      "focusTag": "优势平推",
+      "tip": "我方高本拥有19本压制优势，全员应力争首轮打满三星建立胜势。请主力提前锁定敌方核心高本，次梯队稳扎稳打确保摧毁率。",
+      "updatedAt": "2026-12-29T02:02:49.788Z"
+    },
+    "#2JYLU0Y2G": {
+      "warStartTime": "20261230T124153.000Z",
+      "preparationStartTime": "20261229T134153.000Z",
+      "opponentName": "FULL POWERRR",
+      "focusTag": "优势平推",
+      "tip": "双方实力接近但对手六王微优，我方应发挥高本战力优势稳扎稳打。前排主力优先清边开路，次轮补星务必留足容错刀数。",
+      "updatedAt": "2026-12-29T15:01:05.894Z"
     }
   }
 }
