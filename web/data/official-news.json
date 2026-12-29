@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28",
+  "updatedAt": "2026-12-29",
   "source": "Supercell 官方博客 + Clash of Clans 官方频道",
   "translated": true,
   "count": 16,
@@ -30,18 +30,27 @@
       "tone": "elixir",
       "publishDate": "2026-12-14",
       "url": "https://www.youtube.com/shorts/3fb-j5DSO7Q"
-    },
-    {
-      "id": "ev_yt_dCxpxx_Yj5M",
-      "title": "如何玩转工坊活动解锁暴雪战斧",
-      "summary": "参与全新工坊活动，赢取专属奖励。",
-      "tag": "限时福利",
-      "tone": "emerald",
-      "publishDate": "2026-12-12",
-      "url": "https://www.youtube.com/shorts/dCxpxx_Yj5M"
     }
   ],
   "items": [
+    {
+      "id": "yt_-1208_o1vks",
+      "titleEn": "Fresh out of the oven. Straight into your Village. 🍪",
+      "titleZh": "Fresh out of the oven. Straight into your Village. 🍪",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方视频",
+      "tone": "sapphire",
+      "publishDate": "2026-12-28",
+      "thumbnail": "./assets/news/yt_-1208_o1vks.jpg",
+      "url": "https://www.youtube.com/shorts/-1208_o1vks",
+      "aiTitleZh": "官方发布村庄烘焙主题趣味短片",
+      "aiBullets": [
+        "官方发布最新趣味短片，内容围绕刚出炉的饼干与村庄元素展开。",
+        "本次为日常趣味宣传内容，暂无具体数值调整或明确活动福利。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2026-12-29T01:09:58.330Z"
+    },
     {
       "id": "yt_yWGNrwiddM8",
       "titleEn": "Be honest, who still does this?",
@@ -165,24 +174,6 @@
         "看官方视频掌握技巧，高效解锁暴雪战斧。"
       ],
       "aiImpactTag": "白嫖福利",
-      "aiUpdatedAt": "2026-12-24T08:16:23.658Z"
-    },
-    {
-      "id": "yt_-GXuAzjICLY",
-      "titleEn": "Dashing through the snow, allegedly. Not a single footprint in sight. Meet the Dark Wood Queen!",
-      "titleZh": "Dashing through the snow, allegedly. Not a single footprint in sight. Meet the Dark Wood Queen!",
-      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
-      "tag": "官方视频",
-      "tone": "sapphire",
-      "publishDate": "2026-12-11",
-      "thumbnail": "./assets/news/yt_-GXuAzjICLY.jpg",
-      "url": "https://www.youtube.com/shorts/-GXuAzjICLY",
-      "aiTitleZh": "暗黑树林女王皮肤曝光",
-      "aiBullets": [
-        "官方公布了全新的暗黑树林女王英雄皮肤短片。",
-        "玩家可前往官方YouTube频道观看完整视频。"
-      ],
-      "aiImpactTag": "官方动态",
       "aiUpdatedAt": "2026-12-24T08:16:23.658Z"
     },
     {
