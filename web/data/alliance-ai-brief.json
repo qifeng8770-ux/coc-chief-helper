@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T02:02:49.788Z",
+  "updatedAt": "2026-12-29T11:01:51.900Z",
   "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2026-12-29",
@@ -15,22 +15,6 @@
     "updatedAt": "2026-12-28T17:03:49.575Z"
   },
   "warTips": {
-    "#20JU2U998": {
-      "warStartTime": "20261228T101045.000Z",
-      "preparationStartTime": "20261227T111045.000Z",
-      "opponentName": "WE ARE VIETNAM",
-      "focusTag": "防反守星",
-      "tip": "敌方英雄与史诗装备练度占优，首轮进攻务必稳扎稳打以求高效拿星。高本主力优先锁定敌方核心阵型，严控失误率并在后半程果断清残。",
-      "updatedAt": "2026-12-27T13:03:34.708Z"
-    },
-    "#2VGYV22V": {
-      "warStartTime": "20261228T101149.000Z",
-      "preparationStartTime": "20261227T111149.000Z",
-      "opponentName": "WeAreFamily",
-      "focusTag": "稳二争三",
-      "tip": "对手六王与史诗装备占优，本场属于硬仗切忌盲目莽三星。首轮高本主攻稳拿敌方前排双星，次轮留主力精准收割残局。",
-      "updatedAt": "2026-12-27T13:03:34.708Z"
-    },
     "#2J9JYQG8L": {
       "warStartTime": "20261228T133948.000Z",
       "preparationStartTime": "20261227T143948.000Z",
@@ -94,6 +78,22 @@
       "focusTag": "优势平推",
       "tip": "我方高本拥有19本压制优势，全员应力争首轮打满三星建立胜势。请主力提前锁定敌方核心高本，次梯队稳扎稳打确保摧毁率。",
       "updatedAt": "2026-12-29T02:02:49.788Z"
+    },
+    "#20JU2U998": {
+      "warStartTime": "20261230T094555.000Z",
+      "preparationStartTime": "20261229T104555.000Z",
+      "opponentName": "RELAX 7D",
+      "focusTag": "拼细节",
+      "tip": "敌方英雄装备与本级均占优势，我方需靠多2座19本的厚度稳扎稳打。前排主力务必细化路线与续航，确保每刀稳定拿星并压缩容错率。",
+      "updatedAt": "2026-12-29T11:01:51.900Z"
+    },
+    "#2VGYV22V": {
+      "warStartTime": "20261230T092642.000Z",
+      "preparationStartTime": "20261229T102642.000Z",
+      "opponentName": "BALANTY STEMPAS",
+      "focusTag": "稳二争三",
+      "tip": "面对硬仗需稳扎稳打以抢二星为主，高本主力务必精准规划路线死磕敌方核心防空。全体成员严格按序号对位出刀，严禁盲目越级强开导致断刀。",
+      "updatedAt": "2026-12-29T11:01:51.900Z"
     }
   }
 }
