@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T16:59:57.471Z",
+  "updatedAt": "2026-12-31T22:51:56.389Z",
   "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2027-01-01",
@@ -15,22 +15,6 @@
     "updatedAt": "2026-12-31T16:59:57.471Z"
   },
   "warTips": {
-    "#2J9JYQG8L": {
-      "warStartTime": "20261230T223850.000Z",
-      "preparationStartTime": "20261229T233850.000Z",
-      "opponentName": "HOUSEofOkalikoa",
-      "focusTag": "优势平推",
-      "tip": "我方高本厚度与史诗装备占优，需发挥火力压制优势。主力前锋优先锁定敌方19本核心阵型，全员稳扎稳打确保摧毁率。",
-      "updatedAt": "2026-12-30T01:17:53.646Z"
-    },
-    "#9P9LRVY0": {
-      "warStartTime": "20261230T221055.000Z",
-      "preparationStartTime": "20261229T231055.000Z",
-      "opponentName": "مهمانسرا",
-      "focusTag": "优势平推",
-      "tip": "我方英雄与史诗装备练度占优，首轮主力直接平推敌方高本。高防区留给高配玩家，次主力确保稳拿前排三星。",
-      "updatedAt": "2026-12-30T01:17:53.646Z"
-    },
     "#2U90Y9R29": {
       "warStartTime": "20270101T065908.000Z",
       "preparationStartTime": "20261231T075908.000Z",
