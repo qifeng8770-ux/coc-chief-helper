@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-31T05:09:30.535Z",
-  "model": "gemini-3.8-flash",
+  "updatedAt": "2026-12-31T09:00:53.013Z",
+  "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2026-12-31",
     "raidPhase": "off",
@@ -78,6 +78,14 @@
       "focusTag": "防反守星",
       "tip": "对手六王与史诗装备占优，前排主力务必稳拿两星并力争高百分比。留足底牌应对敌方反扑，严禁盲目冒进贪三星导致翻车。",
       "updatedAt": "2026-12-29T19:09:32.005Z"
+    },
+    "#2U90Y9R29": {
+      "warStartTime": "20270101T065908.000Z",
+      "preparationStartTime": "20261231T075908.000Z",
+      "opponentName": "same gaming",
+      "focusTag": "稳二争三",
+      "tip": "对方英雄等级占优但无19本，我方需发挥本压优势力争前排全清。高本主力务必稳拿三星，中低本紧盯防守反击控好资源。",
+      "updatedAt": "2026-12-31T09:00:53.013Z"
     }
   }
 }
