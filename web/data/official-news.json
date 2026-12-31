@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30",
+  "updatedAt": "2026-12-31",
   "source": "Supercell 官方博客 + Clash of Clans 官方频道",
   "translated": true,
   "count": 16,
@@ -21,18 +21,45 @@
       "tone": "elixir",
       "publishDate": "2026-12-23",
       "url": "https://www.youtube.com/shorts/TI4zruD-tjI"
-    },
-    {
-      "id": "ev_yt_3fb-j5DSO7Q",
-      "title": "官方发布趣味短片，快藏好雪地飞斧",
-      "summary": "官方油管频道更新趣味短视频内容。",
-      "tag": "限时活动",
-      "tone": "elixir",
-      "publishDate": "2026-12-14",
-      "url": "https://www.youtube.com/shorts/3fb-j5DSO7Q"
     }
   ],
   "items": [
+    {
+      "id": "25xw7AZ5kJ4ltxDrhGGkVh",
+      "titleEn": "An update on monthly Hero Skins",
+      "titleZh": "An update on monthly Hero Skins",
+      "summaryZh": "Hey Chief! If you’re looking for new Royal Champion or Grand Warden Skins this January, you haven’t missed anything. Neither Hero is getting a new Skin this month. From now on, som",
+      "tag": "版本更新",
+      "tone": "gold",
+      "publishDate": "2026-12-30",
+      "thumbnail": "./assets/news/25xw7AZ5kJ4ltxDrhGGkVh.png",
+      "url": "https://supercell.com/en/games/clashofclans/blog/news/an-update-on-monthly-hero-skins",
+      "aiTitleZh": "官方调整每月英雄皮肤推出频率",
+      "aiBullets": [
+        "一月没有全新飞盾战神和大守护者皮肤，首领们没有错过任何内容。",
+        "官方对每月的英雄皮肤更新节奏进行了调整，后续不再保持每月固定上架。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2026-12-31T00:41:16.618Z"
+    },
+    {
+      "id": "yt_eWWwTBTCows",
+      "titleEn": "A Year of Clash: 2026 Recap",
+      "titleZh": "A Year of Clash: 2026 Recap",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方视频",
+      "tone": "sapphire",
+      "publishDate": "2026-12-30",
+      "thumbnail": "./assets/news/yt_eWWwTBTCows.jpg",
+      "url": "https://www.youtube.com/watch?v=eWWwTBTCows",
+      "aiTitleZh": "部落冲突2026年度回顾视频发布",
+      "aiBullets": [
+        "官方发布2026年度游戏回顾视频，带玩家重温这一年的版本变迁与高光时刻。",
+        "点击原文链接即可前往YouTube观看官方原视频。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2026-12-31T00:41:16.618Z"
+    },
     {
       "id": "yt_-1208_o1vks",
       "titleEn": "Fresh out of the oven. Straight into your Village. 🍪",
@@ -159,24 +186,6 @@
       "aiUpdatedAt": "2026-12-24T08:13:32.045Z"
     },
     {
-      "id": "yt_dCxpxx_Yj5M",
-      "titleEn": "Here's how to make the most of the Craft Event and unlock the Blizzard Axe! 🥶",
-      "titleZh": "以下是如何充分利用工坊锻造活动并解锁暴雪战斧！ 🥶",
-      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
-      "tag": "官方活动",
-      "tone": "elixir",
-      "publishDate": "2026-12-12",
-      "thumbnail": "./assets/news/yt_dCxpxx_Yj5M.jpg",
-      "url": "https://www.youtube.com/shorts/dCxpxx_Yj5M",
-      "aiTitleZh": "如何玩转工坊活动解锁暴雪战斧",
-      "aiBullets": [
-        "参与全新工坊活动，赢取专属奖励。",
-        "看官方视频掌握技巧，高效解锁暴雪战斧。"
-      ],
-      "aiImpactTag": "白嫖福利",
-      "aiUpdatedAt": "2026-12-24T08:16:23.658Z"
-    },
-    {
       "id": "5adz7nRLbdtVgBku5Bqjo",
       "titleEn": "Fire Up The Forge: It’s Time For The Craft Event!",
       "titleZh": "点燃锻造炉：工坊锻造活动时间到了！",
@@ -300,24 +309,6 @@
         "全新魔法零食即将加入游戏，具体获取方式与效果等待后续揭晓。"
       ],
       "aiImpactTag": "版本前瞻",
-      "aiUpdatedAt": "2026-12-25T00:43:24.156Z"
-    },
-    {
-      "id": "5kfp7hN37lA1yXgyVuIBfK",
-      "titleEn": "Troop Spotlight: Super Yeti",
-      "titleZh": "部队聚焦：超级雪人",
-      "summaryZh": "超级雪人值班，冰块必须流动。戴上你的手套，酋长。我们有冰块可供收集，还有敌方村庄可供重新排列。超级雪人部队聚光灯活动没有举办",
-      "tag": "官方公告",
-      "tone": "sapphire",
-      "publishDate": "2026-11-10",
-      "thumbnail": "./assets/news/5kfp7hN37lA1yXgyVuIBfK.png",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/troop-spotlight-super-yeti",
-      "aiTitleZh": "超级雪人部队聚焦活动来袭",
-      "aiBullets": [
-        "超级雪人部队聚焦活动现已开启，快上线体验。",
-        "参与活动挑战敌方村庄，收集专属冰块奖励。"
-      ],
-      "aiImpactTag": "官方动态",
       "aiUpdatedAt": "2026-12-25T00:43:24.156Z"
     }
   ]

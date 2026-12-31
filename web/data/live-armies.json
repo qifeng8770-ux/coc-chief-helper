@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30",
+  "updatedAt": "2026-12-31",
   "source": "War Report 全服大数据榜 + iTzu / Judo Sloth / Blueprint CoC 实测配兵",
   "count": 36,
   "items": [
@@ -8,8 +8,8 @@
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
-      "title": "TH19 全服热门 · 皮卡泰坦小队流（49.0%登场 · 均2.70★）",
-      "summary": "War Report 全服实战大数据（715场样本 · 登场率49.0% · 均2.70★ · 摧毁97.0%），一键导入完整兵种、法术、英雄与援军。 援军建议：火箭气球×1、遗迹女巫×2 / 狂暴法术×1、根蔓覆地法术×1。",
+      "title": "TH19 全服热门 · 皮卡泰坦小队流（39.0%登场 · 均2.69★）",
+      "summary": "War Report 全服实战大数据（560场样本 · 登场率39.0% · 均2.69★ · 摧毁96.5%），一键导入完整兵种、法术、英雄与援军。 援军建议：火箭气球×1、遗迹女巫×2 / 狂暴法术×1、根蔓覆地法术×1。",
       "ccNote": "援军建议：火箭气球×1、遗迹女巫×2 / 狂暴法术×1、根蔓覆地法术×1",
       "housingSpace": 352,
       "spellSpace": 11,
@@ -214,30 +214,30 @@
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-30",
+      "publishDate": "2026-12-31",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
-        "useCount": 715,
-        "percentage": 49,
-        "averageStars": 2.7,
-        "averageDestruction": 96.99
+        "useCount": 560,
+        "percentage": 39,
+        "averageStars": 2.69,
+        "averageDestruction": 96.55
       }
     },
     {
-      "id": "live_army_wr_8af7a26908",
+      "id": "live_army_wr_026c12ad90",
       "townHall": 19,
       "style": "air",
       "difficulty": "进阶",
-      "title": "TH19 全服热门 · 气球小队流（36.0%登场 · 均2.78★）",
-      "summary": "War Report 全服实战大数据（562场样本 · 登场率36.0% · 均2.78★ · 摧毁98.3%），一键导入完整兵种、法术、英雄与援军。 援军建议：气球兵×1、地狱飞龙×1、寒冰猎犬×1 / 急速法术×3、毒药法术×1。",
-      "ccNote": "援军建议：气球兵×1、地狱飞龙×1、寒冰猎犬×1 / 急速法术×3、毒药法术×1",
+      "title": "TH19 全服热门 · 气球小队流（37.5%登场 · 均2.80★）",
+      "summary": "War Report 全服实战大数据（590场样本 · 登场率37.5% · 均2.80★ · 摧毁98.2%），一键导入完整兵种、法术、英雄与援军。 援军建议：气球兵×1、地狱飞龙×1、寒冰猎犬×1 / 地震法术×1、毒药法术×1、根蔓覆地法术×1。",
+      "ccNote": "援军建议：气球兵×1、地狱飞龙×1、寒冰猎犬×1 / 地震法术×1、毒药法术×1、根蔓覆地法术×1",
       "housingSpace": 352,
       "spellSpace": 11,
       "requiredEquipments": [
-        "action_figure",
-        "dark_crown",
-        "rocket_backpack"
+        "stick_horse",
+        "rocket_spear",
+        "dark_crown"
       ],
       "requiredConditions": [
         "super_troop"
@@ -246,7 +246,7 @@
       "troops": [
         {
           "name": "气球小队",
-          "count": 16,
+          "count": 15,
           "icon": "./assets/units/u_199.png"
         },
         {
@@ -260,36 +260,56 @@
           "icon": "./assets/units/u_76.png"
         },
         {
-          "name": "亡灵",
-          "count": 4,
-          "icon": "./assets/units/u_10.png"
+          "name": "飞龙宝宝",
+          "count": 1,
+          "icon": "./assets/units/u_23.png"
+        },
+        {
+          "name": "瓦基丽武神",
+          "count": 1,
+          "icon": "./assets/units/u_12.png"
         },
         {
           "name": "弓箭手",
-          "count": 3,
+          "count": 4,
           "icon": "./assets/units/u_1.png"
+        },
+        {
+          "name": "野蛮人",
+          "count": 2,
+          "icon": "./assets/units/u_0.png"
+        },
+        {
+          "name": "亡灵",
+          "count": 1,
+          "icon": "./assets/units/u_10.png"
+        },
+        {
+          "name": "哥布林",
+          "count": 1,
+          "icon": "./assets/units/u_2.png"
         }
       ],
       "spells": [
         {
-          "name": "地震法术",
+          "name": "隐身法术",
           "count": 4,
-          "icon": "./assets/units/s_10.png"
-        },
-        {
-          "name": "冰冻法术",
-          "count": 3,
-          "icon": "./assets/units/s_5.png"
+          "icon": "./assets/units/s_35.png"
         },
         {
           "name": "图腾法术",
-          "count": 2,
+          "count": 3,
           "icon": "./assets/units/s_120.png"
         },
         {
-          "name": "根蔓覆地法术",
-          "count": 1,
-          "icon": "./assets/units/s_70.png"
+          "name": "冰冻法术",
+          "count": 2,
+          "icon": "./assets/units/s_5.png"
+        },
+        {
+          "name": "急速法术",
+          "count": 2,
+          "icon": "./assets/units/s_11.png"
         }
       ],
       "ccTroops": [
@@ -311,39 +331,44 @@
       ],
       "ccSpells": [
         {
-          "name": "急速法术",
-          "count": 3,
-          "icon": "./assets/units/s_11.png"
+          "name": "地震法术",
+          "count": 1,
+          "icon": "./assets/units/s_10.png"
         },
         {
           "name": "毒药法术",
           "count": 1,
           "icon": "./assets/units/s_9.png"
+        },
+        {
+          "name": "根蔓覆地法术",
+          "count": 1,
+          "icon": "./assets/units/s_70.png"
         }
       ],
       "siegeMachine": "天空战车",
       "heroLoadout": [
         {
-          "heroId": 1,
-          "heroName": "女王",
-          "heroFullName": "弓箭女皇",
-          "heroIcon": "./assets/heroes/h_1.png",
+          "heroId": 0,
+          "heroName": "蛮王",
+          "heroFullName": "野蛮人之王",
+          "heroIcon": "./assets/heroes/h_0.png",
           "mode": "",
-          "petId": 9,
-          "petName": "冰牙",
-          "petIcon": "./assets/pets/p_9.png",
+          "petId": 11,
+          "petName": "愤怒水母",
+          "petIcon": "./assets/pets/p_11.png",
           "equipments": [
             {
-              "id": 48,
-              "key": "action_figure",
-              "name": "动作人偶",
-              "icon": "./assets/equipment/e_48.png"
+              "id": 51,
+              "key": "stick_horse",
+              "name": "木马",
+              "icon": "./assets/equipment/e_51.png"
             },
             {
-              "id": 17,
+              "id": 63,
               "key": "",
-              "name": "巨箭",
-              "icon": "./assets/equipment/e_17.png"
+              "name": "暴风雪战斧",
+              "icon": "./assets/equipment/e_63.png"
             }
           ]
         },
@@ -372,6 +397,30 @@
           ]
         },
         {
+          "heroId": 4,
+          "heroName": "闰土",
+          "heroFullName": "飞盾战神",
+          "heroIcon": "./assets/heroes/h_4.png",
+          "mode": "",
+          "petId": 4,
+          "petName": "凤凰",
+          "petIcon": "./assets/pets/p_4.png",
+          "equipments": [
+            {
+              "id": 6,
+              "key": "",
+              "name": "追踪飞盾",
+              "icon": "./assets/equipment/e_6.png"
+            },
+            {
+              "id": 13,
+              "key": "rocket_spear",
+              "name": "火箭长矛",
+              "icon": "./assets/equipment/e_13.png"
+            }
+          ]
+        },
+        {
           "heroId": 6,
           "heroName": "亡灵王",
           "heroFullName": "亡灵王子",
@@ -394,45 +443,21 @@
               "icon": "./assets/equipment/e_43.png"
             }
           ]
-        },
-        {
-          "heroId": 7,
-          "heroName": "龙爵",
-          "heroFullName": "飞龙公爵",
-          "heroIcon": "./assets/heroes/h_7.png",
-          "mode": "",
-          "petId": 4,
-          "petName": "凤凰",
-          "petIcon": "./assets/pets/p_4.png",
-          "equipments": [
-            {
-              "id": 53,
-              "key": "rocket_backpack",
-              "name": "火箭背包",
-              "icon": "./assets/equipment/e_53.png"
-            },
-            {
-              "id": 59,
-              "key": "",
-              "name": "雷电獠牙",
-              "icon": "./assets/equipment/e_59.png"
-            }
-          ]
         }
       ],
-      "heroesHint": "女王(动作人偶+巨箭) · 咏王(永恒书卷+生命宝石) · 亡灵王(暗黑皇冠+暗黑宝珠) · 龙爵(火箭背包+雷电獠牙)",
-      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h1p9e48_17-2m1p16e4_5-6p17e35_43-7p4e53_59i1x5-1x63-1x76d3x11-1x9u1x76-16x199-3x63-1x188-4x10-3x1s4x10-3x5-2x120-1x70",
+      "heroesHint": "蛮王(木马+暴风雪战斧) · 咏王(永恒书卷+生命宝石) · 闰土(追踪飞盾+火箭长矛) · 亡灵王(暗黑皇冠+暗黑宝珠)",
+      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p11e51_63-2m1p16e4_5-4p4e6_13-6p17e35_43i1x5-1x63-1x76d1x10-1x9-1x70u4x1-1x23-1x12-15x199-1x188-3x63-1x76-2x0-1x2-1x10s4x35-3x120-2x5-2x11",
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-30",
+      "publishDate": "2026-12-31",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
-        "useCount": 562,
-        "percentage": 36,
-        "averageStars": 2.78,
-        "averageDestruction": 98.31
+        "useCount": 590,
+        "percentage": 37.5,
+        "averageStars": 2.8,
+        "averageDestruction": 98.23
       }
     },
     {
@@ -440,9 +465,9 @@
       "townHall": 19,
       "style": "air",
       "difficulty": "进阶",
-      "title": "TH19 全服热门 · 火箭气球流（4.0%登场 · 均2.67★）",
-      "summary": "War Report 全服实战大数据（61场样本 · 登场率4.0% · 均2.67★ · 摧毁98.0%），一键导入完整兵种、法术、英雄与援军。 援军建议：烈焰战车×1、隐秘哥布林×2、雪怪×3 / 召回法术×1、图腾法术×1、冰冻法术×1。",
-      "ccNote": "援军建议：烈焰战车×1、隐秘哥布林×2、雪怪×3 / 召回法术×1、图腾法术×1、冰冻法术×1",
+      "title": "TH19 全服热门 · 火箭气球流（7.0%登场 · 均2.73★）",
+      "summary": "War Report 全服实战大数据（103场样本 · 登场率7.0% · 均2.73★ · 摧毁98.4%），一键导入完整兵种、法术、英雄与援军。 援军建议：烈焰战车×1、隐秘哥布林×2、雪怪×3 / 冰冻法术×1、召回法术×1、图腾法术×1。",
+      "ccNote": "援军建议：烈焰战车×1、隐秘哥布林×2、雪怪×3 / 冰冻法术×1、召回法术×1、图腾法术×1",
       "housingSpace": 352,
       "spellSpace": 11,
       "requiredEquipments": [
@@ -483,14 +508,14 @@
           "icon": "./assets/units/u_123.png"
         },
         {
-          "name": "蛮弓小队",
-          "count": 2,
-          "icon": "./assets/units/u_195.png"
-        },
-        {
           "name": "冰人",
           "count": 2,
           "icon": "./assets/units/u_58.png"
+        },
+        {
+          "name": "蛮弓小队",
+          "count": 2,
+          "icon": "./assets/units/u_195.png"
         },
         {
           "name": "雪怪",
@@ -564,6 +589,11 @@
       ],
       "ccSpells": [
         {
+          "name": "冰冻法术",
+          "count": 1,
+          "icon": "./assets/units/s_5.png"
+        },
+        {
           "name": "召回法术",
           "count": 1,
           "icon": "./assets/units/s_53.png"
@@ -572,11 +602,6 @@
           "name": "图腾法术",
           "count": 1,
           "icon": "./assets/units/s_120.png"
-        },
-        {
-          "name": "冰冻法术",
-          "count": 1,
-          "icon": "./assets/units/s_5.png"
         }
       ],
       "siegeMachine": "烈焰战车",
@@ -679,35 +704,35 @@
         }
       ],
       "heroesHint": "蛮王(暴风雪战斧+木马) · 女王(巨箭+动作人偶) · 咏王(火球+狂暴宝石) · 龙爵(复仇牌组+火箭背包)",
-      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e63_51-1p9e17_48-2p17e22_24-7p4e60_53i1x91-2x55-3x53d1x53-1x120-1x5u5x7-2x150-9x57-1x2-4x4-5x1-2x82-2x195-2x58-1x53-3x84-2x123-1x10s3x35-5x10-1x98-1x9",
+      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e63_51-1p9e17_48-2p17e22_24-7p4e60_53i1x91-2x55-3x53d1x5-1x53-1x120u1x53-9x57-5x7-2x150-5x1-3x84-2x82-2x58-2x123-2x195-1x10-4x4-1x2s3x35-5x10-1x9-1x98",
       "videoUrl": "https://www.youtube.com/watch?v=mPpYsKRzVwY",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-30",
+      "publishDate": "2026-12-31",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
-        "useCount": 61,
-        "percentage": 4,
-        "averageStars": 2.67,
-        "averageDestruction": 97.95
+        "useCount": 103,
+        "percentage": 7,
+        "averageStars": 2.73,
+        "averageDestruction": 98.41
       }
     },
     {
-      "id": "live_army_wr_d300a41c58",
+      "id": "live_army_wr_7a94758597",
       "townHall": 19,
-      "style": "ground",
+      "style": "hybrid",
       "difficulty": "进阶",
-      "title": "TH19 全服热门 · 投矛手流（3.0%登场 · 均2.72★）",
-      "summary": "War Report 全服实战大数据（46场样本 · 登场率3.0% · 均2.72★ · 摧毁96.7%），一键导入完整兵种、法术、英雄与援军。 援军建议：冰人×4 / 复活法术×2。",
-      "ccNote": "援军建议：冰人×4 / 复活法术×2",
+      "title": "TH19 全服热门 · 投矛手流（3.5%登场 · 均2.65★）",
+      "summary": "War Report 全服实战大数据（52场样本 · 登场率3.5% · 均2.65★ · 摧毁96.8%），一键导入完整兵种、法术、英雄与援军。 援军建议：气球兵×1、超级武神×1、超级雪怪×1 / 根蔓覆地法术×1、复活法术×1。",
+      "ccNote": "援军建议：气球兵×1、超级武神×1、超级雪怪×1 / 根蔓覆地法术×1、复活法术×1",
       "housingSpace": 352,
       "spellSpace": 11,
       "requiredEquipments": [
-        "stick_horse",
-        "magic_mirror",
+        "spiky_ball",
+        "snake_bracelet",
         "action_figure",
-        "revenge_deck"
+        "rocket_backpack"
       ],
       "requiredConditions": [
         "super_troop"
@@ -716,7 +741,7 @@
       "troops": [
         {
           "name": "投矛手",
-          "count": 8,
+          "count": 9,
           "icon": "./assets/units/u_132.png"
         },
         {
@@ -725,19 +750,24 @@
           "icon": "./assets/units/u_109.png"
         },
         {
-          "name": "天使小队",
-          "count": 1,
-          "icon": "./assets/units/u_203.png"
+          "name": "天使",
+          "count": 5,
+          "icon": "./assets/units/u_7.png"
+        },
+        {
+          "name": "超级炸弹人",
+          "count": 2,
+          "icon": "./assets/units/u_28.png"
         },
         {
           "name": "冰人",
-          "count": 2,
+          "count": 1,
           "icon": "./assets/units/u_58.png"
         },
         {
-          "name": "熔炉",
-          "count": 1,
-          "icon": "./assets/units/u_150.png"
+          "name": "隐秘哥布林",
+          "count": 4,
+          "icon": "./assets/units/u_55.png"
         },
         {
           "name": "气球兵",
@@ -745,36 +775,31 @@
           "icon": "./assets/units/u_5.png"
         },
         {
-          "name": "炸弹小队",
+          "name": "猎头英雄",
           "count": 1,
-          "icon": "./assets/units/u_197.png"
-        },
-        {
-          "name": "超级炸弹人",
-          "count": 1,
-          "icon": "./assets/units/u_28.png"
+          "icon": "./assets/units/u_82.png"
         },
         {
           "name": "弓箭手",
-          "count": 2,
+          "count": 1,
           "icon": "./assets/units/u_1.png"
         }
       ],
       "spells": [
+        {
+          "name": "地震法术",
+          "count": 3,
+          "icon": "./assets/units/s_10.png"
+        },
         {
           "name": "图腾法术",
           "count": 3,
           "icon": "./assets/units/s_120.png"
         },
         {
-          "name": "隐身法术",
-          "count": 3,
-          "icon": "./assets/units/s_35.png"
-        },
-        {
-          "name": "冰块法术",
+          "name": "冰冻法术",
           "count": 2,
-          "icon": "./assets/units/s_109.png"
+          "icon": "./assets/units/s_5.png"
         },
         {
           "name": "毒药法术",
@@ -787,22 +812,288 @@
           "icon": "./assets/units/s_17.png"
         },
         {
-          "name": "冰冻法术",
+          "name": "隐身法术",
           "count": 1,
-          "icon": "./assets/units/s_5.png"
+          "icon": "./assets/units/s_35.png"
         }
       ],
       "ccTroops": [
         {
+          "name": "气球兵",
+          "count": 1,
+          "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "超级武神",
+          "count": 1,
+          "icon": "./assets/units/u_64.png"
+        },
+        {
+          "name": "超级雪怪",
+          "count": 1,
+          "icon": "./assets/units/u_147.png"
+        }
+      ],
+      "ccSpells": [
+        {
+          "name": "根蔓覆地法术",
+          "count": 1,
+          "icon": "./assets/units/s_70.png"
+        },
+        {
+          "name": "复活法术",
+          "count": 1,
+          "icon": "./assets/units/s_98.png"
+        }
+      ],
+      "siegeMachine": "攻城滚木车",
+      "heroLoadout": [
+        {
+          "heroId": 0,
+          "heroName": "蛮王",
+          "heroFullName": "野蛮人之王",
+          "heroIcon": "./assets/heroes/h_0.png",
+          "mode": "",
+          "petId": 10,
+          "petName": "灵狐",
+          "petIcon": "./assets/pets/p_10.png",
+          "equipments": [
+            {
+              "id": 14,
+              "key": "spiky_ball",
+              "name": "尖刺足球",
+              "icon": "./assets/equipment/e_14.png"
+            },
+            {
+              "id": 32,
+              "key": "snake_bracelet",
+              "name": "蛇形手环",
+              "icon": "./assets/equipment/e_32.png"
+            }
+          ]
+        },
+        {
+          "heroId": 1,
+          "heroName": "女王",
+          "heroFullName": "弓箭女皇",
+          "heroIcon": "./assets/heroes/h_1.png",
+          "mode": "",
+          "petId": 3,
+          "petName": "独角",
+          "petIcon": "./assets/pets/p_3.png",
+          "equipments": [
+            {
+              "id": 48,
+              "key": "action_figure",
+              "name": "动作人偶",
+              "icon": "./assets/equipment/e_48.png"
+            },
+            {
+              "id": 17,
+              "key": "",
+              "name": "巨箭",
+              "icon": "./assets/equipment/e_17.png"
+            }
+          ]
+        },
+        {
+          "heroId": 2,
+          "heroName": "咏王",
+          "heroFullName": "大守护者",
+          "heroIcon": "./assets/heroes/h_2.png",
+          "mode": "",
+          "petId": 16,
+          "petName": "喷嚏精",
+          "petIcon": "./assets/pets/p_16.png",
+          "equipments": [
+            {
+              "id": 24,
+              "key": "",
+              "name": "狂暴宝石",
+              "icon": "./assets/equipment/e_24.png"
+            },
+            {
+              "id": 5,
+              "key": "",
+              "name": "生命宝石",
+              "icon": "./assets/equipment/e_5.png"
+            }
+          ]
+        },
+        {
+          "heroId": 7,
+          "heroName": "龙爵",
+          "heroFullName": "飞龙公爵",
+          "heroIcon": "./assets/heroes/h_7.png",
+          "mode": "",
+          "petId": 4,
+          "petName": "凤凰",
+          "petIcon": "./assets/pets/p_4.png",
+          "equipments": [
+            {
+              "id": 52,
+              "key": "",
+              "name": "火焰之心",
+              "icon": "./assets/equipment/e_52.png"
+            },
+            {
+              "id": 53,
+              "key": "rocket_backpack",
+              "name": "火箭背包",
+              "icon": "./assets/equipment/e_53.png"
+            }
+          ]
+        }
+      ],
+      "heroesHint": "蛮王(尖刺足球+蛇形手环) · 女王(动作人偶+巨箭) · 咏王(狂暴宝石+生命宝石) · 龙爵(火焰之心+火箭背包)",
+      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e14_32-1p3e48_17-2p16e24_5-7p4e52_53i1x5-1x64-1x147d1x70-1x98u9x132-5x7-1x58-3x109-2x5-4x55-2x28-1x87-1x1-1x82s3x10-2x5-3x120-1x9-1x17-1x35",
+      "videoUrl": "",
+      "creator": "War Report 大数据榜",
+      "author": "War Report 大数据榜",
+      "publishDate": "2026-12-31",
+      "source": "live",
+      "sourceUrl": "https://warreport.app",
+      "stats": {
+        "useCount": 52,
+        "percentage": 3.5,
+        "averageStars": 2.65,
+        "averageDestruction": 96.79
+      }
+    },
+    {
+      "id": "live_army_wr_245b055d0d",
+      "townHall": 19,
+      "style": "ground",
+      "difficulty": "进阶",
+      "title": "TH19 全服热门 · 蛮弓小队流（3.0%登场 · 均2.83★）",
+      "summary": "War Report 全服实战大数据（46场样本 · 登场率3.0% · 均2.83★ · 摧毁98.4%），一键导入完整兵种、法术、英雄与援军。 援军建议：部队发射器×1、气球兵×3、冰人×3 / 毒药法术×1、骷髅法术×1、复活法术×1。",
+      "ccNote": "援军建议：部队发射器×1、气球兵×3、冰人×3 / 毒药法术×1、骷髅法术×1、复活法术×1",
+      "housingSpace": 352,
+      "spellSpace": 11,
+      "requiredEquipments": [
+        "action_figure",
+        "heroic_torch",
+        "revenge_deck"
+      ],
+      "requiredConditions": [
+        "super_troop"
+      ],
+      "alternativeTip": "数据来源 War Report（warreport.app）每日传奇杯/全服高分段实测统计，点击下方按钮即可直达游戏导入完整配兵与援军。",
+      "troops": [
+        {
+          "name": "蛮弓小队",
+          "count": 6,
+          "icon": "./assets/units/u_195.png"
+        },
+        {
+          "name": "皮卡泰坦小队",
+          "count": 2,
+          "icon": "./assets/units/u_204.png"
+        },
+        {
+          "name": "天使小队",
+          "count": 1,
+          "icon": "./assets/units/u_203.png"
+        },
+        {
           "name": "冰人",
-          "count": 4,
+          "count": 2,
+          "icon": "./assets/units/u_58.png"
+        },
+        {
+          "name": "超级炸弹人",
+          "count": 2,
+          "icon": "./assets/units/u_28.png"
+        },
+        {
+          "name": "气球兵",
+          "count": 3,
+          "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "飞龙宝宝",
+          "count": 1,
+          "icon": "./assets/units/u_23.png"
+        },
+        {
+          "name": "瓦基丽武神",
+          "count": 1,
+          "icon": "./assets/units/u_12.png"
+        },
+        {
+          "name": "炸弹小队",
+          "count": 1,
+          "icon": "./assets/units/u_197.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 7,
+          "icon": "./assets/units/u_1.png"
+        },
+        {
+          "name": "猎头英雄",
+          "count": 1,
+          "icon": "./assets/units/u_82.png"
+        },
+        {
+          "name": "法师",
+          "count": 1,
+          "icon": "./assets/units/u_6.png"
+        }
+      ],
+      "spells": [
+        {
+          "name": "狂暴法术",
+          "count": 2,
+          "icon": "./assets/units/s_2.png"
+        },
+        {
+          "name": "隐身法术",
+          "count": 3,
+          "icon": "./assets/units/s_35.png"
+        },
+        {
+          "name": "冰冻法术",
+          "count": 2,
+          "icon": "./assets/units/s_5.png"
+        },
+        {
+          "name": "召回法术",
+          "count": 1,
+          "icon": "./assets/units/s_53.png"
+        }
+      ],
+      "ccTroops": [
+        {
+          "name": "部队发射器",
+          "count": 1,
+          "icon": "./assets/units/u_135.png"
+        },
+        {
+          "name": "气球兵",
+          "count": 3,
+          "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "冰人",
+          "count": 3,
           "icon": "./assets/units/u_58.png"
         }
       ],
       "ccSpells": [
         {
+          "name": "毒药法术",
+          "count": 1,
+          "icon": "./assets/units/s_9.png"
+        },
+        {
+          "name": "骷髅法术",
+          "count": 1,
+          "icon": "./assets/units/s_17.png"
+        },
+        {
           "name": "复活法术",
-          "count": 2,
+          "count": 1,
           "icon": "./assets/units/s_98.png"
         }
       ],
@@ -814,21 +1105,21 @@
           "heroFullName": "野蛮人之王",
           "heroIcon": "./assets/heroes/h_0.png",
           "mode": "",
-          "petId": 11,
-          "petName": "愤怒水母",
-          "petIcon": "./assets/pets/p_11.png",
+          "petId": 9,
+          "petName": "冰牙",
+          "petIcon": "./assets/pets/p_9.png",
           "equipments": [
-            {
-              "id": 51,
-              "key": "stick_horse",
-              "name": "木马",
-              "icon": "./assets/equipment/e_51.png"
-            },
             {
               "id": 63,
               "key": "",
               "name": "暴风雪战斧",
               "icon": "./assets/equipment/e_63.png"
+            },
+            {
+              "id": 8,
+              "key": "",
+              "name": "地震靴",
+              "icon": "./assets/equipment/e_8.png"
             }
           ]
         },
@@ -838,15 +1129,15 @@
           "heroFullName": "弓箭女皇",
           "heroIcon": "./assets/heroes/h_1.png",
           "mode": "",
-          "petId": 9,
-          "petName": "冰牙",
-          "petIcon": "./assets/pets/p_9.png",
+          "petId": 11,
+          "petName": "愤怒水母",
+          "petIcon": "./assets/pets/p_11.png",
           "equipments": [
             {
-              "id": 39,
-              "key": "magic_mirror",
-              "name": "魔镜",
-              "icon": "./assets/equipment/e_39.png"
+              "id": 16,
+              "key": "",
+              "name": "巨石箭",
+              "icon": "./assets/equipment/e_16.png"
             },
             {
               "id": 48,
@@ -862,21 +1153,21 @@
           "heroFullName": "大守护者",
           "heroIcon": "./assets/heroes/h_2.png",
           "mode": "",
-          "petId": 16,
-          "petName": "喷嚏精",
-          "petIcon": "./assets/pets/p_16.png",
+          "petId": 8,
+          "petName": "地兽",
+          "petIcon": "./assets/pets/p_8.png",
           "equipments": [
             {
-              "id": 5,
+              "id": 4,
               "key": "",
-              "name": "生命宝石",
-              "icon": "./assets/equipment/e_5.png"
+              "name": "永恒书卷",
+              "icon": "./assets/equipment/e_4.png"
             },
             {
-              "id": 24,
-              "key": "",
-              "name": "狂暴宝石",
-              "icon": "./assets/equipment/e_24.png"
+              "id": 19,
+              "key": "heroic_torch",
+              "name": "英雄火炬",
+              "icon": "./assets/equipment/e_19.png"
             }
           ]
         },
@@ -905,28 +1196,242 @@
           ]
         }
       ],
-      "heroesHint": "蛮王(木马+暴风雪战斧) · 女王(魔镜+动作人偶) · 咏王(生命宝石+狂暴宝石) · 龙爵(雷电獠牙+复仇牌组)",
-      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p11e51_63-1p9e39_48-2p16e5_24-7p4e59_60i4x58d2x98u8x132-1x203-2x5-3x109-1x197-2x58-1x135-1x150-1x28-2x1s2x109-1x9-3x120-1x17-3x35-1x5",
+      "heroesHint": "蛮王(暴风雪战斧+地震靴) · 女王(巨石箭+动作人偶) · 咏王(永恒书卷+英雄火炬) · 龙爵(雷电獠牙+复仇牌组)",
+      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p9e63_8-1p11e16_48-2p8e4_19-7p4e59_60i1x135-3x5-3x58d1x9-1x17-1x98u1x203-2x28-1x23-3x5-7x1-1x12-2x58-2x204-1x197-6x195-1x6-1x82s3x35-2x5-1x53-2x2",
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-30",
+      "publishDate": "2026-12-31",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
         "useCount": 46,
         "percentage": 3,
-        "averageStars": 2.72,
-        "averageDestruction": 96.67
+        "averageStars": 2.83,
+        "averageDestruction": 98.37
       }
     },
     {
-      "id": "live_army_wr_57e69dd007",
+      "id": "live_army_wr_35d1f64f46",
+      "townHall": 19,
+      "style": "ground",
+      "difficulty": "进阶",
+      "title": "TH19 全服热门 · 野猪小队流（2.0%登场 · 均2.84★）",
+      "summary": "War Report 全服实战大数据（32场样本 · 登场率2.0% · 均2.84★ · 摧毁98.1%），一键导入完整兵种、法术、英雄与援军。 援军建议：法师×1、德鲁伊×2、超级矿工×1 / 根蔓覆地法术×1、治疗法术×1。",
+      "ccNote": "援军建议：法师×1、德鲁伊×2、超级矿工×1 / 根蔓覆地法术×1、治疗法术×1",
+      "housingSpace": 352,
+      "spellSpace": 11,
+      "requiredEquipments": [
+        "stick_horse",
+        "electro_boots",
+        "frost_flake"
+      ],
+      "requiredConditions": [],
+      "alternativeTip": "数据来源 War Report（warreport.app）每日传奇杯/全服高分段实测统计，点击下方按钮即可直达游戏导入完整配兵与援军。",
+      "troops": [
+        {
+          "name": "野猪小队",
+          "count": 6,
+          "icon": "./assets/units/u_201.png"
+        },
+        {
+          "name": "蛮弓小队",
+          "count": 2,
+          "icon": "./assets/units/u_195.png"
+        },
+        {
+          "name": "学徒守护者",
+          "count": 1,
+          "icon": "./assets/units/u_97.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 6,
+          "icon": "./assets/units/u_1.png"
+        },
+        {
+          "name": "猎头英雄",
+          "count": 1,
+          "icon": "./assets/units/u_82.png"
+        },
+        {
+          "name": "亡灵",
+          "count": 1,
+          "icon": "./assets/units/u_10.png"
+        }
+      ],
+      "spells": [
+        {
+          "name": "隐身法术",
+          "count": 4,
+          "icon": "./assets/units/s_35.png"
+        },
+        {
+          "name": "图腾法术",
+          "count": 3,
+          "icon": "./assets/units/s_120.png"
+        },
+        {
+          "name": "冰冻法术",
+          "count": 3,
+          "icon": "./assets/units/s_5.png"
+        },
+        {
+          "name": "毒药法术",
+          "count": 1,
+          "icon": "./assets/units/s_9.png"
+        }
+      ],
+      "ccTroops": [
+        {
+          "name": "法师",
+          "count": 1,
+          "icon": "./assets/units/u_6.png"
+        },
+        {
+          "name": "德鲁伊",
+          "count": 2,
+          "icon": "./assets/units/u_123.png"
+        },
+        {
+          "name": "超级矿工",
+          "count": 1,
+          "icon": "./assets/units/u_56.png"
+        }
+      ],
+      "ccSpells": [
+        {
+          "name": "根蔓覆地法术",
+          "count": 1,
+          "icon": "./assets/units/s_70.png"
+        },
+        {
+          "name": "治疗法术",
+          "count": 1,
+          "icon": "./assets/units/s_1.png"
+        }
+      ],
+      "siegeMachine": "部队发射器",
+      "heroLoadout": [
+        {
+          "heroId": 0,
+          "heroName": "蛮王",
+          "heroFullName": "野蛮人之王",
+          "heroIcon": "./assets/heroes/h_0.png",
+          "mode": "",
+          "petId": 11,
+          "petName": "愤怒水母",
+          "petIcon": "./assets/pets/p_11.png",
+          "equipments": [
+            {
+              "id": 63,
+              "key": "",
+              "name": "暴风雪战斧",
+              "icon": "./assets/equipment/e_63.png"
+            },
+            {
+              "id": 51,
+              "key": "stick_horse",
+              "name": "木马",
+              "icon": "./assets/equipment/e_51.png"
+            }
+          ]
+        },
+        {
+          "heroId": 2,
+          "heroName": "咏王",
+          "heroFullName": "大守护者",
+          "heroIcon": "./assets/heroes/h_2.png",
+          "mode": "",
+          "petId": 7,
+          "petName": "剧毒蜥蜴",
+          "petIcon": "./assets/pets/p_7.png",
+          "equipments": [
+            {
+              "id": 4,
+              "key": "",
+              "name": "永恒书卷",
+              "icon": "./assets/equipment/e_4.png"
+            },
+            {
+              "id": 34,
+              "key": "",
+              "name": "治疗书",
+              "icon": "./assets/equipment/e_34.png"
+            }
+          ]
+        },
+        {
+          "heroId": 4,
+          "heroName": "闰土",
+          "heroFullName": "飞盾战神",
+          "heroIcon": "./assets/heroes/h_4.png",
+          "mode": "",
+          "petId": 10,
+          "petName": "灵狐",
+          "petIcon": "./assets/pets/p_10.png",
+          "equipments": [
+            {
+              "id": 40,
+              "key": "electro_boots",
+              "name": "电靴",
+              "icon": "./assets/equipment/e_40.png"
+            },
+            {
+              "id": 50,
+              "key": "frost_flake",
+              "name": "冰霜薄片",
+              "icon": "./assets/equipment/e_50.png"
+            }
+          ]
+        },
+        {
+          "heroId": 7,
+          "heroName": "龙爵",
+          "heroFullName": "飞龙公爵",
+          "heroIcon": "./assets/heroes/h_7.png",
+          "mode": "",
+          "petId": 4,
+          "petName": "凤凰",
+          "petIcon": "./assets/pets/p_4.png",
+          "equipments": [
+            {
+              "id": 59,
+              "key": "",
+              "name": "雷电獠牙",
+              "icon": "./assets/equipment/e_59.png"
+            },
+            {
+              "id": 56,
+              "key": "",
+              "name": "震荡冲击波",
+              "icon": "./assets/equipment/e_56.png"
+            }
+          ]
+        }
+      ],
+      "heroesHint": "蛮王(暴风雪战斧+木马) · 咏王(永恒书卷+治疗书) · 闰土(电靴+冰霜薄片) · 龙爵(雷电獠牙+震荡冲击波)",
+      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p11e63_51-2p7e4_34-4p10e40_50-7p4e59_56i1x6-2x123-1x56d1x70-1x1u6x1-6x201-1x135-1x97-2x195-1x82-1x10s4x35-1x9-3x120-3x5",
+      "videoUrl": "",
+      "creator": "War Report 大数据榜",
+      "author": "War Report 大数据榜",
+      "publishDate": "2026-12-31",
+      "source": "live",
+      "sourceUrl": "https://warreport.app",
+      "stats": {
+        "useCount": 32,
+        "percentage": 2,
+        "averageStars": 2.84,
+        "averageDestruction": 98.09
+      }
+    },
+    {
+      "id": "live_army_wr_8d0ebd586f",
       "townHall": 19,
       "style": "air",
       "difficulty": "进阶",
-      "title": "TH19 全服热门 · 飞龙小队流（1.5%登场 · 均2.79★）",
-      "summary": "War Report 全服实战大数据（24场样本 · 登场率1.5% · 均2.79★ · 摧毁96.9%），一键导入完整兵种、法术、英雄与援军。 援军建议：地狱飞龙×2、熔岩猎犬×1 / 根蔓覆地法术×2。",
+      "title": "TH19 全服热门 · 飞龙小队流（2.0%登场 · 均2.78★）",
+      "summary": "War Report 全服实战大数据（32场样本 · 登场率2.0% · 均2.78★ · 摧毁97.7%），一键导入完整兵种、法术、英雄与援军。 援军建议：地狱飞龙×2、熔岩猎犬×1 / 根蔓覆地法术×2。",
       "ccNote": "援军建议：地狱飞龙×2、熔岩猎犬×1 / 根蔓覆地法术×2",
       "housingSpace": 352,
       "spellSpace": 11,
@@ -948,28 +1453,18 @@
         },
         {
           "name": "气球小队",
-          "count": 3,
+          "count": 4,
           "icon": "./assets/units/u_199.png"
         },
         {
           "name": "火箭气球",
-          "count": 3,
+          "count": 4,
           "icon": "./assets/units/u_57.png"
         },
         {
-          "name": "蛮弓小队",
-          "count": 1,
-          "icon": "./assets/units/u_195.png"
-        },
-        {
           "name": "弓箭手",
-          "count": 5,
-          "icon": "./assets/units/u_1.png"
-        },
-        {
-          "name": "气球兵",
           "count": 1,
-          "icon": "./assets/units/u_5.png"
+          "icon": "./assets/units/u_1.png"
         }
       ],
       "spells": [
@@ -1118,18 +1613,714 @@
         }
       ],
       "heroesHint": "蛮王(暴风雪战斧+木马) · 咏王(熔岩气球人偶+永恒书卷) · 亡灵王(流星法杖+传送吊坠) · 龙爵(火箭背包+复仇牌组)",
-      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e63_51-2m1p16e41_4-6p17e49_61-7p4e53_60i2x63-1x17d2x70u5x1-1x195-3x205-1x188-3x57-3x199-1x5s3x120-1x2-3x5-1x9-1x98",
+      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e63_51-2m1p16e41_4-6p17e49_61-7p4e53_60i2x63-1x17d2x70u3x205-1x188-4x57-4x199-1x1s3x120-1x2-3x5-1x9-1x98",
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-30",
+      "publishDate": "2026-12-31",
+      "source": "live",
+      "sourceUrl": "https://warreport.app",
+      "stats": {
+        "useCount": 32,
+        "percentage": 2,
+        "averageStars": 2.78,
+        "averageDestruction": 97.66
+      }
+    },
+    {
+      "id": "live_army_wr_6dda8d3383",
+      "townHall": 19,
+      "style": "hybrid",
+      "difficulty": "进阶",
+      "title": "TH19 全服热门 · 天使投矛手流（1.5%登场 · 均2.83★）",
+      "summary": "War Report 全服实战大数据（24场样本 · 登场率1.5% · 均2.83★ · 摧毁98.0%），一键导入完整兵种、法术、英雄与援军。 援军建议：部队发射器×1、弓箭手×1、巨人×1、火箭气球×3、冰人×2 / 复活法术×2。",
+      "ccNote": "援军建议：部队发射器×1、弓箭手×1、巨人×1、火箭气球×3、冰人×2 / 复活法术×2",
+      "housingSpace": 352,
+      "spellSpace": 11,
+      "requiredEquipments": [
+        "action_figure",
+        "magic_mirror",
+        "revenge_deck"
+      ],
+      "requiredConditions": [
+        "super_troop"
+      ],
+      "alternativeTip": "数据来源 War Report（warreport.app）每日传奇杯/全服高分段实测统计，点击下方按钮即可直达游戏导入完整配兵与援军。",
+      "troops": [
+        {
+          "name": "投矛手",
+          "count": 8,
+          "icon": "./assets/units/u_132.png"
+        },
+        {
+          "name": "天使",
+          "count": 8,
+          "icon": "./assets/units/u_7.png"
+        },
+        {
+          "name": "遗迹女巫",
+          "count": 2,
+          "icon": "./assets/units/u_109.png"
+        },
+        {
+          "name": "超级炸弹人",
+          "count": 3,
+          "icon": "./assets/units/u_28.png"
+        },
+        {
+          "name": "冰人",
+          "count": 1,
+          "icon": "./assets/units/u_58.png"
+        },
+        {
+          "name": "超级野蛮人",
+          "count": 2,
+          "icon": "./assets/units/u_26.png"
+        },
+        {
+          "name": "猎头英雄",
+          "count": 1,
+          "icon": "./assets/units/u_82.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 5,
+          "icon": "./assets/units/u_1.png"
+        }
+      ],
+      "spells": [
+        {
+          "name": "复活法术",
+          "count": 2,
+          "icon": "./assets/units/s_98.png"
+        },
+        {
+          "name": "图腾法术",
+          "count": 3,
+          "icon": "./assets/units/s_120.png"
+        },
+        {
+          "name": "冰冻法术",
+          "count": 2,
+          "icon": "./assets/units/s_5.png"
+        },
+        {
+          "name": "冰块法术",
+          "count": 1,
+          "icon": "./assets/units/s_109.png"
+        },
+        {
+          "name": "毒药法术",
+          "count": 1,
+          "icon": "./assets/units/s_9.png"
+        }
+      ],
+      "ccTroops": [
+        {
+          "name": "部队发射器",
+          "count": 1,
+          "icon": "./assets/units/u_135.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 1,
+          "icon": "./assets/units/u_1.png"
+        },
+        {
+          "name": "巨人",
+          "count": 1,
+          "icon": "./assets/units/u_3.png"
+        },
+        {
+          "name": "火箭气球",
+          "count": 3,
+          "icon": "./assets/units/u_57.png"
+        },
+        {
+          "name": "冰人",
+          "count": 2,
+          "icon": "./assets/units/u_58.png"
+        }
+      ],
+      "ccSpells": [
+        {
+          "name": "复活法术",
+          "count": 2,
+          "icon": "./assets/units/s_98.png"
+        }
+      ],
+      "siegeMachine": "部队发射器",
+      "heroLoadout": [
+        {
+          "heroId": 0,
+          "heroName": "蛮王",
+          "heroFullName": "野蛮人之王",
+          "heroIcon": "./assets/heroes/h_0.png",
+          "mode": "",
+          "petId": 10,
+          "petName": "灵狐",
+          "petIcon": "./assets/pets/p_10.png",
+          "equipments": [
+            {
+              "id": 63,
+              "key": "",
+              "name": "暴风雪战斧",
+              "icon": "./assets/equipment/e_63.png"
+            },
+            {
+              "id": 8,
+              "key": "",
+              "name": "地震靴",
+              "icon": "./assets/equipment/e_8.png"
+            }
+          ]
+        },
+        {
+          "heroId": 1,
+          "heroName": "女王",
+          "heroFullName": "弓箭女皇",
+          "heroIcon": "./assets/heroes/h_1.png",
+          "mode": "",
+          "petId": 9,
+          "petName": "冰牙",
+          "petIcon": "./assets/pets/p_9.png",
+          "equipments": [
+            {
+              "id": 48,
+              "key": "action_figure",
+              "name": "动作人偶",
+              "icon": "./assets/equipment/e_48.png"
+            },
+            {
+              "id": 39,
+              "key": "magic_mirror",
+              "name": "魔镜",
+              "icon": "./assets/equipment/e_39.png"
+            }
+          ]
+        },
+        {
+          "heroId": 2,
+          "heroName": "咏王",
+          "heroFullName": "大守护者",
+          "heroIcon": "./assets/heroes/h_2.png",
+          "mode": "",
+          "petId": 16,
+          "petName": "喷嚏精",
+          "petIcon": "./assets/pets/p_16.png",
+          "equipments": [
+            {
+              "id": 24,
+              "key": "",
+              "name": "狂暴宝石",
+              "icon": "./assets/equipment/e_24.png"
+            },
+            {
+              "id": 5,
+              "key": "",
+              "name": "生命宝石",
+              "icon": "./assets/equipment/e_5.png"
+            }
+          ]
+        },
+        {
+          "heroId": 7,
+          "heroName": "龙爵",
+          "heroFullName": "飞龙公爵",
+          "heroIcon": "./assets/heroes/h_7.png",
+          "mode": "",
+          "petId": 4,
+          "petName": "凤凰",
+          "petIcon": "./assets/pets/p_4.png",
+          "equipments": [
+            {
+              "id": 59,
+              "key": "",
+              "name": "雷电獠牙",
+              "icon": "./assets/equipment/e_59.png"
+            },
+            {
+              "id": 60,
+              "key": "revenge_deck",
+              "name": "复仇牌组",
+              "icon": "./assets/equipment/e_60.png"
+            }
+          ]
+        }
+      ],
+      "heroesHint": "蛮王(暴风雪战斧+地震靴) · 女王(动作人偶+魔镜) · 咏王(狂暴宝石+生命宝石) · 龙爵(雷电獠牙+复仇牌组)",
+      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e63_8-1p9e48_39-2p16e24_5-7p4e59_60i1x135-1x1-1x3-3x57-2x58d2x98u8x132-8x7-1x58-2x109-3x28-1x82-2x26-5x1s2x5-3x120-2x98-1x109-1x9",
+      "videoUrl": "",
+      "creator": "War Report 大数据榜",
+      "author": "War Report 大数据榜",
+      "publishDate": "2026-12-31",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
         "useCount": 24,
         "percentage": 1.5,
-        "averageStars": 2.79,
-        "averageDestruction": 96.92
+        "averageStars": 2.83,
+        "averageDestruction": 98.04
+      }
+    },
+    {
+      "id": "live_army_wr_e9dd721aaa",
+      "townHall": 19,
+      "style": "ground",
+      "difficulty": "进阶",
+      "title": "TH19 全服热门 · 矿工小队流（1.5%登场 · 均2.63★）",
+      "summary": "War Report 全服实战大数据（24场样本 · 登场率1.5% · 均2.63★ · 摧毁95.3%），一键导入完整兵种、法术、英雄与援军。 援军建议：野猪骑士×12 / 治疗法术×1、毒药法术×2。",
+      "ccNote": "援军建议：野猪骑士×12 / 治疗法术×1、毒药法术×2",
+      "housingSpace": 352,
+      "spellSpace": 11,
+      "requiredEquipments": [
+        "snake_bracelet",
+        "action_figure",
+        "electro_boots",
+        "frost_flake"
+      ],
+      "requiredConditions": [
+        "super_troop"
+      ],
+      "alternativeTip": "数据来源 War Report（warreport.app）每日传奇杯/全服高分段实测统计，点击下方按钮即可直达游戏导入完整配兵与援军。 已自动关联 iTzu 实战教学视频，点击下方链接即可查看打法节奏。",
+      "troops": [
+        {
+          "name": "矿工小队",
+          "count": 2,
+          "icon": "./assets/units/u_202.png"
+        },
+        {
+          "name": "天使小队",
+          "count": 1,
+          "icon": "./assets/units/u_203.png"
+        },
+        {
+          "name": "野猪小队",
+          "count": 1,
+          "icon": "./assets/units/u_201.png"
+        },
+        {
+          "name": "蛮弓小队",
+          "count": 2,
+          "icon": "./assets/units/u_195.png"
+        },
+        {
+          "name": "学徒守护者",
+          "count": 1,
+          "icon": "./assets/units/u_97.png"
+        },
+        {
+          "name": "超级炸弹人",
+          "count": 2,
+          "icon": "./assets/units/u_28.png"
+        },
+        {
+          "name": "气球兵",
+          "count": 3,
+          "icon": "./assets/units/u_5.png"
+        },
+        {
+          "name": "冰人",
+          "count": 1,
+          "icon": "./assets/units/u_58.png"
+        },
+        {
+          "name": "飞龙宝宝",
+          "count": 1,
+          "icon": "./assets/units/u_23.png"
+        },
+        {
+          "name": "炸弹小队",
+          "count": 1,
+          "icon": "./assets/units/u_197.png"
+        },
+        {
+          "name": "瓦基丽武神",
+          "count": 1,
+          "icon": "./assets/units/u_12.png"
+        },
+        {
+          "name": "隐秘哥布林",
+          "count": 2,
+          "icon": "./assets/units/u_55.png"
+        },
+        {
+          "name": "猎头英雄",
+          "count": 1,
+          "icon": "./assets/units/u_82.png"
+        },
+        {
+          "name": "弓箭手",
+          "count": 4,
+          "icon": "./assets/units/u_1.png"
+        }
+      ],
+      "spells": [
+        {
+          "name": "狂暴法术",
+          "count": 2,
+          "icon": "./assets/units/s_2.png"
+        },
+        {
+          "name": "隐身法术",
+          "count": 2,
+          "icon": "./assets/units/s_35.png"
+        },
+        {
+          "name": "冰冻法术",
+          "count": 2,
+          "icon": "./assets/units/s_5.png"
+        },
+        {
+          "name": "根蔓覆地法术",
+          "count": 1,
+          "icon": "./assets/units/s_70.png"
+        },
+        {
+          "name": "图腾法术",
+          "count": 1,
+          "icon": "./assets/units/s_120.png"
+        }
+      ],
+      "ccTroops": [
+        {
+          "name": "野猪骑士",
+          "count": 12,
+          "icon": "./assets/units/u_11.png"
+        }
+      ],
+      "ccSpells": [
+        {
+          "name": "治疗法术",
+          "count": 1,
+          "icon": "./assets/units/s_1.png"
+        },
+        {
+          "name": "毒药法术",
+          "count": 2,
+          "icon": "./assets/units/s_9.png"
+        }
+      ],
+      "siegeMachine": "攻城训练营",
+      "heroLoadout": [
+        {
+          "heroId": 0,
+          "heroName": "蛮王",
+          "heroFullName": "野蛮人之王",
+          "heroIcon": "./assets/heroes/h_0.png",
+          "mode": "",
+          "petId": 9,
+          "petName": "冰牙",
+          "petIcon": "./assets/pets/p_9.png",
+          "equipments": [
+            {
+              "id": 32,
+              "key": "snake_bracelet",
+              "name": "蛇形手环",
+              "icon": "./assets/equipment/e_32.png"
+            },
+            {
+              "id": 63,
+              "key": "",
+              "name": "暴风雪战斧",
+              "icon": "./assets/equipment/e_63.png"
+            }
+          ]
+        },
+        {
+          "heroId": 1,
+          "heroName": "女王",
+          "heroFullName": "弓箭女皇",
+          "heroIcon": "./assets/heroes/h_1.png",
+          "mode": "",
+          "petId": 11,
+          "petName": "愤怒水母",
+          "petIcon": "./assets/pets/p_11.png",
+          "equipments": [
+            {
+              "id": 16,
+              "key": "",
+              "name": "巨石箭",
+              "icon": "./assets/equipment/e_16.png"
+            },
+            {
+              "id": 48,
+              "key": "action_figure",
+              "name": "动作人偶",
+              "icon": "./assets/equipment/e_48.png"
+            }
+          ]
+        },
+        {
+          "heroId": 2,
+          "heroName": "咏王",
+          "heroFullName": "大守护者",
+          "heroIcon": "./assets/heroes/h_2.png",
+          "mode": "",
+          "petId": 7,
+          "petName": "剧毒蜥蜴",
+          "petIcon": "./assets/pets/p_7.png",
+          "equipments": [
+            {
+              "id": 4,
+              "key": "",
+              "name": "永恒书卷",
+              "icon": "./assets/equipment/e_4.png"
+            },
+            {
+              "id": 34,
+              "key": "",
+              "name": "治疗书",
+              "icon": "./assets/equipment/e_34.png"
+            }
+          ]
+        },
+        {
+          "heroId": 4,
+          "heroName": "闰土",
+          "heroFullName": "飞盾战神",
+          "heroIcon": "./assets/heroes/h_4.png",
+          "mode": "",
+          "petId": 8,
+          "petName": "地兽",
+          "petIcon": "./assets/pets/p_8.png",
+          "equipments": [
+            {
+              "id": 40,
+              "key": "electro_boots",
+              "name": "电靴",
+              "icon": "./assets/equipment/e_40.png"
+            },
+            {
+              "id": 50,
+              "key": "frost_flake",
+              "name": "冰霜薄片",
+              "icon": "./assets/equipment/e_50.png"
+            }
+          ]
+        }
+      ],
+      "heroesHint": "蛮王(蛇形手环+暴风雪战斧) · 女王(巨石箭+动作人偶) · 咏王(永恒书卷+治疗书) · 闰土(电靴+冰霜薄片)",
+      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p9e32_63-1p11e16_48-2p7e4_34-4p8e40_50i12x11d1x1-2x9u1x203-4x1-1x197-2x28-3x5-1x75-2x202-1x201-1x23-1x97-1x58-2x195-1x12-2x55-1x82s2x35-2x2-1x120-1x70-2x5",
+      "videoUrl": "https://www.youtube.com/watch?v=ydBAueFFjSw",
+      "creator": "War Report 大数据榜",
+      "author": "War Report 大数据榜",
+      "publishDate": "2026-12-31",
+      "source": "live",
+      "sourceUrl": "https://warreport.app",
+      "stats": {
+        "useCount": 24,
+        "percentage": 1.5,
+        "averageStars": 2.63,
+        "averageDestruction": 95.25
+      }
+    },
+    {
+      "id": "live_army_wr_51f24c6e4b",
+      "townHall": 19,
+      "style": "ground",
+      "difficulty": "进阶",
+      "title": "TH19 全服热门 · 超级雪怪流（1.0%登场 · 均2.57★）",
+      "summary": "War Report 全服实战大数据（14场样本 · 登场率1.0% · 均2.57★ · 摧毁95.1%），一键导入完整兵种、法术、英雄与援军。 援军建议：攻城训练营×1、超级野蛮人×1、超级武神×1、超级雪怪×1 / 图腾法术×1、冰冻法术×1、骷髅法术×1、冰块法术×1。",
+      "ccNote": "援军建议：攻城训练营×1、超级野蛮人×1、超级武神×1、超级雪怪×1 / 图腾法术×1、冰冻法术×1、骷髅法术×1、冰块法术×1",
+      "housingSpace": 352,
+      "spellSpace": 11,
+      "requiredEquipments": [
+        "spiky_ball",
+        "magic_mirror",
+        "action_figure",
+        "heroic_torch",
+        "revenge_deck"
+      ],
+      "requiredConditions": [
+        "super_troop"
+      ],
+      "alternativeTip": "数据来源 War Report（warreport.app）每日传奇杯/全服高分段实测统计，点击下方按钮即可直达游戏导入完整配兵与援军。",
+      "troops": [
+        {
+          "name": "超级雪怪",
+          "count": 8,
+          "icon": "./assets/units/u_147.png"
+        },
+        {
+          "name": "遗迹女巫",
+          "count": 2,
+          "icon": "./assets/units/u_109.png"
+        },
+        {
+          "name": "学徒守护者",
+          "count": 1,
+          "icon": "./assets/units/u_97.png"
+        }
+      ],
+      "spells": [
+        {
+          "name": "复活法术",
+          "count": 5,
+          "icon": "./assets/units/s_98.png"
+        },
+        {
+          "name": "冰冻法术",
+          "count": 1,
+          "icon": "./assets/units/s_5.png"
+        }
+      ],
+      "ccTroops": [
+        {
+          "name": "攻城训练营",
+          "count": 1,
+          "icon": "./assets/units/u_75.png"
+        },
+        {
+          "name": "超级野蛮人",
+          "count": 1,
+          "icon": "./assets/units/u_26.png"
+        },
+        {
+          "name": "超级武神",
+          "count": 1,
+          "icon": "./assets/units/u_64.png"
+        },
+        {
+          "name": "超级雪怪",
+          "count": 1,
+          "icon": "./assets/units/u_147.png"
+        }
+      ],
+      "ccSpells": [
+        {
+          "name": "图腾法术",
+          "count": 1,
+          "icon": "./assets/units/s_120.png"
+        },
+        {
+          "name": "冰冻法术",
+          "count": 1,
+          "icon": "./assets/units/s_5.png"
+        },
+        {
+          "name": "骷髅法术",
+          "count": 1,
+          "icon": "./assets/units/s_17.png"
+        },
+        {
+          "name": "冰块法术",
+          "count": 1,
+          "icon": "./assets/units/s_109.png"
+        }
+      ],
+      "siegeMachine": "攻城训练营",
+      "heroLoadout": [
+        {
+          "heroId": 0,
+          "heroName": "蛮王",
+          "heroFullName": "野蛮人之王",
+          "heroIcon": "./assets/heroes/h_0.png",
+          "mode": "",
+          "petId": 8,
+          "petName": "地兽",
+          "petIcon": "./assets/pets/p_8.png",
+          "equipments": [
+            {
+              "id": 63,
+              "key": "",
+              "name": "暴风雪战斧",
+              "icon": "./assets/equipment/e_63.png"
+            },
+            {
+              "id": 14,
+              "key": "spiky_ball",
+              "name": "尖刺足球",
+              "icon": "./assets/equipment/e_14.png"
+            }
+          ]
+        },
+        {
+          "heroId": 1,
+          "heroName": "女王",
+          "heroFullName": "弓箭女皇",
+          "heroIcon": "./assets/heroes/h_1.png",
+          "mode": "",
+          "petId": 9,
+          "petName": "冰牙",
+          "petIcon": "./assets/pets/p_9.png",
+          "equipments": [
+            {
+              "id": 39,
+              "key": "magic_mirror",
+              "name": "魔镜",
+              "icon": "./assets/equipment/e_39.png"
+            },
+            {
+              "id": 48,
+              "key": "action_figure",
+              "name": "动作人偶",
+              "icon": "./assets/equipment/e_48.png"
+            }
+          ]
+        },
+        {
+          "heroId": 2,
+          "heroName": "咏王",
+          "heroFullName": "大守护者",
+          "heroIcon": "./assets/heroes/h_2.png",
+          "mode": "",
+          "petId": 7,
+          "petName": "剧毒蜥蜴",
+          "petIcon": "./assets/pets/p_7.png",
+          "equipments": [
+            {
+              "id": 19,
+              "key": "heroic_torch",
+              "name": "英雄火炬",
+              "icon": "./assets/equipment/e_19.png"
+            },
+            {
+              "id": 24,
+              "key": "",
+              "name": "狂暴宝石",
+              "icon": "./assets/equipment/e_24.png"
+            }
+          ]
+        },
+        {
+          "heroId": 7,
+          "heroName": "龙爵",
+          "heroFullName": "飞龙公爵",
+          "heroIcon": "./assets/heroes/h_7.png",
+          "mode": "",
+          "petId": 4,
+          "petName": "凤凰",
+          "petIcon": "./assets/pets/p_4.png",
+          "equipments": [
+            {
+              "id": 60,
+              "key": "revenge_deck",
+              "name": "复仇牌组",
+              "icon": "./assets/equipment/e_60.png"
+            },
+            {
+              "id": 59,
+              "key": "",
+              "name": "雷电獠牙",
+              "icon": "./assets/equipment/e_59.png"
+            }
+          ]
+        }
+      ],
+      "heroesHint": "蛮王(暴风雪战斧+尖刺足球) · 女王(魔镜+动作人偶) · 咏王(英雄火炬+狂暴宝石) · 龙爵(复仇牌组+雷电獠牙)",
+      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p8e63_14-1p9e39_48-2p7e19_24-7p4e60_59i1x75-1x26-1x64-1x147d1x120-1x5-1x17-1x109u8x147-2x109-1x97s5x98-1x5",
+      "videoUrl": "",
+      "creator": "War Report 大数据榜",
+      "author": "War Report 大数据榜",
+      "publishDate": "2026-12-31",
+      "source": "live",
+      "sourceUrl": "https://warreport.app",
+      "stats": {
+        "useCount": 14,
+        "percentage": 1,
+        "averageStars": 2.57,
+        "averageDestruction": 95.14
       }
     },
     {
@@ -1137,9 +2328,9 @@
       "townHall": 19,
       "style": "air",
       "difficulty": "进阶",
-      "title": "TH19 全服热门 · 天使推进（1.5%登场 · 均2.63★）",
-      "summary": "War Report 全服实战大数据（24场样本 · 登场率1.5% · 均2.63★ · 摧毁98.0%），一键导入完整兵种、法术、英雄与援军。 援军建议：烈焰战车×1、超级亡灵×5 / 召回法术×1、冰冻法术×1、图腾法术×1。",
-      "ccNote": "援军建议：烈焰战车×1、超级亡灵×5 / 召回法术×1、冰冻法术×1、图腾法术×1",
+      "title": "TH19 全服热门 · 天使推进（1.0%登场 · 均2.50★）",
+      "summary": "War Report 全服实战大数据（14场样本 · 登场率1.0% · 均2.50★ · 摧毁93.6%），一键导入完整兵种、法术、英雄与援军。 援军建议：烈焰战车×1、超级亡灵×5 / 召回法术×1、图腾法术×1、冰冻法术×1。",
+      "ccNote": "援军建议：烈焰战车×1、超级亡灵×5 / 召回法术×1、图腾法术×1、冰冻法术×1",
       "housingSpace": 352,
       "spellSpace": 11,
       "requiredEquipments": [
@@ -1266,14 +2457,14 @@
           "icon": "./assets/units/s_53.png"
         },
         {
-          "name": "冰冻法术",
-          "count": 1,
-          "icon": "./assets/units/s_5.png"
-        },
-        {
           "name": "图腾法术",
           "count": 1,
           "icon": "./assets/units/s_120.png"
+        },
+        {
+          "name": "冰冻法术",
+          "count": 1,
+          "icon": "./assets/units/s_5.png"
         }
       ],
       "siegeMachine": "烈焰战车",
@@ -1376,214 +2567,36 @@
         }
       ],
       "heroesHint": "蛮王(暴风雪战斧+木马) · 女王(巨箭+动作人偶) · 咏王(火球+狂暴宝石) · 龙爵(复仇牌组+火箭背包)",
-      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e63_51-1p9e17_48-2p17e22_24-7p4e60_53i1x91-5x84d1x53-1x5-1x120u8x57-5x1-5x7-2x150-1x12-2x82-1x53-2x58-2x123-2x195-3x84-1x10-4x4-1x2s3x35-5x10-1x9-1x98",
+      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e63_51-1p9e17_48-2p17e22_24-7p4e60_53i1x91-5x84d1x53-1x120-1x5u8x57-1x53-5x7-2x150-5x1-2x82-2x58-2x123-2x195-3x84-1x12-1x10-1x2-4x4s3x35-5x10-1x9-1x98",
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-30",
+      "publishDate": "2026-12-31",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
-        "useCount": 24,
-        "percentage": 1.5,
-        "averageStars": 2.63,
-        "averageDestruction": 97.96
+        "useCount": 14,
+        "percentage": 1,
+        "averageStars": 2.5,
+        "averageDestruction": 93.64
       }
     },
     {
-      "id": "live_army_wr_51f24c6e4b",
-      "townHall": 19,
-      "style": "ground",
-      "difficulty": "进阶",
-      "title": "TH19 全服热门 · 超级雪怪流（1.5%登场 · 均2.60★）",
-      "summary": "War Report 全服实战大数据（20场样本 · 登场率1.5% · 均2.60★ · 摧毁95.3%），一键导入完整兵种、法术、英雄与援军。 援军建议：冰人×4 / 复活法术×2。",
-      "ccNote": "援军建议：冰人×4 / 复活法术×2",
-      "housingSpace": 352,
-      "spellSpace": 11,
-      "requiredEquipments": [
-        "snake_bracelet",
-        "action_figure",
-        "magic_mirror",
-        "heroic_torch",
-        "revenge_deck"
-      ],
-      "requiredConditions": [
-        "super_troop"
-      ],
-      "alternativeTip": "数据来源 War Report（warreport.app）每日传奇杯/全服高分段实测统计，点击下方按钮即可直达游戏导入完整配兵与援军。",
-      "troops": [
-        {
-          "name": "超级雪怪",
-          "count": 8,
-          "icon": "./assets/units/u_147.png"
-        },
-        {
-          "name": "遗迹女巫",
-          "count": 2,
-          "icon": "./assets/units/u_109.png"
-        },
-        {
-          "name": "学徒守护者",
-          "count": 1,
-          "icon": "./assets/units/u_97.png"
-        }
-      ],
-      "spells": [
-        {
-          "name": "复活法术",
-          "count": 5,
-          "icon": "./assets/units/s_98.png"
-        },
-        {
-          "name": "冰冻法术",
-          "count": 1,
-          "icon": "./assets/units/s_5.png"
-        }
-      ],
-      "ccTroops": [
-        {
-          "name": "冰人",
-          "count": 4,
-          "icon": "./assets/units/u_58.png"
-        }
-      ],
-      "ccSpells": [
-        {
-          "name": "复活法术",
-          "count": 2,
-          "icon": "./assets/units/s_98.png"
-        }
-      ],
-      "siegeMachine": "天空战车",
-      "heroLoadout": [
-        {
-          "heroId": 0,
-          "heroName": "蛮王",
-          "heroFullName": "野蛮人之王",
-          "heroIcon": "./assets/heroes/h_0.png",
-          "mode": "",
-          "petId": 10,
-          "petName": "灵狐",
-          "petIcon": "./assets/pets/p_10.png",
-          "equipments": [
-            {
-              "id": 63,
-              "key": "",
-              "name": "暴风雪战斧",
-              "icon": "./assets/equipment/e_63.png"
-            },
-            {
-              "id": 32,
-              "key": "snake_bracelet",
-              "name": "蛇形手环",
-              "icon": "./assets/equipment/e_32.png"
-            }
-          ]
-        },
-        {
-          "heroId": 1,
-          "heroName": "女王",
-          "heroFullName": "弓箭女皇",
-          "heroIcon": "./assets/heroes/h_1.png",
-          "mode": "",
-          "petId": 8,
-          "petName": "地兽",
-          "petIcon": "./assets/pets/p_8.png",
-          "equipments": [
-            {
-              "id": 48,
-              "key": "action_figure",
-              "name": "动作人偶",
-              "icon": "./assets/equipment/e_48.png"
-            },
-            {
-              "id": 39,
-              "key": "magic_mirror",
-              "name": "魔镜",
-              "icon": "./assets/equipment/e_39.png"
-            }
-          ]
-        },
-        {
-          "heroId": 2,
-          "heroName": "咏王",
-          "heroFullName": "大守护者",
-          "heroIcon": "./assets/heroes/h_2.png",
-          "mode": "",
-          "petId": 7,
-          "petName": "剧毒蜥蜴",
-          "petIcon": "./assets/pets/p_7.png",
-          "equipments": [
-            {
-              "id": 19,
-              "key": "heroic_torch",
-              "name": "英雄火炬",
-              "icon": "./assets/equipment/e_19.png"
-            },
-            {
-              "id": 24,
-              "key": "",
-              "name": "狂暴宝石",
-              "icon": "./assets/equipment/e_24.png"
-            }
-          ]
-        },
-        {
-          "heroId": 7,
-          "heroName": "龙爵",
-          "heroFullName": "飞龙公爵",
-          "heroIcon": "./assets/heroes/h_7.png",
-          "mode": "",
-          "petId": 4,
-          "petName": "凤凰",
-          "petIcon": "./assets/pets/p_4.png",
-          "equipments": [
-            {
-              "id": 59,
-              "key": "",
-              "name": "雷电獠牙",
-              "icon": "./assets/equipment/e_59.png"
-            },
-            {
-              "id": 60,
-              "key": "revenge_deck",
-              "name": "复仇牌组",
-              "icon": "./assets/equipment/e_60.png"
-            }
-          ]
-        }
-      ],
-      "heroesHint": "蛮王(暴风雪战斧+蛇形手环) · 女王(动作人偶+魔镜) · 咏王(英雄火炬+狂暴宝石) · 龙爵(雷电獠牙+复仇牌组)",
-      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e63_32-1p8e48_39-2p7e19_24-7p4e59_60i4x58d2x98u1x188-8x147-1x97-2x109s1x5-5x98",
-      "videoUrl": "",
-      "creator": "War Report 大数据榜",
-      "author": "War Report 大数据榜",
-      "publishDate": "2026-12-30",
-      "source": "live",
-      "sourceUrl": "https://warreport.app",
-      "stats": {
-        "useCount": 20,
-        "percentage": 1.5,
-        "averageStars": 2.6,
-        "averageDestruction": 95.35
-      }
-    },
-    {
-      "id": "live_army_wr_e7603fb068",
+      "id": "live_army_wr_0f8623f157",
       "townHall": 19,
       "style": "hybrid",
       "difficulty": "进阶",
-      "title": "TH19 全服热门 · 蛮弓小队流（1.0%登场 · 均2.81★）",
-      "summary": "War Report 全服实战大数据（16场样本 · 登场率1.0% · 均2.81★ · 摧毁99.6%），一键导入完整兵种、法术、英雄与援军。 援军建议：烈焰战车×1、掘地矿工×2、超级矿工×2 / 毒药法术×1、召回法术×1、冰冻法术×1。",
-      "ccNote": "援军建议：烈焰战车×1、掘地矿工×2、超级矿工×2 / 毒药法术×1、召回法术×1、冰冻法术×1",
+      "title": "TH19 全服热门 · 天使小队流（0.5%登场 · 均2.63★）",
+      "summary": "War Report 全服实战大数据（8场样本 · 登场率0.5% · 均2.63★ · 摧毁97.0%），一键导入完整兵种、法术、英雄与援军。 援军建议：烈焰战车×1、超级野蛮人×1、超级武神×1、超级雪怪×1 / 召回法术×1、复活法术×1。",
+      "ccNote": "援军建议：烈焰战车×1、超级野蛮人×1、超级武神×1、超级雪怪×1 / 召回法术×1、复活法术×1",
       "housingSpace": 352,
       "spellSpace": 11,
       "requiredEquipments": [
         "stick_horse",
         "action_figure",
         "fireball",
-        "rocket_backpack",
-        "revenge_deck"
+        "revenge_deck",
+        "rocket_backpack"
       ],
       "requiredConditions": [
         "super_troop"
@@ -1591,14 +2604,9 @@
       "alternativeTip": "数据来源 War Report（warreport.app）每日传奇杯/全服高分段实测统计，点击下方按钮即可直达游戏导入完整配兵与援军。",
       "troops": [
         {
-          "name": "蛮弓小队",
-          "count": 6,
-          "icon": "./assets/units/u_195.png"
-        },
-        {
-          "name": "天使",
-          "count": 5,
-          "icon": "./assets/units/u_7.png"
+          "name": "天使小队",
+          "count": 1,
+          "icon": "./assets/units/u_203.png"
         },
         {
           "name": "火箭气球",
@@ -1606,24 +2614,39 @@
           "icon": "./assets/units/u_57.png"
         },
         {
+          "name": "蛮弓小队",
+          "count": 3,
+          "icon": "./assets/units/u_195.png"
+        },
+        {
+          "name": "超级亡灵",
+          "count": 3,
+          "icon": "./assets/units/u_84.png"
+        },
+        {
+          "name": "熔炉",
+          "count": 2,
+          "icon": "./assets/units/u_150.png"
+        },
+        {
           "name": "德鲁伊",
           "count": 2,
           "icon": "./assets/units/u_123.png"
         },
         {
-          "name": "冰人",
-          "count": 2,
-          "icon": "./assets/units/u_58.png"
-        },
-        {
-          "name": "超级亡灵",
-          "count": 2,
-          "icon": "./assets/units/u_84.png"
-        },
-        {
-          "name": "熔炉",
+          "name": "雪怪",
           "count": 1,
-          "icon": "./assets/units/u_150.png"
+          "icon": "./assets/units/u_53.png"
+        },
+        {
+          "name": "炸弹小队",
+          "count": 2,
+          "icon": "./assets/units/u_197.png"
+        },
+        {
+          "name": "冰人",
+          "count": 1,
+          "icon": "./assets/units/u_58.png"
         },
         {
           "name": "猎头英雄",
@@ -1631,20 +2654,25 @@
           "icon": "./assets/units/u_82.png"
         },
         {
-          "name": "炸弹小队",
-          "count": 1,
-          "icon": "./assets/units/u_197.png"
-        },
-        {
           "name": "弓箭手",
           "count": 4,
           "icon": "./assets/units/u_1.png"
+        },
+        {
+          "name": "哥布林",
+          "count": 2,
+          "icon": "./assets/units/u_2.png"
+        },
+        {
+          "name": "亡灵",
+          "count": 1,
+          "icon": "./assets/units/u_10.png"
         }
       ],
       "spells": [
         {
           "name": "地震法术",
-          "count": 5,
+          "count": 6,
           "icon": "./assets/units/s_10.png"
         },
         {
@@ -1653,9 +2681,9 @@
           "icon": "./assets/units/s_35.png"
         },
         {
-          "name": "复活法术",
+          "name": "毒药法术",
           "count": 1,
-          "icon": "./assets/units/s_98.png"
+          "icon": "./assets/units/s_9.png"
         },
         {
           "name": "图腾法术",
@@ -1670,31 +2698,31 @@
           "icon": "./assets/units/u_91.png"
         },
         {
-          "name": "掘地矿工",
-          "count": 2,
-          "icon": "./assets/units/u_24.png"
+          "name": "超级野蛮人",
+          "count": 1,
+          "icon": "./assets/units/u_26.png"
         },
         {
-          "name": "超级矿工",
-          "count": 2,
-          "icon": "./assets/units/u_56.png"
+          "name": "超级武神",
+          "count": 1,
+          "icon": "./assets/units/u_64.png"
+        },
+        {
+          "name": "超级雪怪",
+          "count": 1,
+          "icon": "./assets/units/u_147.png"
         }
       ],
       "ccSpells": [
-        {
-          "name": "毒药法术",
-          "count": 1,
-          "icon": "./assets/units/s_9.png"
-        },
         {
           "name": "召回法术",
           "count": 1,
           "icon": "./assets/units/s_53.png"
         },
         {
-          "name": "冰冻法术",
+          "name": "复活法术",
           "count": 1,
-          "icon": "./assets/units/s_5.png"
+          "icon": "./assets/units/s_98.png"
         }
       ],
       "siegeMachine": "烈焰战车",
@@ -1758,16 +2786,16 @@
           "petIcon": "./assets/pets/p_17.png",
           "equipments": [
             {
-              "id": 24,
-              "key": "",
-              "name": "狂暴宝石",
-              "icon": "./assets/equipment/e_24.png"
-            },
-            {
               "id": 22,
               "key": "fireball",
               "name": "火球",
               "icon": "./assets/equipment/e_22.png"
+            },
+            {
+              "id": 24,
+              "key": "",
+              "name": "狂暴宝石",
+              "icon": "./assets/equipment/e_24.png"
             }
           ]
         },
@@ -1782,47 +2810,48 @@
           "petIcon": "./assets/pets/p_4.png",
           "equipments": [
             {
-              "id": 53,
-              "key": "rocket_backpack",
-              "name": "火箭背包",
-              "icon": "./assets/equipment/e_53.png"
-            },
-            {
               "id": 60,
               "key": "revenge_deck",
               "name": "复仇牌组",
               "icon": "./assets/equipment/e_60.png"
+            },
+            {
+              "id": 53,
+              "key": "rocket_backpack",
+              "name": "火箭背包",
+              "icon": "./assets/equipment/e_53.png"
             }
           ]
         }
       ],
-      "heroesHint": "蛮王(木马+暴风雪战斧) · 女王(巨箭+动作人偶) · 咏王(狂暴宝石+火球) · 龙爵(火箭背包+复仇牌组)",
-      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e51_63-1p9e17_48-2p17e24_22-7p4e53_60i1x91-2x24-2x56d1x9-1x53-1x5u8x57-6x195-1x150-5x7-2x58-2x123-2x84-2x82-4x1-1x197s3x35-5x10-1x98-1x120",
+      "heroesHint": "蛮王(木马+暴风雪战斧) · 女王(巨箭+动作人偶) · 咏王(火球+狂暴宝石) · 龙爵(复仇牌组+火箭背包)",
+      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e51_63-1p9e17_48-2p17e22_24-7p4e60_53i1x91-1x26-1x64-1x147d1x53-1x98u1x53-1x203-2x150-8x57-2x82-3x84-1x58-2x123-3x195-2x197-4x1-2x2-1x10s1x9-3x35-6x10-1x120",
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-30",
+      "publishDate": "2026-12-31",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
-        "useCount": 16,
-        "percentage": 1,
-        "averageStars": 2.81,
-        "averageDestruction": 99.56
+        "useCount": 8,
+        "percentage": 0.5,
+        "averageStars": 2.63,
+        "averageDestruction": 97
       }
     },
     {
-      "id": "live_army_wr_aab216cb93",
+      "id": "live_army_wr_9b975a80d1",
       "townHall": 19,
       "style": "ground",
       "difficulty": "进阶",
-      "title": "TH19 全服热门 · 超级巨石投手流（1.0%登场 · 均2.63★）",
-      "summary": "War Report 全服实战大数据（16场样本 · 登场率1.0% · 均2.63★ · 摧毁95.9%），一键导入完整兵种、法术、英雄与援军。 援军建议：天空战车×1、野猪骑士×2、冰人×1、超级雪怪×1 / 复活法术×2。",
-      "ccNote": "援军建议：天空战车×1、野猪骑士×2、冰人×1、超级雪怪×1 / 复活法术×2",
+      "title": "TH19 全服热门 · 超级巨石投手流（0.5%登场 · 均2.40★）",
+      "summary": "War Report 全服实战大数据（5场样本 · 登场率0.5% · 均2.40★ · 摧毁91.8%），一键导入完整兵种、法术、英雄与援军。 援军建议：气球兵×3、冰人×3 / 毒药法术×1、图腾法术×1、复活法术×1。",
+      "ccNote": "援军建议：气球兵×3、冰人×3 / 毒药法术×1、图腾法术×1、复活法术×1",
       "housingSpace": 352,
       "spellSpace": 11,
       "requiredEquipments": [
         "snake_bracelet",
+        "magic_mirror",
         "action_figure",
         "heroic_torch",
         "revenge_deck"
@@ -1834,8 +2863,13 @@
       "troops": [
         {
           "name": "超级巨石投手",
-          "count": 7,
+          "count": 3,
           "icon": "./assets/units/u_80.png"
+        },
+        {
+          "name": "皮卡泰坦小队",
+          "count": 2,
+          "icon": "./assets/units/u_204.png"
         },
         {
           "name": "天使小队",
@@ -1843,9 +2877,9 @@
           "icon": "./assets/units/u_203.png"
         },
         {
-          "name": "遗迹女巫",
-          "count": 1,
-          "icon": "./assets/units/u_109.png"
+          "name": "蛮弓小队",
+          "count": 3,
+          "icon": "./assets/units/u_195.png"
         },
         {
           "name": "学徒守护者",
@@ -1853,14 +2887,19 @@
           "icon": "./assets/units/u_97.png"
         },
         {
+          "name": "超级炸弹人",
+          "count": 2,
+          "icon": "./assets/units/u_28.png"
+        },
+        {
           "name": "冰人",
           "count": 1,
           "icon": "./assets/units/u_58.png"
         },
         {
-          "name": "超级炸弹人",
+          "name": "气球兵",
           "count": 1,
-          "icon": "./assets/units/u_28.png"
+          "icon": "./assets/units/u_5.png"
         },
         {
           "name": "弓箭手",
@@ -1871,50 +2910,55 @@
       "spells": [
         {
           "name": "狂暴法术",
-          "count": 3,
+          "count": 2,
           "icon": "./assets/units/s_2.png"
         },
         {
-          "name": "图腾法术",
-          "count": 3,
-          "icon": "./assets/units/s_120.png"
+          "name": "复活法术",
+          "count": 2,
+          "icon": "./assets/units/s_98.png"
         },
         {
           "name": "冰冻法术",
           "count": 2,
           "icon": "./assets/units/s_5.png"
+        },
+        {
+          "name": "冰块法术",
+          "count": 1,
+          "icon": "./assets/units/s_109.png"
         }
       ],
       "ccTroops": [
         {
-          "name": "天空战车",
-          "count": 1,
-          "icon": "./assets/units/u_188.png"
-        },
-        {
-          "name": "野猪骑士",
-          "count": 2,
-          "icon": "./assets/units/u_11.png"
+          "name": "气球兵",
+          "count": 3,
+          "icon": "./assets/units/u_5.png"
         },
         {
           "name": "冰人",
-          "count": 1,
+          "count": 3,
           "icon": "./assets/units/u_58.png"
-        },
-        {
-          "name": "超级雪怪",
-          "count": 1,
-          "icon": "./assets/units/u_147.png"
         }
       ],
       "ccSpells": [
         {
+          "name": "毒药法术",
+          "count": 1,
+          "icon": "./assets/units/s_9.png"
+        },
+        {
+          "name": "图腾法术",
+          "count": 1,
+          "icon": "./assets/units/s_120.png"
+        },
+        {
           "name": "复活法术",
-          "count": 2,
+          "count": 1,
           "icon": "./assets/units/s_98.png"
         }
       ],
-      "siegeMachine": "天空战车",
+      "siegeMachine": "部队发射器",
       "heroLoadout": [
         {
           "heroId": 0,
@@ -1922,21 +2966,21 @@
           "heroFullName": "野蛮人之王",
           "heroIcon": "./assets/heroes/h_0.png",
           "mode": "",
-          "petId": 16,
-          "petName": "喷嚏精",
-          "petIcon": "./assets/pets/p_16.png",
+          "petId": 10,
+          "petName": "灵狐",
+          "petIcon": "./assets/pets/p_10.png",
           "equipments": [
-            {
-              "id": 63,
-              "key": "",
-              "name": "暴风雪战斧",
-              "icon": "./assets/equipment/e_63.png"
-            },
             {
               "id": 32,
               "key": "snake_bracelet",
               "name": "蛇形手环",
               "icon": "./assets/equipment/e_32.png"
+            },
+            {
+              "id": 63,
+              "key": "",
+              "name": "暴风雪战斧",
+              "icon": "./assets/equipment/e_63.png"
             }
           ]
         },
@@ -1951,10 +2995,10 @@
           "petIcon": "./assets/pets/p_9.png",
           "equipments": [
             {
-              "id": 17,
-              "key": "",
-              "name": "巨箭",
-              "icon": "./assets/equipment/e_17.png"
+              "id": 39,
+              "key": "magic_mirror",
+              "name": "魔镜",
+              "icon": "./assets/equipment/e_39.png"
             },
             {
               "id": 48,
@@ -1970,9 +3014,9 @@
           "heroFullName": "大守护者",
           "heroIcon": "./assets/heroes/h_2.png",
           "mode": "",
-          "petId": 7,
-          "petName": "剧毒蜥蜴",
-          "petIcon": "./assets/pets/p_7.png",
+          "petId": 8,
+          "petName": "地兽",
+          "petIcon": "./assets/pets/p_8.png",
           "equipments": [
             {
               "id": 19,
@@ -2013,713 +3057,19 @@
           ]
         }
       ],
-      "heroesHint": "蛮王(暴风雪战斧+蛇形手环) · 女王(巨箭+动作人偶) · 咏王(英雄火炬+永恒书卷) · 龙爵(复仇牌组+火焰之心)",
-      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p16e63_32-1p9e17_48-2p7e19_4-7p4e60_52i1x188-2x11-1x58-1x147d2x98u1x58-7x80-1x109-1x97-1x203-1x28-3x1s3x2-3x120-2x5",
+      "heroesHint": "蛮王(蛇形手环+暴风雪战斧) · 女王(魔镜+动作人偶) · 咏王(英雄火炬+永恒书卷) · 龙爵(复仇牌组+火焰之心)",
+      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e32_63-1p9e39_48-2p8e19_4-7p4e60_52i3x5-3x58d1x9-1x120-1x98u1x58-2x204-3x195-3x80-1x203-1x135-1x97-2x28-3x1-1x5s2x2-2x5-2x98-1x109",
       "videoUrl": "",
       "creator": "War Report 大数据榜",
       "author": "War Report 大数据榜",
-      "publishDate": "2026-12-30",
+      "publishDate": "2026-12-31",
       "source": "live",
       "sourceUrl": "https://warreport.app",
       "stats": {
-        "useCount": 16,
-        "percentage": 1,
-        "averageStars": 2.63,
-        "averageDestruction": 95.94
-      }
-    },
-    {
-      "id": "live_army_wr_26f40af4fb",
-      "townHall": 19,
-      "style": "hybrid",
-      "difficulty": "进阶",
-      "title": "TH19 全服热门 · 天使投矛手流（0.5%登场 · 均3.00★）",
-      "summary": "War Report 全服实战大数据（7场样本 · 登场率0.5% · 均3.00★ · 摧毁100.0%），一键导入完整兵种、法术、英雄与援军。 援军建议：气球兵×2、冰人×2、超级武神×1 / 复活法术×2。",
-      "ccNote": "援军建议：气球兵×2、冰人×2、超级武神×1 / 复活法术×2",
-      "housingSpace": 352,
-      "spellSpace": 11,
-      "requiredEquipments": [
-        "stick_horse",
-        "magic_mirror",
-        "action_figure",
-        "revenge_deck"
-      ],
-      "requiredConditions": [
-        "super_troop"
-      ],
-      "alternativeTip": "数据来源 War Report（warreport.app）每日传奇杯/全服高分段实测统计，点击下方按钮即可直达游戏导入完整配兵与援军。",
-      "troops": [
-        {
-          "name": "投矛手",
-          "count": 8,
-          "icon": "./assets/units/u_132.png"
-        },
-        {
-          "name": "天使",
-          "count": 8,
-          "icon": "./assets/units/u_7.png"
-        },
-        {
-          "name": "遗迹女巫",
-          "count": 3,
-          "icon": "./assets/units/u_109.png"
-        },
-        {
-          "name": "冰人",
-          "count": 1,
-          "icon": "./assets/units/u_58.png"
-        },
-        {
-          "name": "飞龙宝宝",
-          "count": 1,
-          "icon": "./assets/units/u_23.png"
-        },
-        {
-          "name": "超级炸弹人",
-          "count": 1,
-          "icon": "./assets/units/u_28.png"
-        },
-        {
-          "name": "弓箭手",
-          "count": 1,
-          "icon": "./assets/units/u_1.png"
-        }
-      ],
-      "spells": [
-        {
-          "name": "图腾法术",
-          "count": 3,
-          "icon": "./assets/units/s_120.png"
-        },
-        {
-          "name": "冰冻法术",
-          "count": 2,
-          "icon": "./assets/units/s_5.png"
-        },
-        {
-          "name": "根蔓覆地法术",
-          "count": 1,
-          "icon": "./assets/units/s_70.png"
-        },
-        {
-          "name": "复活法术",
-          "count": 1,
-          "icon": "./assets/units/s_98.png"
-        },
-        {
-          "name": "毒药法术",
-          "count": 1,
-          "icon": "./assets/units/s_9.png"
-        },
-        {
-          "name": "冰块法术",
-          "count": 1,
-          "icon": "./assets/units/s_109.png"
-        }
-      ],
-      "ccTroops": [
-        {
-          "name": "气球兵",
-          "count": 2,
-          "icon": "./assets/units/u_5.png"
-        },
-        {
-          "name": "冰人",
-          "count": 2,
-          "icon": "./assets/units/u_58.png"
-        },
-        {
-          "name": "超级武神",
-          "count": 1,
-          "icon": "./assets/units/u_64.png"
-        }
-      ],
-      "ccSpells": [
-        {
-          "name": "复活法术",
-          "count": 2,
-          "icon": "./assets/units/s_98.png"
-        }
-      ],
-      "siegeMachine": "部队发射器",
-      "heroLoadout": [
-        {
-          "heroId": 0,
-          "heroName": "蛮王",
-          "heroFullName": "野蛮人之王",
-          "heroIcon": "./assets/heroes/h_0.png",
-          "mode": "",
-          "petId": 11,
-          "petName": "愤怒水母",
-          "petIcon": "./assets/pets/p_11.png",
-          "equipments": [
-            {
-              "id": 51,
-              "key": "stick_horse",
-              "name": "木马",
-              "icon": "./assets/equipment/e_51.png"
-            },
-            {
-              "id": 63,
-              "key": "",
-              "name": "暴风雪战斧",
-              "icon": "./assets/equipment/e_63.png"
-            }
-          ]
-        },
-        {
-          "heroId": 1,
-          "heroName": "女王",
-          "heroFullName": "弓箭女皇",
-          "heroIcon": "./assets/heroes/h_1.png",
-          "mode": "",
-          "petId": 9,
-          "petName": "冰牙",
-          "petIcon": "./assets/pets/p_9.png",
-          "equipments": [
-            {
-              "id": 39,
-              "key": "magic_mirror",
-              "name": "魔镜",
-              "icon": "./assets/equipment/e_39.png"
-            },
-            {
-              "id": 48,
-              "key": "action_figure",
-              "name": "动作人偶",
-              "icon": "./assets/equipment/e_48.png"
-            }
-          ]
-        },
-        {
-          "heroId": 2,
-          "heroName": "咏王",
-          "heroFullName": "大守护者",
-          "heroIcon": "./assets/heroes/h_2.png",
-          "mode": "",
-          "petId": 16,
-          "petName": "喷嚏精",
-          "petIcon": "./assets/pets/p_16.png",
-          "equipments": [
-            {
-              "id": 24,
-              "key": "",
-              "name": "狂暴宝石",
-              "icon": "./assets/equipment/e_24.png"
-            },
-            {
-              "id": 5,
-              "key": "",
-              "name": "生命宝石",
-              "icon": "./assets/equipment/e_5.png"
-            }
-          ]
-        },
-        {
-          "heroId": 7,
-          "heroName": "龙爵",
-          "heroFullName": "飞龙公爵",
-          "heroIcon": "./assets/heroes/h_7.png",
-          "mode": "",
-          "petId": 4,
-          "petName": "凤凰",
-          "petIcon": "./assets/pets/p_4.png",
-          "equipments": [
-            {
-              "id": 60,
-              "key": "revenge_deck",
-              "name": "复仇牌组",
-              "icon": "./assets/equipment/e_60.png"
-            },
-            {
-              "id": 59,
-              "key": "",
-              "name": "雷电獠牙",
-              "icon": "./assets/equipment/e_59.png"
-            }
-          ]
-        }
-      ],
-      "heroesHint": "蛮王(木马+暴风雪战斧) · 女王(魔镜+动作人偶) · 咏王(狂暴宝石+生命宝石) · 龙爵(复仇牌组+雷电獠牙)",
-      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p11e51_63-1p9e39_48-2p16e24_5-7p4e60_59i2x5-2x58-1x64d2x98u8x132-8x7-1x28-1x23-3x109-1x58-1x1-1x135s1x9-1x70-1x98-3x120-2x5-1x109",
-      "videoUrl": "",
-      "creator": "War Report 大数据榜",
-      "author": "War Report 大数据榜",
-      "publishDate": "2026-12-30",
-      "source": "live",
-      "sourceUrl": "https://warreport.app",
-      "stats": {
-        "useCount": 7,
+        "useCount": 5,
         "percentage": 0.5,
-        "averageStars": 3,
-        "averageDestruction": 100
-      }
-    },
-    {
-      "id": "live_army_wr_5ab16439fa",
-      "townHall": 19,
-      "style": "air",
-      "difficulty": "进阶",
-      "title": "TH19 全服热门 · 雷电飞龙流（0.5%登场 · 均2.88★）",
-      "summary": "War Report 全服实战大数据（8场样本 · 登场率0.5% · 均2.88★ · 摧毁97.8%），一键导入完整兵种、法术、英雄与援军。 援军建议：雷电飞龙×2 / 复活法术×2。",
-      "ccNote": "援军建议：雷电飞龙×2 / 复活法术×2",
-      "housingSpace": 352,
-      "spellSpace": 11,
-      "requiredEquipments": [
-        "stick_horse",
-        "meteor_staff",
-        "revenge_deck"
-      ],
-      "requiredConditions": [
-        "super_troop"
-      ],
-      "alternativeTip": "数据来源 War Report（warreport.app）每日传奇杯/全服高分段实测统计，点击下方按钮即可直达游戏导入完整配兵与援军。",
-      "troops": [
-        {
-          "name": "雷电飞龙",
-          "count": 8,
-          "icon": "./assets/units/u_59.png"
-        },
-        {
-          "name": "火箭气球",
-          "count": 5,
-          "icon": "./assets/units/u_57.png"
-        },
-        {
-          "name": "寒冰猎犬",
-          "count": 1,
-          "icon": "./assets/units/u_76.png"
-        },
-        {
-          "name": "气球小队",
-          "count": 1,
-          "icon": "./assets/units/u_199.png"
-        },
-        {
-          "name": "飞龙宝宝",
-          "count": 1,
-          "icon": "./assets/units/u_23.png"
-        },
-        {
-          "name": "弓箭手",
-          "count": 6,
-          "icon": "./assets/units/u_1.png"
-        }
-      ],
-      "spells": [
-        {
-          "name": "冰块法术",
-          "count": 3,
-          "icon": "./assets/units/s_109.png"
-        },
-        {
-          "name": "图腾法术",
-          "count": 2,
-          "icon": "./assets/units/s_120.png"
-        },
-        {
-          "name": "冰冻法术",
-          "count": 2,
-          "icon": "./assets/units/s_5.png"
-        },
-        {
-          "name": "狂暴法术",
-          "count": 1,
-          "icon": "./assets/units/s_2.png"
-        },
-        {
-          "name": "根蔓覆地法术",
-          "count": 1,
-          "icon": "./assets/units/s_70.png"
-        }
-      ],
-      "ccTroops": [
-        {
-          "name": "雷电飞龙",
-          "count": 2,
-          "icon": "./assets/units/u_59.png"
-        }
-      ],
-      "ccSpells": [
-        {
-          "name": "复活法术",
-          "count": 2,
-          "icon": "./assets/units/s_98.png"
-        }
-      ],
-      "siegeMachine": "天空战车",
-      "heroLoadout": [
-        {
-          "heroId": 0,
-          "heroName": "蛮王",
-          "heroFullName": "野蛮人之王",
-          "heroIcon": "./assets/heroes/h_0.png",
-          "mode": "",
-          "petId": 10,
-          "petName": "灵狐",
-          "petIcon": "./assets/pets/p_10.png",
-          "equipments": [
-            {
-              "id": 51,
-              "key": "stick_horse",
-              "name": "木马",
-              "icon": "./assets/equipment/e_51.png"
-            },
-            {
-              "id": 63,
-              "key": "",
-              "name": "暴风雪战斧",
-              "icon": "./assets/equipment/e_63.png"
-            }
-          ]
-        },
-        {
-          "heroId": 2,
-          "heroName": "咏王",
-          "heroFullName": "大守护者",
-          "heroIcon": "./assets/heroes/h_2.png",
-          "mode": "空中",
-          "petId": 16,
-          "petName": "喷嚏精",
-          "petIcon": "./assets/pets/p_16.png",
-          "equipments": [
-            {
-              "id": 4,
-              "key": "",
-              "name": "永恒书卷",
-              "icon": "./assets/equipment/e_4.png"
-            },
-            {
-              "id": 41,
-              "key": "",
-              "name": "熔岩气球人偶",
-              "icon": "./assets/equipment/e_41.png"
-            }
-          ]
-        },
-        {
-          "heroId": 6,
-          "heroName": "亡灵王",
-          "heroFullName": "亡灵王子",
-          "heroIcon": "./assets/heroes/h_6.png",
-          "mode": "",
-          "petId": 17,
-          "petName": "贪婪渡鸦",
-          "petIcon": "./assets/pets/p_17.png",
-          "equipments": [
-            {
-              "id": 61,
-              "key": "",
-              "name": "传送吊坠",
-              "icon": "./assets/equipment/e_61.png"
-            },
-            {
-              "id": 49,
-              "key": "meteor_staff",
-              "name": "流星法杖",
-              "icon": "./assets/equipment/e_49.png"
-            }
-          ]
-        },
-        {
-          "heroId": 7,
-          "heroName": "龙爵",
-          "heroFullName": "飞龙公爵",
-          "heroIcon": "./assets/heroes/h_7.png",
-          "mode": "",
-          "petId": 4,
-          "petName": "凤凰",
-          "petIcon": "./assets/pets/p_4.png",
-          "equipments": [
-            {
-              "id": 60,
-              "key": "revenge_deck",
-              "name": "复仇牌组",
-              "icon": "./assets/equipment/e_60.png"
-            },
-            {
-              "id": 52,
-              "key": "",
-              "name": "火焰之心",
-              "icon": "./assets/equipment/e_52.png"
-            }
-          ]
-        }
-      ],
-      "heroesHint": "蛮王(木马+暴风雪战斧) · 咏王(永恒书卷+熔岩气球人偶) · 亡灵王(传送吊坠+流星法杖) · 龙爵(复仇牌组+火焰之心)",
-      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p10e51_63-2m1p16e4_41-6p17e61_49-7p4e60_52i2x59d2x98u6x1-1x23-8x59-1x76-1x188-5x57-1x199s3x109-1x2-2x120-1x70-2x5",
-      "videoUrl": "",
-      "creator": "War Report 大数据榜",
-      "author": "War Report 大数据榜",
-      "publishDate": "2026-12-30",
-      "source": "live",
-      "sourceUrl": "https://warreport.app",
-      "stats": {
-        "useCount": 8,
-        "percentage": 0.5,
-        "averageStars": 2.88,
-        "averageDestruction": 97.75
-      }
-    },
-    {
-      "id": "live_army_wr_b42406fbcc",
-      "townHall": 19,
-      "style": "ground",
-      "difficulty": "进阶",
-      "title": "TH19 全服热门 · 矿工小队流（0.5%登场 · 均2.63★）",
-      "summary": "War Report 全服实战大数据（8场样本 · 登场率0.5% · 均2.63★ · 摧毁97.3%），一键导入完整兵种、法术、英雄与援军。 援军建议：攻城训练营×1、掘地矿工×2、超级矿工×2 / 毒药法术×1、治疗法术×1、图腾法术×1。",
-      "ccNote": "援军建议：攻城训练营×1、掘地矿工×2、超级矿工×2 / 毒药法术×1、治疗法术×1、图腾法术×1",
-      "housingSpace": 352,
-      "spellSpace": 11,
-      "requiredEquipments": [
-        "stick_horse",
-        "action_figure",
-        "rocket_backpack"
-      ],
-      "requiredConditions": [
-        "super_troop"
-      ],
-      "alternativeTip": "数据来源 War Report（warreport.app）每日传奇杯/全服高分段实测统计，点击下方按钮即可直达游戏导入完整配兵与援军。",
-      "troops": [
-        {
-          "name": "矿工小队",
-          "count": 2,
-          "icon": "./assets/units/u_202.png"
-        },
-        {
-          "name": "天使小队",
-          "count": 1,
-          "icon": "./assets/units/u_203.png"
-        },
-        {
-          "name": "野猪小队",
-          "count": 1,
-          "icon": "./assets/units/u_201.png"
-        },
-        {
-          "name": "超级炸弹人",
-          "count": 3,
-          "icon": "./assets/units/u_28.png"
-        },
-        {
-          "name": "学徒守护者",
-          "count": 1,
-          "icon": "./assets/units/u_97.png"
-        },
-        {
-          "name": "超级野蛮人",
-          "count": 3,
-          "icon": "./assets/units/u_26.png"
-        },
-        {
-          "name": "蛮弓小队",
-          "count": 1,
-          "icon": "./assets/units/u_195.png"
-        },
-        {
-          "name": "冰人",
-          "count": 1,
-          "icon": "./assets/units/u_58.png"
-        },
-        {
-          "name": "猎头英雄",
-          "count": 2,
-          "icon": "./assets/units/u_82.png"
-        },
-        {
-          "name": "气球兵",
-          "count": 2,
-          "icon": "./assets/units/u_5.png"
-        },
-        {
-          "name": "飞龙宝宝",
-          "count": 1,
-          "icon": "./assets/units/u_23.png"
-        },
-        {
-          "name": "法师",
-          "count": 2,
-          "icon": "./assets/units/u_6.png"
-        },
-        {
-          "name": "瓦基丽武神",
-          "count": 1,
-          "icon": "./assets/units/u_12.png"
-        },
-        {
-          "name": "弓箭手",
-          "count": 1,
-          "icon": "./assets/units/u_1.png"
-        }
-      ],
-      "spells": [
-        {
-          "name": "隐身法术",
-          "count": 4,
-          "icon": "./assets/units/s_35.png"
-        },
-        {
-          "name": "狂暴法术",
-          "count": 2,
-          "icon": "./assets/units/s_2.png"
-        },
-        {
-          "name": "冰冻法术",
-          "count": 2,
-          "icon": "./assets/units/s_5.png"
-        },
-        {
-          "name": "地震法术",
-          "count": 1,
-          "icon": "./assets/units/s_10.png"
-        }
-      ],
-      "ccTroops": [
-        {
-          "name": "攻城训练营",
-          "count": 1,
-          "icon": "./assets/units/u_75.png"
-        },
-        {
-          "name": "掘地矿工",
-          "count": 2,
-          "icon": "./assets/units/u_24.png"
-        },
-        {
-          "name": "超级矿工",
-          "count": 2,
-          "icon": "./assets/units/u_56.png"
-        }
-      ],
-      "ccSpells": [
-        {
-          "name": "毒药法术",
-          "count": 1,
-          "icon": "./assets/units/s_9.png"
-        },
-        {
-          "name": "治疗法术",
-          "count": 1,
-          "icon": "./assets/units/s_1.png"
-        },
-        {
-          "name": "图腾法术",
-          "count": 1,
-          "icon": "./assets/units/s_120.png"
-        }
-      ],
-      "siegeMachine": "攻城训练营",
-      "heroLoadout": [
-        {
-          "heroId": 0,
-          "heroName": "蛮王",
-          "heroFullName": "野蛮人之王",
-          "heroIcon": "./assets/heroes/h_0.png",
-          "mode": "",
-          "petId": 4,
-          "petName": "凤凰",
-          "petIcon": "./assets/pets/p_4.png",
-          "equipments": [
-            {
-              "id": 51,
-              "key": "stick_horse",
-              "name": "木马",
-              "icon": "./assets/equipment/e_51.png"
-            },
-            {
-              "id": 63,
-              "key": "",
-              "name": "暴风雪战斧",
-              "icon": "./assets/equipment/e_63.png"
-            }
-          ]
-        },
-        {
-          "heroId": 1,
-          "heroName": "女王",
-          "heroFullName": "弓箭女皇",
-          "heroIcon": "./assets/heroes/h_1.png",
-          "mode": "",
-          "petId": 11,
-          "petName": "愤怒水母",
-          "petIcon": "./assets/pets/p_11.png",
-          "equipments": [
-            {
-              "id": 48,
-              "key": "action_figure",
-              "name": "动作人偶",
-              "icon": "./assets/equipment/e_48.png"
-            },
-            {
-              "id": 16,
-              "key": "",
-              "name": "巨石箭",
-              "icon": "./assets/equipment/e_16.png"
-            }
-          ]
-        },
-        {
-          "heroId": 2,
-          "heroName": "咏王",
-          "heroFullName": "大守护者",
-          "heroIcon": "./assets/heroes/h_2.png",
-          "mode": "",
-          "petId": 7,
-          "petName": "剧毒蜥蜴",
-          "petIcon": "./assets/pets/p_7.png",
-          "equipments": [
-            {
-              "id": 4,
-              "key": "",
-              "name": "永恒书卷",
-              "icon": "./assets/equipment/e_4.png"
-            },
-            {
-              "id": 34,
-              "key": "",
-              "name": "治疗书",
-              "icon": "./assets/equipment/e_34.png"
-            }
-          ]
-        },
-        {
-          "heroId": 7,
-          "heroName": "龙爵",
-          "heroFullName": "飞龙公爵",
-          "heroIcon": "./assets/heroes/h_7.png",
-          "mode": "",
-          "petId": 10,
-          "petName": "灵狐",
-          "petIcon": "./assets/pets/p_10.png",
-          "equipments": [
-            {
-              "id": 57,
-              "key": "",
-              "name": "烈焰喷射器",
-              "icon": "./assets/equipment/e_57.png"
-            },
-            {
-              "id": 53,
-              "key": "rocket_backpack",
-              "name": "火箭背包",
-              "icon": "./assets/equipment/e_53.png"
-            }
-          ]
-        }
-      ],
-      "heroesHint": "蛮王(木马+暴风雪战斧) · 女王(动作人偶+巨石箭) · 咏王(永恒书卷+治疗书) · 龙爵(烈焰喷射器+火箭背包)",
-      "copyUrl": "https://link.clashofclans.com/?action=CopyArmy&army=h0p4e51_63-1p11e48_16-2p7e4_34-7p10e57_53i1x75-2x24-2x56d1x9-1x1-1x120u1x23-2x6-3x26-1x12-1x1-1x203-3x28-2x5-1x195-1x58-2x202-1x201-1x97-2x82s2x2-4x35-1x10-2x5",
-      "videoUrl": "",
-      "creator": "War Report 大数据榜",
-      "author": "War Report 大数据榜",
-      "publishDate": "2026-12-30",
-      "source": "live",
-      "sourceUrl": "https://warreport.app",
-      "stats": {
-        "useCount": 8,
-        "percentage": 0.5,
-        "averageStars": 2.63,
-        "averageDestruction": 97.25
+        "averageStars": 2.4,
+        "averageDestruction": 91.8
       }
     },
     {
@@ -5480,261 +5830,6 @@
       "creator": "Blueprint CoC",
       "author": "Blueprint CoC",
       "publishDate": "2026-12-23",
-      "source": "live"
-    },
-    {
-      "id": "live_army_yt_e9dd721aaa",
-      "townHall": 19,
-      "style": "ground",
-      "difficulty": "进阶",
-      "title": "Double Perfect Day with my Adjusted 天女矿猪混合 Army!",
-      "summary": "iTzu 实测分享（2026-12-22）：一键导入完整兵种、法术、英雄与装备配置。 援军建议：烈焰战车×1、野猪骑士×12、攻城训练营×1 / 治疗法术×1、毒药法术×2。",
-      "ccNote": "援军建议：烈焰战车×1、野猪骑士×12、攻城训练营×1 / 治疗法术×1、毒药法术×2",
-      "housingSpace": 352,
-      "spellSpace": 11,
-      "requiredEquipments": [
-        "action_figure",
-        "electro_boots",
-        "frost_flake",
-        "snake_bracelet"
-      ],
-      "requiredConditions": [
-        "super_troop"
-      ],
-      "alternativeTip": "原教学视频由 iTzu 发布，点击下方「看视频教程」可查看详细下兵节奏。",
-      "troops": [
-        {
-          "name": "矿工小队",
-          "count": 2,
-          "icon": "./assets/units/u_202.png"
-        },
-        {
-          "name": "天使小队",
-          "count": 1,
-          "icon": "./assets/units/u_203.png"
-        },
-        {
-          "name": "野猪小队",
-          "count": 1,
-          "icon": "./assets/units/u_201.png"
-        },
-        {
-          "name": "蛮弓小队",
-          "count": 2,
-          "icon": "./assets/units/u_195.png"
-        },
-        {
-          "name": "学徒守护者",
-          "count": 1,
-          "icon": "./assets/units/u_97.png"
-        },
-        {
-          "name": "超级炸弹人",
-          "count": 2,
-          "icon": "./assets/units/u_28.png"
-        },
-        {
-          "name": "气球兵",
-          "count": 3,
-          "icon": "./assets/units/u_5.png"
-        },
-        {
-          "name": "冰人",
-          "count": 1,
-          "icon": "./assets/units/u_58.png"
-        },
-        {
-          "name": "飞龙宝宝",
-          "count": 1,
-          "icon": "./assets/units/u_23.png"
-        },
-        {
-          "name": "炸弹小队",
-          "count": 1,
-          "icon": "./assets/units/u_197.png"
-        },
-        {
-          "name": "瓦基丽武神",
-          "count": 1,
-          "icon": "./assets/units/u_12.png"
-        },
-        {
-          "name": "隐秘哥布林",
-          "count": 2,
-          "icon": "./assets/units/u_55.png"
-        },
-        {
-          "name": "猎头英雄",
-          "count": 1,
-          "icon": "./assets/units/u_82.png"
-        },
-        {
-          "name": "弓箭手",
-          "count": 4,
-          "icon": "./assets/units/u_1.png"
-        }
-      ],
-      "spells": [
-        {
-          "name": "狂暴法术",
-          "count": 2,
-          "icon": "./assets/units/s_2.png"
-        },
-        {
-          "name": "隐身法术",
-          "count": 2,
-          "icon": "./assets/units/s_35.png"
-        },
-        {
-          "name": "冰冻法术",
-          "count": 2,
-          "icon": "./assets/units/s_5.png"
-        },
-        {
-          "name": "根蔓覆地法术",
-          "count": 1,
-          "icon": "./assets/units/s_70.png"
-        },
-        {
-          "name": "图腾法术",
-          "count": 1,
-          "icon": "./assets/units/s_120.png"
-        }
-      ],
-      "ccTroops": [
-        {
-          "name": "烈焰战车",
-          "count": 1,
-          "icon": "./assets/units/u_91.png"
-        },
-        {
-          "name": "野猪骑士",
-          "count": 12,
-          "icon": "./assets/units/u_11.png"
-        },
-        {
-          "name": "攻城训练营",
-          "count": 1,
-          "icon": "./assets/units/u_75.png"
-        }
-      ],
-      "ccSpells": [
-        {
-          "name": "治疗法术",
-          "count": 1,
-          "icon": "./assets/units/s_1.png"
-        },
-        {
-          "name": "毒药法术",
-          "count": 2,
-          "icon": "./assets/units/s_9.png"
-        }
-      ],
-      "siegeMachine": "攻城训练营 / 部队发射器",
-      "heroLoadout": [
-        {
-          "heroId": 1,
-          "heroName": "女王",
-          "heroFullName": "弓箭女皇",
-          "heroIcon": "./assets/heroes/h_1.png",
-          "mode": "",
-          "petId": 11,
-          "petName": "愤怒水母",
-          "petIcon": "./assets/pets/p_11.png",
-          "equipments": [
-            {
-              "id": 16,
-              "key": "",
-              "name": "巨石箭",
-              "icon": "./assets/equipment/e_16.png"
-            },
-            {
-              "id": 48,
-              "key": "action_figure",
-              "name": "动作人偶",
-              "icon": "./assets/equipment/e_48.png"
-            }
-          ]
-        },
-        {
-          "heroId": 2,
-          "heroName": "咏王",
-          "heroFullName": "大守护者",
-          "heroIcon": "./assets/heroes/h_2.png",
-          "mode": "",
-          "petId": 7,
-          "petName": "剧毒蜥蜴",
-          "petIcon": "./assets/pets/p_7.png",
-          "equipments": [
-            {
-              "id": 4,
-              "key": "",
-              "name": "永恒书卷",
-              "icon": "./assets/equipment/e_4.png"
-            },
-            {
-              "id": 34,
-              "key": "",
-              "name": "治疗书",
-              "icon": "./assets/equipment/e_34.png"
-            }
-          ]
-        },
-        {
-          "heroId": 4,
-          "heroName": "闰土",
-          "heroFullName": "飞盾战神",
-          "heroIcon": "./assets/heroes/h_4.png",
-          "mode": "",
-          "petId": 8,
-          "petName": "地兽",
-          "petIcon": "./assets/pets/p_8.png",
-          "equipments": [
-            {
-              "id": 40,
-              "key": "electro_boots",
-              "name": "电靴",
-              "icon": "./assets/equipment/e_40.png"
-            },
-            {
-              "id": 50,
-              "key": "frost_flake",
-              "name": "冰霜薄片",
-              "icon": "./assets/equipment/e_50.png"
-            }
-          ]
-        },
-        {
-          "heroId": 0,
-          "heroName": "蛮王",
-          "heroFullName": "野蛮人之王",
-          "heroIcon": "./assets/heroes/h_0.png",
-          "mode": "",
-          "petId": 9,
-          "petName": "冰牙",
-          "petIcon": "./assets/pets/p_9.png",
-          "equipments": [
-            {
-              "id": 32,
-              "key": "snake_bracelet",
-              "name": "蛇形手环",
-              "icon": "./assets/equipment/e_32.png"
-            },
-            {
-              "id": 63,
-              "key": "",
-              "name": "暴风雪战斧",
-              "icon": "./assets/equipment/e_63.png"
-            }
-          ]
-        }
-      ],
-      "heroesHint": "女王(巨石箭+动作人偶) · 咏王(永恒书卷+治疗书) · 闰土(电靴+冰霜薄片) · 蛮王(蛇形手环+暴风雪战斧)",
-      "copyUrl": "https://link.clashofclans.com/en?action=CopyArmy&army=h1p11e16_48-2p7e4_34-4p8e40_50-0p9e32_63i1x91-12x11-1x75d1x1-2x9u1x203-3x5-1x58-2x202-1x201-1x97-2x28-1x197-2x195-1x23-1x12-1x82-2x55-4x1-1x75-1x135-1x87s2x2-2x35-2x5-1x120-1x70",
-      "videoUrl": "https://www.youtube.com/watch?v=ydBAueFFjSw",
-      "creator": "iTzu",
-      "author": "iTzu",
-      "publishDate": "2026-12-22",
       "source": "live"
     },
     {
