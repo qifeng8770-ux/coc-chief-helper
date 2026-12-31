@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T09:00:53.013Z",
+  "updatedAt": "2026-12-31T10:58:35.251Z",
   "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2026-12-31",
@@ -15,22 +15,6 @@
     "updatedAt": "2026-12-30T16:58:52.444Z"
   },
   "warTips": {
-    "#20JU2U998": {
-      "warStartTime": "20261230T094555.000Z",
-      "preparationStartTime": "20261229T104555.000Z",
-      "opponentName": "RELAX 7D",
-      "focusTag": "拼细节",
-      "tip": "敌方英雄装备与本级均占优势，我方需靠多2座19本的厚度稳扎稳打。前排主力务必细化路线与续航，确保每刀稳定拿星并压缩容错率。",
-      "updatedAt": "2026-12-29T11:01:51.900Z"
-    },
-    "#2VGYV22V": {
-      "warStartTime": "20261230T092642.000Z",
-      "preparationStartTime": "20261229T102642.000Z",
-      "opponentName": "BALANTY STEMPAS",
-      "focusTag": "稳二争三",
-      "tip": "面对硬仗需稳扎稳打以抢二星为主，高本主力务必精准规划路线死磕敌方核心防空。全体成员严格按序号对位出刀，严禁盲目越级强开导致断刀。",
-      "updatedAt": "2026-12-29T11:01:51.900Z"
-    },
     "#2J9JYQG8L": {
       "warStartTime": "20261230T223850.000Z",
       "preparationStartTime": "20261229T233850.000Z",
@@ -38,14 +22,6 @@
       "focusTag": "优势平推",
       "tip": "我方高本厚度与史诗装备占优，需发挥火力压制优势。主力前锋优先锁定敌方19本核心阵型，全员稳扎稳打确保摧毁率。",
       "updatedAt": "2026-12-30T01:17:53.646Z"
-    },
-    "#2RYPGJ90Y": {
-      "warStartTime": "20261230T104022.000Z",
-      "preparationStartTime": "20261229T114022.000Z",
-      "opponentName": "KING INDO",
-      "focusTag": "优势平推",
-      "tip": "我方高本与英雄练度全面占优，首刀坚决执行对位强攻确立三星比分优势。顶本战力率先压制敌方核心阵型，第二刀全员留存用于中后段精准补星。",
-      "updatedAt": "2026-12-29T13:14:57.543Z"
     },
     "#2JLULVYUR": {
       "warStartTime": "20261230T151343.000Z",
@@ -62,14 +38,6 @@
       "focusTag": "优势平推",
       "tip": "我方英雄与史诗装备练度占优，首轮主力直接平推敌方高本。高防区留给高配玩家，次主力确保稳拿前排三星。",
       "updatedAt": "2026-12-30T01:17:53.646Z"
-    },
-    "#2QUJRPC0J": {
-      "warStartTime": "20261230T103402.000Z",
-      "preparationStartTime": "20261229T113402.000Z",
-      "opponentName": "闲云野鹤",
-      "focusTag": "精细化对位",
-      "tip": "双方大本持平但我方英雄装备稍弱，胜负核心在于同本攻防细节与摧毁率。首刀严禁跨本盲打，优先对位稳保高百分比两星探路，次刀结合阵型破绽集中破阵补星。",
-      "updatedAt": "2026-12-29T13:14:57.543Z"
     },
     "#2C8VY8Y8P": {
       "warStartTime": "20261230T141507.000Z",
