@@ -1,9 +1,18 @@
 {
-  "updatedAt": "2026-12-31",
+  "updatedAt": "2027-01-01",
   "source": "Supercell 官方博客 + Clash of Clans 官方频道",
   "translated": true,
   "count": 16,
   "activeEvents": [
+    {
+      "id": "ev_3vZhaw7ZrwrHnnjfGdxLuF",
+      "title": "自制防御第5赛季上线",
+      "summary": "三个部落都城防御建筑限时搬到家乡，12本及以上可用。",
+      "tag": "限时活动",
+      "tone": "elixir",
+      "publishDate": "2026-12-31",
+      "url": "https://supercell.com/en/games/clashofclans/blog/game-updates/crafted-defences-season-5"
+    },
     {
       "id": "ev_yt_vns4HNJWeNE",
       "title": "官方发布圣诞主题趣味短视频",
@@ -24,6 +33,24 @@
     }
   ],
   "items": [
+    {
+      "id": "3vZhaw7ZrwrHnnjfGdxLuF",
+      "titleEn": "Crafted Defences Season 5",
+      "titleZh": "Crafted Defences Season 5",
+      "summaryZh": "Hey Chief! We’re bringing three Clan Capital defenses to the Home Village for Crafted Defenses Season 5. Starting at Town Hall 12, head to the Crafting Station and choose between R",
+      "tag": "版本更新",
+      "tone": "gold",
+      "publishDate": "2026-12-31",
+      "thumbnail": "./assets/news/3vZhaw7ZrwrHnnjfGdxLuF.png",
+      "url": "https://supercell.com/en/games/clashofclans/blog/game-updates/crafted-defences-season-5",
+      "aiTitleZh": "自制防御第5赛季上线",
+      "aiBullets": [
+        "三个部落都城防御建筑限时搬到家乡，12本及以上可用。",
+        "前往打造站选择你喜欢的防御建筑来布置阵型。"
+      ],
+      "aiImpactTag": "版本前瞻",
+      "aiUpdatedAt": "2027-01-01T00:45:29.127Z"
+    },
     {
       "id": "25xw7AZ5kJ4ltxDrhGGkVh",
       "titleEn": "An update on monthly Hero Skins",
@@ -289,24 +316,6 @@
       "aiBullets": [
         "19本大本营正式实装，泰坦铸造厂产出已上线",
         "版本更新维护中，请留意后续服务器上线通知"
-      ],
-      "aiImpactTag": "版本前瞻",
-      "aiUpdatedAt": "2026-12-25T00:43:24.156Z"
-    },
-    {
-      "id": "10qqAVW8Wii0UnJenJkeIk",
-      "titleEn": "Stars, Snacks and Showing Off",
-      "titleZh": "明星、零食和炫耀",
-      "summaryZh": "酋长们总是对战利品有着浓厚的兴趣，而菜单也变得越来越丰富。星星奖励现在与你的大本营而不是你的联赛成正比，新的魔法零食将来自 Snac",
-      "tag": "官方公告",
-      "tone": "sapphire",
-      "publishDate": "2026-11-10",
-      "thumbnail": "./assets/news/10qqAVW8Wii0UnJenJkeIk.png",
-      "url": "https://supercell.com/en/games/clashofclans/blog/news/stars-snacks-and-showing-off",
-      "aiTitleZh": "星星奖励与大本营挂钩，新零食来袭",
-      "aiBullets": [
-        "每日星星奖励的额度现在根据你的X本大本营等级计算，不再与联赛段位挂钩。",
-        "全新魔法零食即将加入游戏，具体获取方式与效果等待后续揭晓。"
       ],
       "aiImpactTag": "版本前瞻",
       "aiUpdatedAt": "2026-12-25T00:43:24.156Z"
