@@ -1,9 +1,36 @@
 {
-  "updatedAt": "2027-01-01",
+  "updatedAt": "2027-01-02",
   "source": "Supercell 官方博客 + Clash of Clans 官方频道",
   "translated": true,
   "count": 16,
   "activeEvents": [
+    {
+      "id": "ev_yt_syFwcHF2D5c",
+      "title": "部落集卡达人挑战现已开启",
+      "summary": "官方发布全新趣味短视频，号召大家看看谁是部落里的顶级集卡王。",
+      "tag": "限时活动",
+      "tone": "elixir",
+      "publishDate": "2027-01-01",
+      "url": "https://www.youtube.com/shorts/syFwcHF2D5c"
+    },
+    {
+      "id": "ev_yt_AskxEnxazRM",
+      "title": "全新赛季与卡牌收集活动上线",
+      "summary": "部落冲突官方推出全新赛季，带来专属卡牌收集玩法。",
+      "tag": "限时活动",
+      "tone": "elixir",
+      "publishDate": "2027-01-01",
+      "url": "https://www.youtube.com/shorts/AskxEnxazRM"
+    },
+    {
+      "id": "ev_yt_4HcnItgIwkc",
+      "title": "部落冲突卡牌第二赛季上线",
+      "summary": "官方部落冲突卡牌第二赛季活动现已正式开启。",
+      "tag": "限时活动",
+      "tone": "elixir",
+      "publishDate": "2027-01-01",
+      "url": "https://www.youtube.com/watch?v=4HcnItgIwkc"
+    },
     {
       "id": "ev_3vZhaw7ZrwrHnnjfGdxLuF",
       "title": "自制防御第5赛季上线",
@@ -34,6 +61,77 @@
   ],
   "items": [
     {
+      "id": "6rmT4Wioxd9sBAa0t4pVJ6",
+      "titleEn": "It’s Collector Chaos!",
+      "titleZh": "It’s Collector Chaos!",
+      "summaryZh": "Hey Chief! Still got a gap in your Ghost lineup? A soft spot for Anime Fury? Larry’s got a few finds for you. This January, we’re adding new Hero Skins to some old favorite sets an",
+      "tag": "官方公告",
+      "tone": "sapphire",
+      "publishDate": "2027-01-01",
+      "thumbnail": "./assets/news/6rmT4Wioxd9sBAa0t4pVJ6.png",
+      "url": "https://supercell.com/en/games/clashofclans/blog/news/its-collector-chaos",
+      "aiTitleZh": "1月外观上新：幽灵与动漫套装",
+      "aiBullets": [
+        "一月份将为老系列英雄皮肤推出全新款式，填补幽灵与动漫套装的空缺。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2027-01-02T00:42:56.483Z"
+    },
+    {
+      "id": "yt_syFwcHF2D5c",
+      "titleEn": "Time to find out who's the biggest card collector in your Clan. 👀",
+      "titleZh": "Time to find out who's the biggest card collector in your Clan. 👀",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方视频",
+      "tone": "sapphire",
+      "publishDate": "2027-01-01",
+      "thumbnail": "./assets/news/yt_syFwcHF2D5c.jpg",
+      "url": "https://www.youtube.com/shorts/syFwcHF2D5c",
+      "aiTitleZh": "部落集卡达人挑战现已开启",
+      "aiBullets": [
+        "官方发布全新趣味短视频，号召大家看看谁是部落里的顶级集卡王。",
+        "快去YouTube观看官方原视频了解详情。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2027-01-02T00:42:56.483Z"
+    },
+    {
+      "id": "yt_AskxEnxazRM",
+      "titleEn": "A new season, a new collection, and plenty of Cards to chase.",
+      "titleZh": "A new season, a new collection, and plenty of Cards to chase.",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方活动",
+      "tone": "elixir",
+      "publishDate": "2027-01-01",
+      "thumbnail": "./assets/news/yt_AskxEnxazRM.jpg",
+      "url": "https://www.youtube.com/shorts/AskxEnxazRM",
+      "aiTitleZh": "全新赛季与卡牌收集活动上线",
+      "aiBullets": [
+        "部落冲突官方推出全新赛季，带来专属卡牌收集玩法。",
+        "玩家可通过参与活动获取新赛季的卡牌奖励。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2027-01-02T00:42:56.483Z"
+    },
+    {
+      "id": "yt_4HcnItgIwkc",
+      "titleEn": "Clash of Cards Season II Is Here! | Clash of Clans",
+      "titleZh": "Clash of Cards Season II Is Here! | Clash of Clans",
+      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
+      "tag": "官方活动",
+      "tone": "elixir",
+      "publishDate": "2027-01-01",
+      "thumbnail": "./assets/news/yt_4HcnItgIwkc.jpg",
+      "url": "https://www.youtube.com/watch?v=4HcnItgIwkc",
+      "aiTitleZh": "部落冲突卡牌第二赛季上线",
+      "aiBullets": [
+        "官方部落冲突卡牌第二赛季活动现已正式开启。",
+        "玩家可前往官方YouTube频道观看活动宣传视频。"
+      ],
+      "aiImpactTag": "官方动态",
+      "aiUpdatedAt": "2027-01-02T00:42:56.483Z"
+    },
+    {
       "id": "3vZhaw7ZrwrHnnjfGdxLuF",
       "titleEn": "Crafted Defences Season 5",
       "titleZh": "Crafted Defences Season 5",
@@ -54,7 +152,7 @@
     {
       "id": "25xw7AZ5kJ4ltxDrhGGkVh",
       "titleEn": "An update on monthly Hero Skins",
-      "titleZh": "An update on monthly Hero Skins",
+      "titleZh": "每月英雄皮肤更新",
       "summaryZh": "Hey Chief! If you’re looking for new Royal Champion or Grand Warden Skins this January, you haven’t missed anything. Neither Hero is getting a new Skin this month. From now on, som",
       "tag": "版本更新",
       "tone": "gold",
@@ -72,7 +170,7 @@
     {
       "id": "yt_eWWwTBTCows",
       "titleEn": "A Year of Clash: 2026 Recap",
-      "titleZh": "A Year of Clash: 2026 Recap",
+      "titleZh": "冲突之年：2026 年回顾",
       "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
       "tag": "官方视频",
       "tone": "sapphire",
@@ -156,60 +254,6 @@
         "通过完成特色关卡挑战，体验不同以往的英雄微操玩法。"
       ],
       "aiImpactTag": "版本前瞻",
-      "aiUpdatedAt": "2026-12-24T08:13:32.045Z"
-    },
-    {
-      "id": "yt_K9ubfsziy1E",
-      "titleEn": "Frost Age Skins are available now! ❄️",
-      "titleZh": "冰霜时代皮肤现已上市！ ❄️",
-      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
-      "tag": "官方视频",
-      "tone": "sapphire",
-      "publishDate": "2026-12-15",
-      "thumbnail": "./assets/news/yt_K9ubfsziy1E.jpg",
-      "url": "https://www.youtube.com/shorts/K9ubfsziy1E",
-      "aiTitleZh": "冰霜时代主题皮肤上线",
-      "aiBullets": [
-        "冰霜时代系列全新英雄皮肤现已正式上架商店。",
-        "玩家可前往游戏内或通过官方频道查看皮肤实机特效。"
-      ],
-      "aiImpactTag": "官方动态",
-      "aiUpdatedAt": "2026-12-24T08:13:32.045Z"
-    },
-    {
-      "id": "yt_3fb-j5DSO7Q",
-      "titleEn": "Somebody please hide the Blizzard Axe",
-      "titleZh": "请有人把暴雪战斧头藏起来",
-      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
-      "tag": "官方视频",
-      "tone": "sapphire",
-      "publishDate": "2026-12-14",
-      "thumbnail": "./assets/news/yt_3fb-j5DSO7Q.jpg",
-      "url": "https://www.youtube.com/shorts/3fb-j5DSO7Q",
-      "aiTitleZh": "官方发布趣味短片，快藏好雪地飞斧",
-      "aiBullets": [
-        "官方油管频道更新趣味短视频内容。",
-        "展示了游戏内相关武器或战术的搞笑场景。"
-      ],
-      "aiImpactTag": "官方动态",
-      "aiUpdatedAt": "2026-12-24T08:13:32.045Z"
-    },
-    {
-      "id": "yt_A1fsuzVAd9c",
-      "titleEn": "The Winter Warden Skin is out now!",
-      "titleZh": "冬季守望者皮肤现已推出！",
-      "summaryZh": "来自《部落冲突》官方 YouTube 频道动态，点击观看官方原视频。",
-      "tag": "官方视频",
-      "tone": "sapphire",
-      "publishDate": "2026-12-13",
-      "thumbnail": "./assets/news/yt_A1fsuzVAd9c.jpg",
-      "url": "https://www.youtube.com/shorts/A1fsuzVAd9c",
-      "aiTitleZh": "冬日咏林者皮肤上线",
-      "aiBullets": [
-        "大守护者全新冬日主题皮肤现已正式上架游戏内商店。",
-        "玩家可前往游戏内或官方频道查看皮肤实机展示视频。"
-      ],
-      "aiImpactTag": "官方动态",
       "aiUpdatedAt": "2026-12-24T08:13:32.045Z"
     },
     {
@@ -301,24 +345,6 @@
       ],
       "aiImpactTag": "版本前瞻",
       "aiUpdatedAt": "2026-12-24T07:20:35.209Z"
-    },
-    {
-      "id": "14Q8khorL85Syq9ZVmUwd7",
-      "titleEn": "THE CLASH OF TITANS UPDATE IS ROLLING OUT",
-      "titleZh": "《泰坦的冲突》更新即将推出",
-      "summaryZh": "刚下线。安全检查待定。建造者们一直在泰坦铸造厂忙碌着，第一个下线的就是 19本大本营。",
-      "tag": "版本更新",
-      "tone": "gold",
-      "publishDate": "2026-11-16",
-      "thumbnail": "./assets/news/14Q8khorL85Syq9ZVmUwd7.jpg",
-      "url": "https://supercell.com/en/games/clashofclans/blog/release-notes/the-clash-of-titans-update-is-rolling-out",
-      "aiTitleZh": "泰坦的冲突更新来袭",
-      "aiBullets": [
-        "19本大本营正式实装，泰坦铸造厂产出已上线",
-        "版本更新维护中，请留意后续服务器上线通知"
-      ],
-      "aiImpactTag": "版本前瞻",
-      "aiUpdatedAt": "2026-12-25T00:43:24.156Z"
     }
   ]
 }
