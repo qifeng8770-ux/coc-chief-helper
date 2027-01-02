@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T16:56:45.280Z",
+  "updatedAt": "2027-01-02T07:12:13.234Z",
   "model": "gemini-3.5-flash-lite",
   "dailyBrief": {
     "date": "2027-01-02",
@@ -14,14 +14,5 @@
     ],
     "updatedAt": "2027-01-01T16:56:45.280Z"
   },
-  "warTips": {
-    "#2U90Y9R29": {
-      "warStartTime": "20270101T065908.000Z",
-      "preparationStartTime": "20261231T075908.000Z",
-      "opponentName": "same gaming",
-      "focusTag": "稳二争三",
-      "tip": "对方英雄等级占优但无19本，我方需发挥本压优势力争前排全清。高本主力务必稳拿三星，中低本紧盯防守反击控好资源。",
-      "updatedAt": "2026-12-31T09:00:53.013Z"
-    }
-  }
+  "warTips": {}
 }
